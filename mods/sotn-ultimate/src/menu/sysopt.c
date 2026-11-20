@@ -128,7 +128,11 @@ static const SysOptRow g_SysOptRows[ROWS] = {
      {0, MOD_FLAG_PS1_DUB, MOD_FLAG_JP_DUB},
      {2, 0, 3}},
     {MOD_FLAG2_ENDING_PSP, 2, {0, MOD_FLAG2_ENDING_PSP}, {0, 2}, 1},
-    {MOD_FLAG2_SCRIPT_RETRANS, 2, {0, MOD_FLAG2_SCRIPT_RETRANS}, {6, 7}, 1},
+    {MOD_FLAG2_SCRIPTS,
+     3,
+     {0, MOD_FLAG2_SCRIPT_PSP, MOD_FLAG2_SCRIPT_RETRANS},
+     {0, 2, 7},
+     1},
     {MOD_FLAG2_SUBTITLES, 2, {0, MOD_FLAG2_SUBTITLES}, {4, 5}, 1},
 };
 #define DUB 3

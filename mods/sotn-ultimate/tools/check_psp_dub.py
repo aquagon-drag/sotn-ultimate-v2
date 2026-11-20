@@ -151,6 +151,15 @@ def main():
     njcopies = njlines = 0
     jworst = -1e9
     jdur = P.jp_durations(xid)
+    # Script and Dub are separate: the PSP copies' boxes are held for every
+    # dub, the PS1 copies' for the PSP and JP ones
+    pdur = {int(k): v for k, v in dub.get("durations", {}).items()}
+    p1dur = {0x300 + int(c): e["old_unk228"] for c, e in dub.get("replace", {}).items()}
+    for vid, (sec, _) in P.SPEECH_END.items():
+        for dd in (pdur, p1dur):
+            if vid in dd:
+                dd[vid] = min(dd[vid], int(sec * 60))
+    np1copies = np1lines = 0
     for vid_, (_, sec_) in P.SPEECH_END.items():
         if vid_ in jdur:
             jdur[vid_] = min(jdur[vid_], sec_ * 60)  # (as psp_script.py)
@@ -171,6 +180,8 @@ def main():
         for binpath, mapfile in bins:
             b = open(os.path.join(ROOT, binpath), "rb").read()
             spill = sym(mapfile, "g_ModPspSpill")
+            if spill is None and ovl in P.RT_EXT:
+                spill = P.sel_psp_copy()[0]  # (in SEL's dead config copy)
             plan = plans.get(ovl, {}).get("spill")
             copies = 0
             ranges = []  # (retail lo, hi, map keys, sc) of the scripts with a copy
@@ -295,6 +306,50 @@ def main():
                         bad("%s: %s: JP 0x%X: box up %.1f s, voice %.1f s" % (
                             binpath, ovl, vid, up / 60, v / 60))
                     jworst = max(jworst, v - up)
+                # the merged PSP copy (no JP copy): up for the PSP and PS1 voices too
+                if jcopy is None and ent is not None:
+                    for name, dd in (("PSP", pdur), ("PS1", p1dur)):
+                        for vid, v, up, typed in P.jp_lines(jt, dd, lambda a: at.get(a - P.BASE)
+                                                            if isinstance(a, int) else None):
+                            if up < v:
+                                bad("%s: %s: PSP copy, %s 0x%X: box up %.1f s, voice %.1f s" % (
+                                    binpath, ovl, name, vid, up / 60, v / 60))
+                # Script = PS1 with the PSP or JP dub: its copy, up for both
+                pcopy, pend, ppairs = None, None, []
+                if ovl in P.C_ARRAYS:
+                    pa = sym(mapfile, "g_ModPs1Copy%d" % k)
+                    if pa is not None:
+                        pcopy, ppairs = pa - P.BASE, [(P.BASE + off, pa)]
+                elif ent is not None and ent.get("p1_tokens"):
+                    psa = sym(mapfile, "g_ModPs1Spill")
+                    if psa is None:
+                        bad("%s: %s: no g_ModPs1Spill" % (binpath, ovl))
+                        continue
+                    want = P.assemble(P.resolve([tuple(tuple(x) if isinstance(x, list) else x
+                                                       for x in t) for t in ent["p1_tokens"]],
+                                                psa + ent["p1_at"]))
+                    pcopy = psa + ent["p1_at"] - P.BASE
+                    pend = pcopy + len(want)
+                    if b[pcopy:pend] != want:
+                        bad("%s: %s: the PS1 copy at 0x%X is not filled" % (binpath, ovl, pcopy))
+                        continue
+                    ppairs = [(P.BASE + off + po, psa + so) for po, so in ent["p1_entries"]]
+                if pcopy is not None:
+                    for ra, ca in ppairs:
+                        if struct.pack("<II", ra, ca) not in b:
+                            bad("%s: %s: no PS1 map entry 0x%X -> 0x%X" % (binpath, ovl, ra, ca))
+                    pt, ppos = read_pos(b, pcopy, pend)
+                    jump_inside(binpath, ovl, "PS1", pt, P.BASE + pcopy)
+                    ranges[-1][2].update(ra for ra, _ in ppairs)
+                    pat = {a: i for i, a in enumerate(ppos)}
+                    for name, dd in (("PSP", pdur), ("JP", jdur)):
+                        for vid, v, up, typed in P.jp_lines(pt, dd, lambda a: pat.get(a - P.BASE)
+                                                            if isinstance(a, int) else None):
+                            np1lines += 1
+                            if up < v:
+                                bad("%s: %s: PS1 copy, %s 0x%X: box up %.1f s, voice %.1f s" % (
+                                    binpath, ovl, name, vid, up / 60, v / 60))
+                    np1copies += 1
             nptrs += script_pointers(binpath, b, ranges)
     print("%s   script starts: %d script pointers in the overlays' code / data, each a "
           "PSP (and JP) map entry; no copy jumps out of itself" % ("OK" if not fail else "FAIL", nptrs))
@@ -396,6 +451,8 @@ def main():
                                                njcopies, nb))
     print("%s   jp dub timing: %d voiced lines, every box up until its JP voice ends "
           "(closest: %.1f s to spare)" % ("OK" if not fail else "FAIL", njlines, -jworst / 60))
+    print("%s   PS1 copies (Script = PS1, PSP / JP dub): %d, %d voiced boxes up for both "
+          "dubs' voices" % ("OK" if not fail else "FAIL", np1copies, np1lines))
     sys.exit(1 if fail else 0)
 
 

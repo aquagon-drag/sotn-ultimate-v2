@@ -184,8 +184,14 @@
 #define MOD_FLAG2_ENDING_PSP 0x01    // ending theme: PSP "Mournful Serenade"
 #define MOD_FLAG2_SCRIPT_RETRANS 0x02 // script and font: fan retranslation
 #define MOD_FLAG2_SUBTITLES 0x04     // subtitles for the voice-only lines
+// Script = PSP (the PSP port's text with every dub). Script = PS1 is both
+// script bits clear, so saves made before the Script left the Dub (their
+// "Default") load as PS1 (Gerardo, 2026-11-20)
+#define MOD_FLAG2_SCRIPT_PSP 0x08
+#define MOD_FLAG2_SCRIPTS (MOD_FLAG2_SCRIPT_RETRANS | MOD_FLAG2_SCRIPT_PSP)
 #define MOD_ENDING_PSP() (MOD_STATUS_FLAGS2 & MOD_FLAG2_ENDING_PSP)
 #define MOD_SCRIPT_RETRANS() (MOD_STATUS_FLAGS2 & MOD_FLAG2_SCRIPT_RETRANS)
+#define MOD_SCRIPT_PSP() (MOD_STATUS_FLAGS2 & MOD_FLAG2_SCRIPT_PSP)
 #define MOD_SUBTITLES_ON() (MOD_STATUS_FLAGS2 & MOD_FLAG2_SUBTITLES)
 // Ending = PSP: the staff roll (src/st/sel/cutscene.c func_801B79D4) is the PS1
 // table without the three blocks that credit "I Am the Wind" (SEL's
@@ -337,23 +343,23 @@ typedef struct {
 // Script row changes (mods/sotn-ultimate/src/menu/sysopt.c). DRA has no code
 // for it.
 #define MOD_TEXT_PACK_PS1 0 // the PS1 script (the PS1 dub)
-#define MOD_TEXT_PACK_PSP 1 // the PSP script (the PSP and JP dubs)
+#define MOD_TEXT_PACK_PSP 1 // the PSP script (Script = PSP)
 #define MOD_TEXT_PACK_RT 2  // the fan retranslation (Script = Retrans)
 // puts back the built DRA's bytes and pointers over all RT writes: Default
-// after RT is this, then the dub's pack
+// after RT is this, then the script's pack
 #define MOD_TEXT_PACK_RESTORE 3
 #define MOD_TEXT_PACKS 4 // directory slots in a chunk
-#define MOD_TEXT_PACK_DUB()                                                    \
-    (MOD_PSP_DUB_ON() ? MOD_TEXT_PACK_PSP : MOD_TEXT_PACK_PS1)
+#define MOD_TEXT_PACK_SCRIPT()                                                 \
+    (MOD_SCRIPT_PSP() ? MOD_TEXT_PACK_PSP : MOD_TEXT_PACK_PS1)
 // The retranslation pack exists only when the builder had the patched
 // Japanese disc's files (disks/jpre, mods/sotn-ultimate/tools/text_rt.py):
 // MOD_TEXT_RT_ON, in a header text_packs.py --header makes before the
-// compile. Without it Script = Retrans shows the dub's text.
+// compile. Without it Script = Retrans shows the PS1 text.
 // MOD_TEXT_RT_READY (text_pack.h) is that and SD/TXT_RT.BIN in lba_us.h.
 #include "mod_text_rt.h"
 #define MOD_TEXT_PACK_WANTED()                                                 \
     (MOD_TEXT_RT_READY && MOD_SCRIPT_RETRANS() ? MOD_TEXT_PACK_RT              \
-                                               : MOD_TEXT_PACK_DUB())
+                                               : MOD_TEXT_PACK_SCRIPT())
 // g_ModDub.textPack: the pack applied (0: none or half applied)
 #define MOD_TEXT_TAG(pack) (0x54585400 | (pack))
 // The chunks: 8 KB (one DRA CdFile_DemoKey read: 4 sectors to DEMO_KEY_PTR
@@ -389,6 +395,11 @@ typedef struct {
 #define MOD_SEL_RT_PLACES_LEN 0x300
 #define MOD_SEL_RT_PLACES (0x80180000 + 0x25FC + 0x7F10 - MOD_SEL_RT_PLACES_LEN)
 #define MOD_SEL_RT_PLACES_MAGIC 0x54524C50 // "PLRT"
+// Just before them (the chunks stop at MOD_SEL_PSP_COPY): the endings'
+// Script = PSP copy (psp_script.py --apply writes it; no room in SEL's code).
+// SEL's own RAM while the endings play, so a script's jumps reach it
+#define MOD_SEL_PSP_COPY 0x8018998C
+#define MOD_SEL_PSP_COPY_LEN 0x880 // (to MOD_SEL_RT_PLACES)
 #define MOD_SEL_STAGE_RT 0x100
 #define MOD_TEXT_CHUNK_LEN 0x2000
 #define MOD_TEXT_DEMOKEY_LBA 0x7415

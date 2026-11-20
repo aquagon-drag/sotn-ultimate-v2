@@ -5071,10 +5071,10 @@ void func_us_801B8234(Entity* self) {
             if (LIB_BIT(self->params) >= MOD_LIB_RETAIL_ENEMIES) {
                 s3 = g_ModLibDesc[LIB_BIT(self->params) -
                                   MOD_LIB_RETAIL_ENEMIES];
-                // Maria: the PSP port's own description with the PSP and
-                // JP dubs (gen_saturn_bestiary.py DESC_PSP)
+                // Maria: the PSP port's own description with Script =
+                // PSP (gen_saturn_bestiary.py DESC_PSP)
                 if (LIB_BIT(self->params) == MOD_LIB_DESC_PSP_BIT &&
-                    MOD_PSP_DUB_ON()) {
+                    MOD_SCRIPT_PSP()) {
                     s3 = g_ModLibDescPsp;
                 }
             } else {

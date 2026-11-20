@@ -272,7 +272,7 @@ static void BestLoad(s32 e) {
     switch (g_BestLd) {
     case 1:
         g_BestN = 0;
-        if (!rt && bit == MOD_LIB_DESC_PSP_BIT && MOD_PSP_DUB_ON()) {
+        if (!rt && bit == MOD_LIB_DESC_PSP_BIT && MOD_SCRIPT_PSP()) {
             BestRead(BEST_LIB_DESC_P); // (the string itself)
             g_BestLd = 3;
             break;

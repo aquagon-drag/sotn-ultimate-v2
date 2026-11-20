@@ -56,7 +56,11 @@ SEL_BASE = 0x80180000
 DEAD_START, DEAD_END = 0x25FC + 0x5A0, 0x25FC + 0x7F10
 # its last MOD_SEL_RT_PLACES_LEN bytes: the file select's retranslated area
 # names (include/game_mod.h MOD_SEL_RT_PLACES, text_rt.py sel_places_blob)
-DEAD_CHUNKS_END = DEAD_END - 0x300
+PLACES_OFF = DEAD_END - 0x300
+# before them the endings' Script = PSP copy (include/game_mod.h
+# MOD_SEL_PSP_COPY, psp_script.py): the chunks stop there
+DEAD_CHUNKS_END = 0x998C
+assert DEAD_CHUNKS_END + 0x880 == PLACES_OFF
 PACK_NAMES = {0: "PS1", 1: "PSP", 2: "RT", 3: "restore"}
 PACK_RT, PACK_RESTORE = 2, 3
 # the retranslation pack's chunks: SD/TXT_RT.BIN, before the padding file SD/TXT_PAD.BIN
@@ -677,6 +681,7 @@ def write_if_changed(path, data):
 
 def make(write=False):
     d = c_defines()
+    assert d.get("MOD_SEL_PSP_COPY", SEL_BASE + DEAD_CHUNKS_END) == SEL_BASE + DEAD_CHUNKS_END
     syms = dra_symbols()
     dra = dra_image(os.path.join(BUILD, "DRA.BIN"), syms)
     ram = Ram(dra, syms["g_ModDub"])
@@ -700,7 +705,7 @@ def make(write=False):
         import text_rt
         places = text_rt.sel_places_blob()
         if places:
-            off = DEAD_CHUNKS_END
+            off = PLACES_OFF
             assert len(places) <= DEAD_END - off
             if sel[off:off + len(places)] != places:
                 sel[off:off + len(places)] = places

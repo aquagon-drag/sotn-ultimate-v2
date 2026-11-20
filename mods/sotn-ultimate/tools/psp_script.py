@@ -1216,6 +1216,16 @@ def main():
     for vid, (sec, _) in SPEECH_END.items():
         if vid in dub:
             dub[vid] = min(dub[vid], int(sec * 60))
+    # the PS1 dub's lengths (the retail XA configs' unk228, as psp_dub.py
+    # keeps them): Script and Dub are separate choices, so a copy's boxes are
+    # held for every dub it can play with
+    p1dur = {}
+    if os.path.exists(DUB_JSON):
+        for c, e in json.load(open(DUB_JSON)).get("replace", {}).items():
+            p1dur[0x300 + int(c)] = e["old_unk228"]
+    for vid, (sec, _) in SPEECH_END.items():
+        if vid in p1dur:
+            p1dur[vid] = min(p1dur[vid], int(sec * 60))
     # the new lines' ids: after the retail and Saturn music configs (as
     # repack_xa.py appends psp_dub.py's EXTRA)
     src = open(os.path.join(ROOT, "src/dra/mod_xa_music.h")).read()
@@ -1286,6 +1296,16 @@ def main():
             leads = flag_leads(toks)
             fixed, ents, held = jp_adjust(fixed, [so for _, so in starts], dub, False, leads)
             starts = [(po, so) for (po, _), so in zip(starts, ents)]
+            if "c" not in sc:
+                # Script = PSP with every dub: one copy, the JP typing and the
+                # boxes held for the longest of the three dubs' voices (as
+                # the RT copies; Gerardo 2026-11-20)
+                mt, ments, _ = jp_adjust(fixed, [so for _, so in starts], jdur, True, leads)
+                dmax3 = {v: max(jdur.get(v, 0), dub.get(v, 0), p1dur.get(v, 0))
+                         for v in set(jdur) | set(dub) | set(p1dur)}
+                mt, ments, _ = jp_adjust(mt, ments, dmax3, False, leads, move_flags=False)
+                fixed = mt
+                starts = [(po, so) for (po, _), so in zip(starts, ments)]
             check_widths(fixed, ovl)
             n = len(assemble(resolve(fixed, BASE)))
             sp = spills.setdefault(ovl, {"size": 0, "scripts": []})
@@ -1302,13 +1322,21 @@ def main():
             # typing (jp_adjust); CEN's C arrays: the cut NO_PSP line back
             # (its PS1 text)
             base_jp, keeps = fixed, ""
-            if "c" in sc and toks_jp != toks:
+            if "c" not in sc:
+                pass  # (merged into the PSP copy above)
+            elif toks_jp != toks:
                 plan, _, miss = transplant(toks_jp, psp, dub, [], ovl)
                 assert not miss, (ovl, label, miss)
                 base_jp = [t for t, _ in render(toks_jp, plan, 0, extra_ids)]
                 keeps = ", keeps " + " ".join("%X" % v for v in sorted(NO_PSP))
-            jt, jents, jchanged = jp_adjust(base_jp, [so for _, so in starts], jdur, True, leads)
-            if jchanged or keeps:
+            jt, jents, jchanged = None, None, ()
+            if "c" in sc:
+                # (Script = PSP with the JP or PS1 dub: the NO_PSP line kept)
+                jt, jents, jchanged = jp_adjust(base_jp, [so for _, so in starts], jdur, True, leads)
+                d_jp1 = {v: max(jdur.get(v, 0), p1dur.get(v, 0)) for v in set(jdur) | set(p1dur)}
+                jt, jents, jc2 = jp_adjust(jt, jents, d_jp1, False, leads, move_flags=False)
+                jchanged = set(jchanged) | set(jc2)
+            if "c" in sc and (jchanged or keeps):
                 check_widths(jt, ovl)
                 rec = sp["scripts"][-1]
                 rec["jp_tokens"] = jt
@@ -1321,6 +1349,29 @@ def main():
                     rec["jp_entries"] = [[po, js + so] for (po, _), so in zip(starts, jents)]
                     sp["jp_size"] = js + jn
                 report.append("  JP copy: %d bytes, %d lines retimed%s" % (jn, len(jchanged), keeps))
+            # Script = PS1 with the PSP or JP dub: the retail text and typing,
+            # the boxes held for those dubs' voices (Gerardo 2026-11-20);
+            # none when no box needs it (the retail script plays)
+            prend = [(p_, render(p_, [("tok", i_) for i_ in range(len(p_))], 0, extra_ids))
+                     for p_ in ([toks_jp] if "c" in sc else parts)]
+            pfix, pst = copy_tokens(prend, off, blob, ovl, label)
+            pleads = flag_leads(toks_jp) if "c" in sc else leads
+            d_pj = {v: max(jdur.get(v, 0), dub.get(v, 0)) for v in set(jdur) | set(dub)}
+            pt, pents, pchanged = jp_adjust(pfix, [so for _, so in pst], d_pj, False, pleads,
+                                            move_flags=False)
+            if pchanged:
+                # (no check_widths: the retail lines, as the retail game draws them)
+                rec = sp["scripts"][-1]
+                rec["p1_tokens"] = pt
+                rec["p1_offs"] = repick_offs(orig_t, pt, [(po, so) for (po, _), so in
+                                                          zip(pst, pents)], report, "PS1")
+                pn = len(assemble(resolve(pt, BASE)))
+                if ovl not in C_ARRAYS:
+                    ps_ = sp.get("p1_size", 0)
+                    rec["p1_at"] = ps_
+                    rec["p1_entries"] = [[po, ps_ + so] for (po, _), so in zip(pst, pents)]
+                    sp["p1_size"] = ps_ + pn
+                report.append("  PS1 copy: %d bytes, %d boxes held" % (pn, len(set(pchanged))))
             if rtd is not None:
                 # Script = Retrans: the retranslation's lines on the PS1
                 # skeleton (a missing one: the PSP's), timed for the JP voices.
@@ -1367,7 +1418,8 @@ def main():
                 report.append("  RT copy: %d bytes, %d lines retimed%s" % (
                     rn, len(rchanged), ", PSP text for " + " ".join("%X" % v for v in rmiss)
                     if rmiss else ""))
-                for vid, v, up, typed in jp_lines(jt, jdur, offset_target(jt)):
+                jl = jt if jt is not None else fixed  # (the merged PSP copy)
+                for vid, v, up, typed in jp_lines(jl, jdur, offset_target(jl)):
                     report.append("    JP %X voice %.1fs typing %.1fs box %s%s" % (
                         vid, v / 60, typed / 60, "held" if up >= INF else "%.1fs" % (up / 60),
                         " *" if vid in jchanged else ""))
@@ -1481,26 +1533,31 @@ def resolve(toks, base):
     return out
 
 
-HDR_FN_JP = """static u8* ModPspScript(u8* script) {
-    u32 i;
-
-    if (MOD_JP_DUB_ON()) {
-        for (i = 0; i < sizeof(g_ModJpMap) / sizeof(g_ModJpMap[0]); i++) {
-            if (script == g_ModJpMap[i][0]) {
-                return g_ModJpMap[i][1];
+HDR_LOOP = """        for (i = 0; i < sizeof(g_Mod%(m)sMap) / sizeof(g_Mod%(m)sMap[0]); i++) {
+            if (script == g_Mod%(m)sMap[i][0]) {
+                return g_Mod%(m)sMap[i][1];
             }
         }
-    }
-    if (MOD_PSP_DUB_ON()) {
-        for (i = 0; i < sizeof(g_ModPspMap) / sizeof(g_ModPspMap[0]); i++) {
-            if (script == g_ModPspMap[i][0]) {
-                return g_ModPspMap[i][1];
-            }
-        }
-    }
-    return script;
-}
 """
+
+
+def hdr_fn(ps1, jp=False):
+    """ModPspScript: Script = PSP -> the PSP copy (CEN's C arrays: with the
+    JP or PS1 dub their JP copy, which keeps the NO_PSP line); Script = PS1
+    with the PSP or JP dub -> the PS1 copy; else the retail script. (Script =
+    Retrans: HDR_RT / HDR_RT_EXT go first)"""
+    s = "static u8* ModPspScript(u8* script) {\n    u32 i;\n\n    if (MOD_SCRIPT_PSP()) {\n"
+    if jp:
+        s += "        if (!MOD_PSP_DUB_ON() || MOD_JP_DUB_ON()) {\n"
+        s += "".join("    " + l + "\n" for l in (HDR_LOOP % {"m": "Jp"}).splitlines())
+        s += "        }\n"
+    s += HDR_LOOP % {"m": "Psp"}
+    if ps1:
+        s += "    } else if (MOD_PSP_DUB_ON()) {\n" + HDR_LOOP % {"m": "Ps1"}
+    s += "    }\n    return script;\n}\n"
+    return s
+
+
 HDR_RT = """    u32 i;
 
     g_ModRtCutScript = 0;
@@ -1533,19 +1590,6 @@ HDR_RT_DEFS = ("// Script = Retrans: the retranslation's text (rt_script.py), ti
                "// g_ModRtCutScript (the playing script is one of these)\n"
                "#define MOD_RT_CUTSCENE\n"
                "static u8 g_ModRtCutScript;\n")
-HDR_FN = """static u8* ModPspScript(u8* script) {
-    u32 i;
-
-    if (MOD_PSP_DUB_ON()) {
-        for (i = 0; i < sizeof(g_ModPspMap) / sizeof(g_ModPspMap[0]); i++) {
-            if (script == g_ModPspMap[i][0]) {
-                return g_ModPspMap[i][1];
-            }
-        }
-    }
-    return script;
-}
-"""
 
 
 HDR_REPICK = """static u8* g_ModCutOrig;   // the script SetCutsceneScript was given
@@ -1581,7 +1625,7 @@ def repick_fn(fn, offs):
          "// at the first name tag (cutscene_actor_name.h ModCutRepick)\n"
          "#define MOD_CUT_REPICK\n")
     loops = ""
-    for m in ("Psp", "Jp", "Rt"):
+    for m in ("Psp", "Jp", "Ps1", "Rt"):
         if not offs.get(m):
             continue
         s += "static const u16 g_Mod%sOff[][2] = {\n%s\n};\n" % (
@@ -1592,12 +1636,21 @@ def repick_fn(fn, offs):
     return s + fn + HDR_REPICK % loops
 
 
+def sel_psp_copy():
+    """include/game_mod.h MOD_SEL_PSP_COPY / _LEN: the endings' (RT_EXT's)
+    Script = PSP copy, in SEL's dead config copy (text_packs.py)"""
+    src = open(os.path.join(ROOT, "mods/sotn-ultimate/include/game_mod.h")).read()
+    a = int(re.search(r"#define MOD_SEL_PSP_COPY (0x[0-9A-Fa-f]+)", src).group(1), 16)
+    n = int(re.search(r"#define MOD_SEL_PSP_COPY_LEN (0x[0-9A-Fa-f]+)", src).group(1), 16)
+    return a, n
+
+
 def write_spill_headers(spills):
     for ovl, c in SPILL_C.items():
         path = os.path.join(ROOT, os.path.dirname(c), "mod_psp_script.h")
         s = ("// Generated by mods/sotn-ultimate/tools/psp_script.py, do not edit\n"
-             "// PSP dub toggle: the PSP English copies of this overlay's scripts;\n"
-             "// SetCutsceneScript plays them while MOD_PSP_DUB_ON() (include/game.h)\n")
+             "// Script / Dub: copies of this overlay's scripts for each text and the\n"
+             "// voices they can play with (SetCutsceneScript -> ModPspScript)\n")
         sp = spills.get(ovl)
         if sp and ovl in C_ARRAYS:
             s += "#define MOD_PSP_SCRIPT\n"
@@ -1620,6 +1673,16 @@ def write_spill_headers(spills):
                     s += "    " + ", ".join("0x%02X" % x for x in code[i:i + 16]) + ",\n"
                 s += "};\n"
                 jrows.append("    {%s, g_ModJpCopy%d}," % (sc["sym"], k))
+            prows = []
+            for k, sc in enumerate(sp["scripts"]):
+                if not sc.get("p1_tokens"):
+                    continue
+                code = assemble(sc["p1_tokens"])
+                s += "u8 g_ModPs1Copy%d[] __attribute__((section(\".rodata\"))) = {\n" % k
+                for i in range(0, len(code), 16):
+                    s += "    " + ", ".join("0x%02X" % x for x in code[i:i + 16]) + ",\n"
+                s += "};\n"
+                prows.append("    {%s, g_ModPs1Copy%d}," % (sc["sym"], k))
             rrows = []
             for k, sc in enumerate(sp["scripts"]):
                 if not sc.get("rt_tokens"):
@@ -1633,19 +1696,30 @@ def write_spill_headers(spills):
             s += "static u8* const g_ModPspMap[][2] = {\n" + "\n".join(rows) + "\n};\n"
             offs = {"Psp": [sc["offs"][0] for sc in sp["scripts"]],
                     "Jp": [sc["jp_offs"][0] for sc in sp["scripts"] if sc.get("jp_tokens")],
+                    "Ps1": [sc["p1_offs"][0] for sc in sp["scripts"] if sc.get("p1_tokens")],
                     "Rt": [sc["rt_offs"][0] for sc in sp["scripts"] if sc.get("rt_tokens")]}
             if rrows:
                 s += (HDR_RT_DEFS + "static u8* const g_ModRtMap[][2] = {\n" +
                       "\n".join(rrows) + "\n};\n")
             if jrows:
-                s += ("// the JP dub's copies (boxes held for the Japanese voices; a NO_PSP\n"
-                      "// line kept)\n"
+                s += ("// Script = PSP with the JP or PS1 dub: the NO_PSP line kept\n"
                       "static u8* const g_ModJpMap[][2] = {\n" + "\n".join(jrows) +
                       "\n};\n")
-            fn = HDR_FN_JP if jrows else HDR_FN
+            if prows:
+                s += ("// Script = PS1 with the PSP or JP dub: boxes held for their voices\n"
+                      "static u8* const g_ModPs1Map[][2] = {\n" + "\n".join(prows) +
+                      "\n};\n")
+            fn = hdr_fn(bool(prows), bool(jrows))
             if rrows:
                 fn = fn.replace("    u32 i;\n\n", HDR_RT, 1)
             s += repick_fn(fn, offs)
+        elif sp and ovl in RT_EXT:
+            assert sp["size"] <= sel_psp_copy()[1], (ovl, "PSP copy over MOD_SEL_PSP_COPY_LEN", sp["size"])
+            s += ("// (the endings' PSP copy: %d bytes in SEL's dead config copy at\n"
+                  "// MOD_SEL_PSP_COPY, written there by --apply)\n"
+                  "#define MOD_PSP_SCRIPT\n"
+                  "#define g_ModPspSpill ((u8*)MOD_SEL_PSP_COPY)\n"
+                  "static u8* const g_ModPspMap[][2] = {\n" % sp["size"])
         elif sp:
             s += ("// (g_ModPspSpill is filled in the built overlay by --apply)\n"
                   "#define MOD_PSP_SCRIPT\n"
@@ -1655,14 +1729,14 @@ def write_spill_headers(spills):
                 for po, so in sc["entries"]:
                     s += "    {(u8*)0x%08X, g_ModPspSpill + %d},\n" % (BASE + sc["off"] + po, so)
             s += "};\n"
-            if sp.get("jp_size"):
-                s += ("// the JP dub's copies (boxes held for the Japanese voices; filled by\n"
-                      "// --apply too)\n"
-                      "u8 g_ModJpSpill[%d] __attribute__((section(\".rodata\"))) = {0};\n"
-                      "static u8* const g_ModJpMap[][2] = {\n" % sp["jp_size"])
+            if sp.get("p1_size"):
+                s += ("// Script = PS1 with the PSP or JP dub: the retail text, boxes held\n"
+                      "// for their voices (filled by --apply too)\n"
+                      "u8 g_ModPs1Spill[%d] __attribute__((section(\".rodata\"))) = {0};\n"
+                      "static u8* const g_ModPs1Map[][2] = {\n" % sp["p1_size"])
                 for sc in sp["scripts"]:
-                    for po, so in sc.get("jp_entries", []):
-                        s += "    {(u8*)0x%08X, g_ModJpSpill + %d},\n" % (BASE + sc["off"] + po, so)
+                    for po, so in sc.get("p1_entries", []):
+                        s += "    {(u8*)0x%08X, g_ModPs1Spill + %d},\n" % (BASE + sc["off"] + po, so)
                 s += "};\n"
             if sp.get("rt_size"):
                 s += (HDR_RT_DEFS + ("#define MOD_RT_CUT_ASM\n" if ovl in RT_ASM else "") +
@@ -1680,7 +1754,7 @@ def write_spill_headers(spills):
                 assert len(ext) == 1 and ext[0][1] == 0, (ovl, "RT_EXT: one entry at +0", ext)
                 s += (HDR_RT_DEFS + "#define MOD_RT_CUT_EXT\n"
                       "// (the copy runs at MOD_RT_EXT_RUN: text_packs.py, rt_ext.c)\n")
-            fn = HDR_FN_JP if sp.get("jp_size") else HDR_FN
+            fn = hdr_fn(bool(sp.get("p1_size")))
             if sp.get("rt_size"):
                 fn = fn.replace("    u32 i;\n\n", HDR_RT, 1)
             elif sp.get("rt_ext"):
@@ -1689,8 +1763,8 @@ def write_spill_headers(spills):
                 s += fn  # (SEL: no System screen, no room for it)
             else:
                 offs = {"Psp": [o for sc in sp["scripts"] for o in sc["offs"]],
-                        "Jp": [o for sc in sp["scripts"] for o in sc.get("jp_offs", [])]
-                        if sp.get("jp_size") else [],
+                        "Ps1": [o for sc in sp["scripts"] for o in sc.get("p1_offs", [])]
+                        if sp.get("p1_size") else [],
                         "Rt": [o for sc in sp["scripts"] for o in sc.get("rt_offs", [])]
                         if sp.get("rt_size") else []}
                 s += repick_fn(fn, offs)
@@ -1741,16 +1815,19 @@ def apply(off, check=False):
     # BO6RIC2.BIN is a copy of BO6.BIN (mods/sotn-ultimate/tools/build_bo6ric2.py): check it too
     patches += [dict(p, bin="build/us/BO6RIC2.BIN") for p in patches
                 if check and p["ovl"] == "bo6"]
-    count, jcount, touched = 0, 0, []
+    count, jcount, pcount, touched = 0, 0, 0, []
     for p in patches:
         path = os.path.join(ROOT, p["bin"])
         if not os.path.exists(path):
             continue
         b = bytearray(open(path, "rb").read())
         m = re.search(r"0x([0-9a-f]+)\s+g_ModPspSpill\n", open(os.path.join(ROOT, p["map"])).read())
-        assert m, "%s: g_ModPspSpill not linked (mod_psp_script.h?)" % p["map"]
+        assert m or p["ovl"] in RT_EXT, "%s: g_ModPspSpill not linked (mod_psp_script.h?)" % p["map"]
+        psp_at = sel_psp_copy()[0] if p["ovl"] in RT_EXT else int(m[1], 16)
         mj = re.search(r"0x([0-9a-f]+)\s+g_ModJpSpill\n", open(os.path.join(ROOT, p["map"])).read())
         mr = re.search(r"0x([0-9a-f]+)\s+g_ModRtSpill\n", open(os.path.join(ROOT, p["map"])).read())
+        mp = re.search(r"0x([0-9a-f]+)\s+g_ModPs1Spill\n", open(os.path.join(ROOT, p["map"])).read())
+        assert mp or not p["spill"].get("p1_size"), "%s: g_ModPs1Spill not linked" % p["map"]
         assert mr or not p["spill"].get("rt_size"), "%s: g_ModRtSpill not linked" % p["map"]
         assert mj or not p["spill"].get("jp_size"), "%s: g_ModJpSpill not linked" % p["map"]
         changed = False
@@ -1769,6 +1846,20 @@ def apply(off, check=False):
                     b[o:o + len(code)] = code
                     changed = True
                 jcount += 1
+            if sc.get("p1_tokens") and "p1_at" in sc:
+                # Script = PS1 with the PSP or JP dub
+                addr = int(mp[1], 16) + sc["p1_at"]
+                toks = [tuple(tuple(a) if isinstance(a, list) else a for a in t)
+                        for t in sc["p1_tokens"]]
+                code = assemble(resolve(toks, addr))
+                assert sc["p1_at"] + len(code) <= p["spill"]["p1_size"]
+                o = addr - BASE
+                if bytes(b[o:o + len(code)]) != code:
+                    if check:
+                        sys.exit("psp_script: %s at 0x%X: the PS1 copy is not filled" % (p["bin"], o))
+                    b[o:o + len(code)] = code
+                    changed = True
+                pcount += 1
             if sc.get("rt_tokens") and "rt_at" in sc:
                 # Script = Retrans's copy (not RT_EXT's: text_packs.py)
                 addr = int(mr[1], 16) + sc["rt_at"]
@@ -1785,7 +1876,7 @@ def apply(off, check=False):
             old = bytes.fromhex(sc["old"])
             if bytes(b[sc["off"]:sc["off"] + len(old)]) != old:
                 sys.exit("psp_script: %s at 0x%X: the retail script changed" % (p["bin"], sc["off"]))
-            addr = int(m[1], 16) + sc["at"]
+            addr = psp_at + sc["at"]
             toks = [tuple(tuple(a) if isinstance(a, list) else a for a in t) for t in sc["tokens"]]
             code = assemble(resolve(toks, addr))
             assert sc["at"] + len(code) <= p["spill"]["size"]
@@ -1823,10 +1914,11 @@ def apply(off, check=False):
             m = re.search(r"#define %s (0x[0-9A-F]+)" % define, src)
             if not m or int(m.group(1), 16) != vid:
                 sys.exit("psp_script: %s is not 0x%X in mod_xa_music.h" % (define, vid))
-        print("psp script: %d PSP copies, %d JP copies in the built overlays" % (count, jcount))
+        print("psp script: %d PSP copies, %d JP copies, %d PS1 copies in the built overlays" % (
+            count, jcount, pcount))
     else:
-        print("psp script: %d PSP copies, %d JP copies filled (%s)" % (
-            count, jcount, " ".join(sorted(set(touched))) or "already"))
+        print("psp script: %d PSP copies, %d JP copies, %d PS1 copies filled (%s)" % (
+            count, jcount, pcount, " ".join(sorted(set(touched))) or "already"))
 
 
 if __name__ == "__main__":
