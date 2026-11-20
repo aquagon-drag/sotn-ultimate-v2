@@ -129,10 +129,14 @@ def main():
     # nothing reads it); g_ModTextSelChunk is the one reference allowed
     sel = open(os.path.join(BUILD, "SEL.BIN"), "rb").read()
     lo, hi = tp.SEL_BASE + tp.DEAD_START, tp.SEL_BASE + tp.DEAD_END
+    # (except the endings' Script = PSP copy, MOD_SEL_PSP_COPY: not free,
+    # the chunks stop before it, and SEL's map points into it)
+    slo, shi = tp.SEL_BASE + tp.DEAD_CHUNKS_END, tp.SEL_BASE + tp.PLACES_OFF
     # (word-aligned values: the save icons' palettes hold two odd ones)
     words = struct.unpack("<%dI" % (len(sel) // 4), sel[:len(sel) // 4 * 4])
     refs = [4 * i for i, v in enumerate(words)
-            if not (tp.DEAD_START <= 4 * i < tp.DEAD_END) and lo <= v < hi and not v & 3]
+            if not (tp.DEAD_START <= 4 * i < tp.DEAD_END) and lo <= v < hi and not v & 3
+            and not slo <= v < shi]
     # lui + addiu / load / store pairs in the code that resolve into it
     for i, v in enumerate(words):
         if 4 * i >= tp.DEAD_START and 4 * i < tp.DEAD_END or v >> 26 != 0xF:
@@ -143,7 +147,7 @@ def main():
             op, rs = w >> 26, (w >> 21) & 31
             if rs == rt and op in (0x09, 0x20, 0x21, 0x23, 0x24, 0x25, 0x28, 0x29, 0x2B):
                 a = (top + (w & 0xFFFF) - ((w & 0x8000) << 1)) & 0xFFFFFFFF
-                if lo <= a < hi:
+                if lo <= a < hi and not slo <= a < shi:
                     refs.append(4 * k)
             # rt written again: the pair ends
             dst = (w >> 11) & 31 if op == 0 else (w >> 16) & 31 if 0x08 <= op <= 0x26 else -1
