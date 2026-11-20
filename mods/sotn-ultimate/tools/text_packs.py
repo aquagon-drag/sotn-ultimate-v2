@@ -719,7 +719,9 @@ def make(write=False):
             changed.append("TXT_RT.BIN")
     info = {
         "sector": d["SECTOR"], "cd_idx": d["CD_IDX"], "sel_off": d["ST_SEL_BIN_OFF"],
-        "sel_edits": edits or [[(d["SECTOR"] + 4 * c) * 0x800, len(b)] for c, b in enumerate(chunks)],
+        # (+ the endings' Script = PSP copy, which psp_script.py writes)
+        "sel_edits": (edits or [[(d["SECTOR"] + 4 * c) * 0x800, len(b)] for c, b in enumerate(chunks)]) +
+        [[DEAD_CHUNKS_END, PLACES_OFF - DEAD_CHUNKS_END]],
         "chunks": [b.hex() for b in chunks],
         "rt_lba": lba, "rt_first": first, "rt_cd_idx": rt_idx, "rt_chunks": [b.hex() for b in rt_chunks],
     }

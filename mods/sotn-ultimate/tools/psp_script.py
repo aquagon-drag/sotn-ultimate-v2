@@ -1713,18 +1713,20 @@ def write_spill_headers(spills):
             if rrows:
                 fn = fn.replace("    u32 i;\n\n", HDR_RT, 1)
             s += repick_fn(fn, offs)
-        elif sp and ovl in RT_EXT:
-            assert sp["size"] <= sel_psp_copy()[1], (ovl, "PSP copy over MOD_SEL_PSP_COPY_LEN", sp["size"])
-            s += ("// (the endings' PSP copy: %d bytes in SEL's dead config copy at\n"
-                  "// MOD_SEL_PSP_COPY, written there by --apply)\n"
-                  "#define MOD_PSP_SCRIPT\n"
-                  "#define g_ModPspSpill ((u8*)MOD_SEL_PSP_COPY)\n"
-                  "static u8* const g_ModPspMap[][2] = {\n" % sp["size"])
         elif sp:
-            s += ("// (g_ModPspSpill is filled in the built overlay by --apply)\n"
-                  "#define MOD_PSP_SCRIPT\n"
-                  "u8 g_ModPspSpill[%d] __attribute__((section(\".rodata\"))) = {0};\n"
-                  "static u8* const g_ModPspMap[][2] = {\n" % sp["size"])
+            if ovl in RT_EXT:
+                assert sp["size"] <= sel_psp_copy()[1], (ovl, "PSP copy over MOD_SEL_PSP_COPY_LEN",
+                                                         sp["size"])
+                s += ("// (the endings' PSP copy: %d bytes in SEL's dead config copy at\n"
+                      "// MOD_SEL_PSP_COPY, written there by --apply)\n"
+                      "#define MOD_PSP_SCRIPT\n"
+                      "#define g_ModPspSpill ((u8*)MOD_SEL_PSP_COPY)\n"
+                      "static u8* const g_ModPspMap[][2] = {\n" % sp["size"])
+            else:
+                s += ("// (g_ModPspSpill is filled in the built overlay by --apply)\n"
+                      "#define MOD_PSP_SCRIPT\n"
+                      "u8 g_ModPspSpill[%d] __attribute__((section(\".rodata\"))) = {0};\n"
+                      "static u8* const g_ModPspMap[][2] = {\n" % sp["size"])
             for sc in sp["scripts"]:
                 for po, so in sc["entries"]:
                     s += "    {(u8*)0x%08X, g_ModPspSpill + %d},\n" % (BASE + sc["off"] + po, so)
