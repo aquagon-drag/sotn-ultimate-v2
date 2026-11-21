@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // SOTN Ultimate add-on: the Japanese "drum" banner of the Alchemy Laboratory and
 // the Abandoned Mine (src/st/chi/en_stage_name.c's PSP body; the PS1 picture is
-// two 128x40 halves, drawn 1:1 across 256 px where the PSP squeezed 224)
+// two 128x40 halves, 120 texels of each drawn 1:1 across x 8-248)
 // Included by mod_stage_name_rt.h only, after e_stage_name_us.h (names that
 // clash with it are renamed or #undef'd first).
 #undef NUM_PRIMS
@@ -26,8 +26,8 @@ enum ModDrumStageNameSubSteps {
     JP_STAGE_NAME_SHRINK_BOX,
 };
 
-static const SVECTOR jp_points_left = {-128, 0, -20};
-static const SVECTOR jp_points_right = {128, 0, -20};
+static const SVECTOR jp_points_left = {-120, 0, -20};
+static const SVECTOR jp_points_right = {120, 0, -20};
 static const SVECTOR jp_normal = {FLT(0.0), FLT(0.0), FLT(1.0)};
 static const MATRIX jp_color_matrix = {{{FLT(0.0), FLT(-0.5), FLT(0.5)},
                                {FLT(0.0), FLT(0.0), FLT(1.0)},
@@ -89,9 +89,9 @@ static void ModStageNameJp(Entity* self) {
             if (i != 0) {
                 prim->clut = PAL_UNK_19D;
             }
-            prim->x2 = prim->x0 = 0;
+            prim->x2 = prim->x0 = 8;
             prim->y1 = prim->y0 = 0x9D;
-            prim->x3 = prim->x1 = 0x100;
+            prim->x3 = prim->x1 = 248;
             prim->y3 = prim->y2 = 0xC5;
             prim->u2 = prim->u0 = 0;
             prim->v0 = prim->v1 = 0;
@@ -146,12 +146,12 @@ static void ModStageNameJp(Entity* self) {
             for (i = 0; i < 4; i++) {
                 prim->tpage = 0x11;
                 prim->clut = PAL_UNK_19F; // Black to white gradient
-                prim->x2 = prim->x0 = 0;
-                prim->x3 = prim->x1 = 0x100;
+                prim->x2 = prim->x0 = 8;
+                prim->x3 = prim->x1 = 248;
                 prim->y1 = prim->y0 = (i * 10) + 0x9D;
                 prim->y3 = prim->y2 = prim->y0 + 10;
-                prim->u2 = prim->u0 = 0;
-                prim->u1 = prim->u3 = 0x80;
+                prim->u2 = prim->u0 = j * 8;
+                prim->u1 = prim->u3 = j * 8 + 120;
                 prim->v0 = prim->v1 = (i * 10) + (j * 40);
                 prim->v2 = prim->v3 = prim->v0 + 10;
                 prim->r0 = 120;
@@ -257,11 +257,11 @@ static void ModStageNameJp(Entity* self) {
             for (j = 0; j < 2; j++) {
                 for (i = 0; i < 4; i++) {
                     if (j == 0) {
-                        prim->x2 = prim->x0 = 0;
+                        prim->x2 = prim->x0 = 8;
                         prim->x1 = prim->x3 = 0x80;
                     } else {
                         prim->x0 = prim->x2 = 0x80;
-                        prim->x3 = prim->x1 = 0x100;
+                        prim->x3 = prim->x1 = 248;
                     }
                     prim->y0 = prim->y1 = (i * 10) + 0x9D;
                     prim->y2 = prim->y3 = (i * 10) + 0xA7;
@@ -353,7 +353,7 @@ static void ModStageNameJp(Entity* self) {
                     LOW(prim->x3) = rightSideX[i + 1];
                     prim->x1 = prim->x3 = 0x80;
                     if (*rotSlicePtr > 0) {
-                        prim->x2 = prim->x0 = 0;
+                        prim->x2 = prim->x0 = 8;
                     }
                 } else {
                     LOW(prim->x0) = leftSideX[i];
@@ -362,7 +362,7 @@ static void ModStageNameJp(Entity* self) {
                     LOW(prim->x3) = rightSideX[i + 1];
                     prim->x0 = prim->x2 = 0x80;
                     if (*rotSlicePtr > 0) {
-                        prim->x3 = prim->x1 = 0x100;
+                        prim->x3 = prim->x1 = 248;
                     }
                 }
                 LOW(prim->r0) = LOW(colors[i]);
