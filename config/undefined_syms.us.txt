@@ -33,3 +33,15 @@ D_us_801CC998 = 0x801CC998;
 D_us_801DDBD4 = 0x801DDBD4;
 ModRtText = 0x8013B6A0; /* SOTN Ultimate: include/game_mod.h MOD_RT_FONT_ADDR (mods/sotn-ultimate/src/menu/rt_font.c) */
 ModRt8Char = 0x8013BF20; /* SOTN Ultimate: include/game_mod.h MOD_RT8_ADDR (mods/sotn-ultimate/src/menu/rt_font8.c) */
+/* SOTN Ultimate add-on: libgte for the Retrans drum banner (src/st/mod_stage_name_drum.h) */
+SetLightMatrix = 0x80017E6C;
+SetColorMatrix = 0x80017E9C;
+SetBackColor = 0x80017FFC;
+NormalColorCol = 0x80018170;
+RotMatrix = 0x800186AC;
+RotTransPers = 0x8001824C;
+SetGeomScreen = 0x8001805C;
+SetGeomOffset = 0x8001803C;
+TransMatrix = 0x80017CDC;
+SetRotMatrix = 0x80017E3C;
+SetTransMatrix = 0x80017ECC;

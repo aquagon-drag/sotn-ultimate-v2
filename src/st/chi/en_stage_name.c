@@ -412,5 +412,6 @@ void EntityStageNamePopup(Entity* self) {
 #else
 // func_801AD0EC: StageNamePopupHelper
 // func_801AD2BC: [E_STAGE_NAME_POPUP] EntityStageNamePopup
-#include "../e_stage_name_us.h"
+#include "mod_banner_rt.h" // SOTN Ultimate add-on: banner per Script
+#include "../mod_stage_name_rt.h"
 #endif

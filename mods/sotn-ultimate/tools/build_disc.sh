@@ -65,6 +65,9 @@ mkdir -p build/us
 # mod_text_cd.inc must be sel_text_cd.c's cc1 output (gen_sel_text_cd.sh)
 bash mods/sotn-ultimate/tools/gen_sel_text_cd.sh --check
 python3 mods/sotn-ultimate/tools/gen_mod_layouts.py
+# Script = Retrans area banners: the fan retranslation's art, from disks/jpre
+# (src/st/<stage>/mod_banner_rt.h, src/st/mod_stage_name_rt.h)
+python3 mods/sotn-ultimate/tools/gen_banner_rt.py
 # the staff roll of Ending = PSP (SEL's dead config copy, config_us.c)
 python3 mods/sotn-ultimate/tools/gen_credits_psp.py
 # the Cursed Prison's doors in NO4 / NO0 (room table copies, doorway tiles)
