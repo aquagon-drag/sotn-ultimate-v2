@@ -107,7 +107,7 @@ for s in func_800F5E68 MenuDrawStr MenuHandleCursorInput D_8013784C \
     g_Entities MenuSoundConfigDraw g_Menus g_MenuInit g_LbaSdAlkVh \
     g_LbaSdAlkVb g_CdStep g_IsUsingCd g_LoadFile g_ServantLoaded g_MenuStep     g_LoadOvlIdx g_StageId SsUtAllKeyOff VSync CdInit CdReadyCallback \
     CdDataCallback MenuDrawInt MenuDrawRect func_800F8754 MenuFamiliarsDraw \
-    g_MenuNavigation g_CastleFlags g_Timer g_api MenuDrawImg func_800F99B8 \
+    g_MenuNavigation g_CastleFlags g_Timer g_api MenuDrawImg func_800F99B8 func_800F9808 \
     D_8013794C g_Pix D_801EC000 g_CdCallbacks g_Cd LoadTPage g_PlayableCharacter; do
     a=$(mipsel-linux-gnu-nm build/us/dra.elf | awk -v s="$s" '$3==s{print $1}')
     if [ -z "$a" ]; then # (main SDK functions: config/symbols.us.txt)

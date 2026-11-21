@@ -100,9 +100,9 @@ __asm__(".text\n"
 #define POP_H 112
 #define VALUE_DX 104 // (a value has 60 px: 7 characters)
 
-static const char g_SysOptName[8][9] = {
-    _S("PS1"),   _S("Saturn"), _S("PSP"), _S("JP"),
-    _S("Off"),   _S("On"),     _S("Default"), _S("Retrans")};
+static const char g_SysOptName[7][8] = {
+    _S("PS1"), _S("Saturn"), _S("PSP"), _S("JP"),
+    _S("Off"), _S("On"),     _S("Retrans")};
 static const char* const g_SysOptLabel[ROWS] = {
     _S("Boss Richter"), _S("Boss Maria"), _S("Balance"), _S("Dub"),
     _S("Ending"),       _S("Script"),     _S("Subtitles")};
@@ -131,7 +131,7 @@ static const SysOptRow g_SysOptRows[ROWS] = {
     {MOD_FLAG2_SCRIPTS,
      3,
      {0, MOD_FLAG2_SCRIPT_PSP, MOD_FLAG2_SCRIPT_RETRANS},
-     {0, 2, 7},
+     {0, 2, 6},
      1},
     {MOD_FLAG2_SUBTITLES, 2, {0, MOD_FLAG2_SUBTITLES}, {4, 5}, 1},
 };

@@ -649,18 +649,30 @@ static s32 g_ModCharselBoxDy; // a row's choices below its title
 static void ModCharselDrawRow(const char* title, const char* const* opts,
                               s32 nopts, s32 opt, s32 y, s32 state) {
     const u8* s;
-    s32 i, w, p, c, x;
+    s32 i, w, p, c, x, fit, gap;
 
     ModCharselTextRGB((const u8*)title, MOD_CHARSEL_TITLE_X, y,
                       state == 1   ? MOD_TITLE_RGB
                       : state == 0 ? MOD_SOFT_RGB
                                    : MOD_RGB(0x5C, 0x56, 0x4E));
     p = ModPulse();
-    w = nopts > 2 ? 40 : 60;
+    // equal tags (60 px, or 40 for three) while every choice fits in its
+    // tag; else (the script's "Retrans") each tag as wide as its choice + 6,
+    // 4 px apart: still within the three-tag rows' 132 px
+    fit = nopts > 2 ? 40 : 60;
+    for (i = 0; i < nopts; i++) {
+        if (ModCharselLen((const u8*)opts[i]) > fit - 4) {
+            fit = 0;
+        }
+    }
+    gap = fit ? 6 : 4;
     y += g_ModCharselBoxDy;
+    x = MOD_CHARSEL_TAG_X - gap;
+    w = 0;
     for (i = 0; i < nopts; i++) {
         s = (const u8*)opts[i];
-        x = MOD_CHARSEL_TAG_X + i * (w + 6);
+        x += w + gap;
+        w = fit ? fit : ModCharselLen(s) + 6;
         if (i != opt) {
             c = state == 2 ? 0x48 : state ? 0x70 : 0x58;
             ModCharselTag(
