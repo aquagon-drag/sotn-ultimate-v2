@@ -26,6 +26,7 @@
 //              EXP, NEXT (only Alucard's code levels up, src/dra/692E8.c)
 //              and STR..LCK (from his equipment).
 #include <game.h>
+#include <lba.h>
 #include <disk.h>
 
 #if defined(MOD_PTBR)
@@ -505,7 +506,21 @@ static const char g_NPs1[] = _S("PS1");
 static const char g_NJp[] = _S("JP");
 static const char* const g_DubName[3] = {g_NPsp, g_NPs1, g_NJp};
 static const u8 g_DubVal[3] = {0, MOD_FLAG_PS1_DUB, MOD_FLAG_JP_DUB};
-static const char g_ExtraInfo[] = "Character voices";
+// (the info bar's comma: a Shift-JIS one, as Alucard's, src/menu/sysopt.c)
+static const char g_ExtraInfoR[] =
+    "Costume\201\103balance\201\103dub\201\103ending\201\103text";
+static const char g_ExtraInfoM[] =
+    "Version\201\103balance\201\103dub\201\103ending\201\103text";
+#define g_ExtraInfo (g_PlayableCharacter == PLAYER_MARIA ? g_ExtraInfoM : g_ExtraInfoR)
+// the add-on's Ending and Script rows (game_mod.h MOD_STATUS_FLAGS2, as
+// Alucard's popup and the Player Select)
+static const char g_LEnding[] = _S("Ending");
+static const char g_LScript[] = _S("Script");
+static const char g_NRetrans[] = _S("Retrans");
+static const u8 g_ScriptVal[3] = {0, MOD_FLAG2_SCRIPT_PSP, MOD_FLAG2_SCRIPT_RETRANS};
+static s32 ScriptCur(void) {
+    return MOD_SCRIPT_RETRANS() ? 2 : MOD_SCRIPT_PSP() ? 1 : 0;
+}
 
 // the dub bits their banks were loaded with (-1: not asked this menu)
 static s32 g_DubLoaded = -1;
@@ -524,9 +539,11 @@ static const char g_NUltimate[] = _S("Ultimate");
 // Ultimate); then the Dub
 #define POP_BAL 1
 #define POP_DUB 2
+#define POP_ENDING 3
+#define POP_SCRIPT 4
 #if defined(MOD_PTBR)
-#define POP_LANG 3
-static s32 PopRows(void) { return 4; }
+#define POP_LANG 5
+static s32 PopRows(void) { return 6; }
 static void PopLang(void) {
     if (MOD_PTBR_BLOB[1] != MOD_PTBR_MAGIC) {
         PlaySfx(SFX_UI_ERROR);
@@ -537,7 +554,7 @@ static void PopLang(void) {
     (*(void (**)(s32))MOD_PTBR_CODE)(1);
 }
 #else
-static s32 PopRows(void) { return 3; }
+static s32 PopRows(void) { return 5; }
 #endif
 static s32 PopIsDub(void) { return g_PopRow == POP_DUB; }
 
@@ -725,6 +742,17 @@ static void PopInput(MenuContext* pop) {
         if ((g_pads[0].repeat & (PAD_LEFT | PAD_RIGHT)) &&
             g_PopRow == POP_BAL) {
         PopBalance();
+    } else if ((g_pads[0].repeat & (PAD_LEFT | PAD_RIGHT)) &&
+               g_PopRow == POP_ENDING) {
+        PlaySfx(SFX_UI_MOVE);
+        MOD_STATUS_FLAGS2 ^= MOD_FLAG2_ENDING_PSP;
+    } else if ((g_pads[0].repeat & (PAD_LEFT | PAD_RIGHT)) &&
+               g_PopRow == POP_SCRIPT) {
+        // (the text pack follows: CmText)
+        v = ScriptCur();
+        MenuHandleCursorInput(&v, 3, 5); // wraps, SFX_UI_MOVE
+        MOD_STATUS_FLAGS2 =
+            (MOD_STATUS_FLAGS2 & ~MOD_FLAG2_SCRIPTS) | g_ScriptVal[v];
     } else if ((g_pads[0].repeat & (PAD_LEFT | PAD_RIGHT)) && !PopIsDub()) {
         // the costume / version: the files load on the menu's exit
         // (src/menu/menu_mod_charmenu.h ModCharSwap converts Maria's state)
@@ -749,11 +777,101 @@ static void PopInput(MenuContext* pop) {
                                g_DubVal[IS_MARIA() && v ? 2 : v];
         }
     }
-    if (g_pads[0].tapped & (PAD_TRIANGLE | PAD_CIRCLE)) {
+    // (not while a text pack is applied: its tag 0, half-applied text)
+    if (MOD_DUB_STATE->textPack &&
+        g_pads[0].tapped & (PAD_TRIANGLE | PAD_CIRCLE)) {
         PlaySfx(SFX_UI_CONFIRM);
         pop->unk1C = 1;
         pop->unk1D = 0;
     }
+}
+
+// The Script row's text: the text pack, read and applied as Alucard's
+// popup does (src/menu/sysopt.c SysOptText, which is loaded in Alucard
+// games only; see its notes): chunks of the PS1 / PSP / restore packs from
+// SEL.BIN's dead copy, the retranslation's from SD/TXT_RT.BIN, through
+// DRA's demo-key load. g_ModDub.textPack is 0 until the last chunk is in:
+// DRA's Start and the popup's close wait (src/dra/menu.c). This file is
+// read again each time the menu opens: its state starts afresh.
+#include "text_pack.h"
+#define TEXT_BUF ((const u8*)0x801E8000) // DEMO_KEY_PTR
+static const s32 g_CmTextCdIdx = MOD_TEXT_CD_IDX;
+static const s32 g_CmTextRtCdIdx = MOD_TEXT_RT_CD_IDX;
+static s32 g_TextLoad = 0;  // 1 + the chunk on its way (0: none)
+static s32 g_TextPack = 0;  // the pack this pass applies
+static s32 g_TextNext = 0;  // 1 + the pack of the pass after it (0: none)
+static s32 g_TextOvl = 0;   // g_LoadOvlIdx before the load
+static s32 g_TextFails = 0; // chunks that failed the check or timed out
+static s32 g_TextT0 = 0;    // VSync(-1) when the read started
+static void CmText(void) {
+    s32 c;
+    s32 tag;
+    s32 want;
+
+    if (g_TextLoad) {
+        if (g_CdStep != CdStep_None || g_IsUsingCd) {
+            if (VSync(-1) - g_TextT0 > MOD_TEXT_CD_WAIT) {
+                MOD_TEXT_CD_STOP();
+                g_LoadOvlIdx = g_TextOvl;
+                g_TextLoad = 0;
+                g_TextFails++;
+            }
+            return;
+        }
+        c = g_TextLoad - 1;
+        g_TextLoad = 0;
+        if (g_LoadOvlIdx ==
+            (g_TextPack == MOD_TEXT_PACK_RT ? g_CmTextRtCdIdx : g_CmTextCdIdx) +
+                c) {
+            g_LoadOvlIdx = g_TextOvl;
+        }
+        if (!ModTextChunkOk(TEXT_BUF, c)) {
+            g_TextFails++;
+            return;
+        }
+        ModTextRun(TEXT_BUF, g_TextPack);
+        if (c + 1 < TEXT_BUF[9]) {
+            c++;
+        } else if (g_TextNext) {
+            g_TextPack = g_TextNext - 1;
+            g_TextNext = 0;
+            c = 0;
+        } else {
+            MOD_DUB_STATE->textPack = MOD_TEXT_TAG(g_TextPack);
+            // the info bar again, in this text's font (under the popup the
+            // System screen does not draw it)
+            func_800F9808(2);
+            ShowText(g_ExtraInfo);
+            return;
+        }
+    } else {
+        tag = MOD_DUB_STATE->textPack;
+        want = MOD_TEXT_PACK_WANTED();
+        if (g_TextFails >= 4) {
+            MOD_DUB_STATE->textPack = MOD_TEXT_TAG(want);
+            return;
+        }
+        if (tag == MOD_TEXT_TAG(want) || g_CdStep != CdStep_None ||
+            g_IsUsingCd) {
+            return;
+        }
+        g_TextPack = want;
+        g_TextNext = 0;
+        if (g_TextPack != MOD_TEXT_PACK_RT &&
+            (tag & ~1) != MOD_TEXT_TAG(MOD_TEXT_PACK_PS1)) {
+            g_TextNext = g_TextPack + 1;
+            g_TextPack = MOD_TEXT_PACK_RESTORE;
+        }
+        MOD_DUB_STATE->textPack = 0;
+        c = 0;
+    }
+    g_TextOvl = g_LoadOvlIdx;
+    g_LoadOvlIdx =
+        (g_TextPack == MOD_TEXT_PACK_RT ? g_CmTextRtCdIdx : g_CmTextCdIdx) + c;
+    g_LoadFile = CdFile_DemoKey;
+    g_CdStep = CdStep_LoadInit;
+    g_TextLoad = c + 1;
+    g_TextT0 = VSync(-1);
 }
 
 // after a Dub change: their two banks, then the stage's (one CD chain, as
@@ -783,6 +901,8 @@ static void CharBanks(void) {
 void CmSysDraw(MenuContext* ctx) {
     MenuContext* pop = &g_Menus[MENU_DG_CFG_SOUND];
 
+    CmText(); // (first: the bank loads wait for the CD)
+
     if (g_MenuStep == MOD_STEP_BOX) {
         if (pop->cursorW != POP_W || pop->unk1C == 2) {
             PopReset(pop); // closed: back to the System list
@@ -801,7 +921,10 @@ void CmSysDraw(MenuContext* ctx) {
     MenuDrawStr(g_MenuStr[16], 0x20, 0x30, ctx); // Button settings
     MenuDrawStr(g_MenuStr[35], 0x20, 0x40, ctx); // Window color
     MenuDrawStr(g_MenuStr[32], 0x20, 0x50, ctx); // Sound
-    MenuDrawStr(PT(g_LExtra, g_ModPtbrSysOptName), 0x20, 0x60, ctx);
+    // a text pack on its way: "Loading..." in the row (as Alucard's)
+    MenuDrawStr(MOD_DUB_STATE->textPack ? PT(g_LExtra, g_ModPtbrSysOptName)
+                                        : _S("Loading..."),
+                0x20, 0x60, ctx);
 }
 
 // MENU_STEP_SYSTEM
@@ -907,6 +1030,13 @@ s32 CmPopDraw(MenuContext* ctx) {
     v = DubCur();
     MenuDrawStr(g_DubName[IS_MARIA() && v ? 2 : v], x + VALUE_DX, y, ctx);
     D_8013784C = 0;
+    y += 16;
+    MenuDrawStr(g_LEnding, x, y, ctx);
+    MenuDrawStr(MOD_ENDING_PSP() ? g_NPsp : g_NPs1, x + VALUE_DX, y, ctx);
+    y += 16;
+    MenuDrawStr(g_LScript, x, y, ctx);
+    v = ScriptCur();
+    MenuDrawStr(v == 2 ? g_NRetrans : v ? g_NPsp : g_NPs1, x + VALUE_DX, y, ctx);
 #if defined(MOD_PTBR)
     y += 16;
     MenuDrawStr(PT(_S("Language"), g_ModPtbrLangLabel), x, y, ctx);

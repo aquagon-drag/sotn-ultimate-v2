@@ -338,6 +338,10 @@ static void SysOptText(void) {
             c = 0;
         } else {
             MOD_DUB_STATE->textPack = MOD_TEXT_TAG(g_TextPack);
+            // the info bar again, in this text's font: under the box the
+            // System screen does not draw it (ModSysOptBox)
+            func_800F9808(2);
+            func_800F99B8((const char*)MOD_SYSOPT_BAR_TEXT, 2, false);
             return;
         }
     } else {
