@@ -31,9 +31,9 @@ s32 ModRt8Char(u32 ch, s32 x, s32 y, MenuContext* ctx) {
         ch += MOD_RT8_TILE0;
     } else if (ch - 0xE8 < 4) {
         // the button glyphs (square, circle, cross, triangle: the spell
-        // lists' keys) 1 px off each neighbour: the patch's letters are
-        // narrower than the US ones (Gerardo, 2026-11-21)
-        x++;
+        // lists' keys) in a 10 px cell, drawn 1 px left of it: clear of
+        // the patch's narrower letters after them (Gerardo, 2026-11-21)
+        x--;
         w = 10;
     }
     MenuDrawChar(ch | MOD_RT8_FINAL, x, y, ctx);
