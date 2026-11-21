@@ -916,15 +916,19 @@ void CmSysDraw(MenuContext* ctx) {
         }
         CharBanks(); // the choice is final: the banks follow
     }
+    // a text pack on its way: only "Loading..." in the row, as Alucard's
+    // (src/dra/menu.c MenuSystemDraw): the list's names are DRA's strings,
+    // half rewritten until the pack's last chunk
+    if (!MOD_DUB_STATE->textPack) {
+        MenuDrawStr(_S("Loading..."), 0x20, 0x60, ctx);
+        return;
+    }
     func_800F5E68(ctx, g_MenuNavigation.cursorSettings, 30, 46, 128, 12, 4,
                   g_MenuStep == MENU_STEP_SYSTEM);
     MenuDrawStr(g_MenuStr[16], 0x20, 0x30, ctx); // Button settings
     MenuDrawStr(g_MenuStr[35], 0x20, 0x40, ctx); // Window color
     MenuDrawStr(g_MenuStr[32], 0x20, 0x50, ctx); // Sound
-    // a text pack on its way: "Loading..." in the row (as Alucard's)
-    MenuDrawStr(MOD_DUB_STATE->textPack ? PT(g_LExtra, g_ModPtbrSysOptName)
-                                        : _S("Loading..."),
-                0x20, 0x60, ctx);
+    MenuDrawStr(PT(g_LExtra, g_ModPtbrSysOptName), 0x20, 0x60, ctx);
 }
 
 // MENU_STEP_SYSTEM
