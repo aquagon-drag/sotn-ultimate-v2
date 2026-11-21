@@ -20,7 +20,7 @@ extern CdFile g_LbaBinDemokey; // src/dra/cd.c (the load borrowed)
 extern s32 g_ServantLoaded;
 
 // kept between visits (the screen's file is read again each time)
-static ModBestShared g_BestSh = {0, 0, 0, 0};
+static ModBestShared g_BestSh = {0, 0, 0, 0, 0};
 static s32 g_BestRead = 0; // 1 while the screen's file is being read
 static s32 g_BestOvl0 = 0; // g_LoadOvlIdx before that read
 
@@ -50,6 +50,7 @@ void ModBestInput(s32* nav, u8 nOptions, u32 type) {
         g_MenuStep = MOD_STEP_BEST;
         g_BestSh.own = 1;
         g_BestSh.page = 0; // (a page left open by a Start exit)
+        g_BestSh.fresh = 1;
     }
 }
 
@@ -61,6 +62,7 @@ static void BestFile(void) {
     }
     if (g_BestRead) {
         g_BestRead = 0;
+        MOD_DUB_STATE->bestBusy = 0;
         g_LoadOvlIdx = g_BestOvl0;
         g_LbaBinDemokey.size = 0x2000; // (the title demo's key file)
         return; // (its magic is checked again next frame)
@@ -73,6 +75,7 @@ static void BestFile(void) {
     g_LoadFile = CdFile_DemoKey;
     g_CdStep = CdStep_LoadInit;
     g_BestRead = 1;
+    MOD_DUB_STATE->bestBusy = 1; // (DRA's Start waits: src/dra/menu.c)
 }
 
 void ModBestDraw(MenuContext* ctx) {

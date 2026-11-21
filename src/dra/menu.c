@@ -3762,6 +3762,9 @@ void MenuHandle(void) {
         // tag 0; SEL always leaves one set: mods/sotn-ultimate/src/menu/
         // sysopt.c, 2C048_mod_player_select.h)
         && MOD_DUB_STATE->textPack
+        // nor while the Bestiary reads from the disc (bestiary_blob.h: the
+        // exit would read the familiar over its file)
+        && !MOD_DUB_STATE->bestBusy
 #endif
     ) {
         if (CheckIfAllButtonsAreAssigned()) {

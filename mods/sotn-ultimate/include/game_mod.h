@@ -338,7 +338,7 @@
 // familiar's code area (idle while the menu is open)
 #define MOD_BEST_OVL 0x7D
 #define MOD_BEST_OVL_ADDR 0x80170000
-#define MOD_BEST_SIZE 0x4000
+#define MOD_BEST_SIZE 0x7000
 #define OFF_BIN_BESTIARY (OFF_BIN_CHARMENU + 12)
 // its size: g_Pix[1] to [3] (24 KB; tools/build_charmenu.sh checks it)
 #define MOD_CHARMENU_SIZE 0x6000
@@ -612,9 +612,14 @@ typedef struct {
         u16 v;
         u16 pad;
     } grate[MOD_GRATE_MAX];
+    // the add-on's pause menu Bestiary: 1 while it reads from the disc (its
+    // screen's file or a picture): src/dra/menu.c's Start waits, so the
+    // menu's exit (which reads the familiar over its file) cannot cut in
+    u8 bestBusy;
+    u8 pad[3];
     // (the text packs' room C left for these: MOD_TEXT_OVF_C_ADDR)
     u8 unused[4096 - 16 - sizeof(ModJpDubTable) - 4 - MOD_TEXT_OVF_B_LEN -
               MOD_TEXT_OVF_A_LEN - sizeof(void*) - 12 - 8 -
-              MOD_GRATE_MAX * 8];
+              MOD_GRATE_MAX * 8 - 4];
 } ModDubState;
 extern ModDubState g_ModDub;

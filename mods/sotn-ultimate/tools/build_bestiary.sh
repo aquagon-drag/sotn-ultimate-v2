@@ -54,7 +54,8 @@ done
 BEST_RT_W=$(cd mods/sotn-ultimate/tools && python3 -c "import text_rt as t; print(t.rt8_width(t.to_s('Bestiary')) if t.rt8_on() else 64)")
 BEST_DEFS="$BEST_DEFS -DBEST_RT_W=$BEST_RT_W"
 
-VERSION=us mipsel-linux-gnu-cpp $BEST_DEFS -Iinclude -Iinclude/psxsdk -Isrc/dra -lang-c \
+python3 mods/sotn-ultimate/tools/gen_best_desc.py "$OUT"
+VERSION=us mipsel-linux-gnu-cpp $BEST_DEFS -I"$OUT" -Iinclude -Iinclude/psxsdk -Isrc/dra -lang-c \
     -undef -Wall -fno-builtin -Dmips -D__GNUC__=2 -D__OPTIMIZE__ -D__mips__ -D__mips \
     -Dpsx -D__psx__ -D__psx -D_PSYQ -D__EXTENSIONS__ -D_MIPSEL -D_LANGUAGE_C \
     -DLANGUAGE_C -DNO_LOGS -DHACKS -DUSE_INCLUDE_ASM -D_internal_version_us -DSOTN_STR \

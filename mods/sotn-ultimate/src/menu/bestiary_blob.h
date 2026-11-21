@@ -17,6 +17,7 @@ typedef struct {
     s32 page; // 1: an enemy's page
     s32 cur;  // the list's cursor
     s32 top;  // its first row shown
+    s32 fresh; // the Bestiary was just entered (ModBestInput)
 } ModBestShared;
 typedef struct {
     u32 magic;

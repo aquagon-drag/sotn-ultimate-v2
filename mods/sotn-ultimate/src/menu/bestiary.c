@@ -75,16 +75,19 @@ static const u8 g_BestElBit[] = {12, 11, 15, 14, 13, 10, 9, 7, 8, 6, 5};
 // window is the Bestiary's while it closes (Triangle, or Start: the exit
 // steps still draw it), so the Familiars screen is not drawn in it
 static s32 g_BestLd = 0;   // its loading step (BestLoad)
-static s32 g_BestOvl = 0;  // g_LoadOvlIdx before a chunk read
-static u32 g_BestAt = 0;   // the LIB.BIN address being read
-static s32 g_BestN = 0;    // description bytes copied
+static s32 g_BestIdle = 0; // frames the list's cursor has rested
+static s32 g_BestPicFor = -1; // the cell whose picture is in VRAM
+static s32 g_BestPicLd = -1;  // the cell whose picture is being read
+// a Bestiary read running (DRA's Start waits for it: src/dra/menu.c)
+#define BEST_BUSY (MOD_DUB_STATE->bestBusy)
+static s32 BestPicStart(s32 e);
 // the description read (the end of g_Pix[2]: the picture fills 0x5800
 // bytes from g_Pix[0], the two text lines are drawn from g_Pix[0])
 #define g_BestDesc (g_Pix[2] + 0x1800)
 #define BEST_DESC_LEN 128
+#define BEST_PIC_REST 12 // frames on a cell before its picture is read
 #define BEST_PIC_X 0x180
 #define BEST_PIC_Y 0x80
-#define BEST_CHUNK ((const u8*)0x801E8000)
 // the list's cursor and first row shown (loaded with the file)
 
 
@@ -105,7 +108,7 @@ static void BestInput(void) {
     u16 rep = g_pads[0].repeat;
     s32 row;
 
-    if (g_pads[0].tapped & PAD_TRIANGLE) {
+    if (g_pads[0].tapped & PAD_TRIANGLE && !BEST_BUSY) {
         g_BestPage = 0;
         g_Menus[MENU_DG_FAMILIARS].unk1C = 1; // MenuHide
         g_Menus[MENU_DG_FAMILIARS].unk1D = 0;
@@ -154,6 +157,10 @@ static void BestInput(void) {
     if (cur != g_BestCur) {
         g_api.PlaySfx(SFX_UI_MOVE);
         g_BestCur = cur;
+        g_BestIdle = 0;
+    } else if (++g_BestIdle >= BEST_PIC_REST && g_BestPicFor != cur &&
+               BestSeen(cur) == 2) {
+        BestPicStart(cur); // (the page then shows it at once)
     }
     row = g_BestCur / 2;
     if (row < g_BestTop) {
@@ -166,28 +173,25 @@ static void BestInput(void) {
 
 #define BestLabel(n) (g_BestLbl[n])
 
-// the LIB.BIN chunk (CdFile_DemoKey reads 4 sectors at its loc + 4 * idx)
-// holding RAM address a, and a's offset in it
-static s32 BestChunk(u32 a, s32* off) {
-    s32 base = ST_LIB_BIN_OFF - MOD_TEXT_DEMOKEY_LBA;
-    s32 sec = base + ((a - 0x80180000) >> 11);
-    s32 idx = sec >> 2;
+// the descriptions: in this file (build_bestiary.sh makes best_desc.h from
+// the built LIB.BIN: the Librarian's tables, and the retranslation's when
+// the build has it), so a page shows its text at once, as the Librarian's
+#include "best_desc.h"
+static const u8* BestDescStr(s32 e) {
+    s32 bit = LIB_BIT(e);
+    s32 rt = BEST_RT() && BEST_HAVE_RT;
 
-    *off = (a - 0x80180000) - (idx * 4 - base) * 0x800;
-    return idx;
+    if (!BEST_RT() && bit == MOD_LIB_DESC_PSP_BIT && MOD_SCRIPT_PSP()) {
+        return g_BestTxt + BEST_DESC_PSP;
+    }
+    if (bit < MOD_LIB_RETAIL_ENEMIES) {
+        return g_BestTxt + (rt ? g_BestRtRet[bit] : g_BestUsRet[bit]);
+    }
+    bit -= MOD_LIB_RETAIL_ENEMIES;
+    return g_BestTxt + (rt && bit < BEST_N_RT_SAT ? g_BestRtSat[bit] : g_BestUsSat[bit]);
 }
 
 #define BestCdBusy() (g_CdStep != CdStep_None || g_IsUsingCd)
-
-static void BestRead(u32 a) {
-    s32 off;
-
-    g_BestAt = a;
-    g_BestOvl = g_LoadOvlIdx;
-    g_LoadOvlIdx = BestChunk(a, &off);
-    g_LoadFile = CdFile_DemoKey;
-    g_CdStep = CdStep_LoadInit;
-}
 
 // DRA's CopyMonsterPreviewCallback (src/dra/cd.c), sending the picture to
 // the menu's text page instead; puts DRA's back when done
@@ -208,67 +212,45 @@ static void BestPicCb(void) {
         cd[6] = 1;
         g_CdCallbacks[CdCallback_Monster] = g_BestPicOld;
         CdDataCallback(NULL);
+        g_BestPicFor = g_BestPicLd;
+        BEST_BUSY = 0;
     }
 }
+// starts cell e's picture read (when the CD is free): 1 if it started
+static s32 BestPicStart(s32 e) {
+    if (BEST_BUSY || BestCdBusy()) {
+        return 0;
+    }
+    g_BestPicOld = g_CdCallbacks[CdCallback_Monster];
+    g_CdCallbacks[CdCallback_Monster] = BestPicCb;
+    if (!g_api.LoadMonsterLibrarianPreview(LIB_PIC(e))) {
+        g_CdCallbacks[CdCallback_Monster] = g_BestPicOld;
+        return 0;
+    }
+    g_BestPicLd = e;
+    g_BestPicFor = -1; // (the VRAM is being written)
+    BEST_BUSY = 1;
+    return 1;
+}
 
-// the page's loads, one step a frame: the description's pointer, its
-// string (and the next chunk if it runs on), the two text lines, the
-// picture. 8: all done
 static void BestLoad(s32 e) {
-    s32 bit = LIB_BIT(e);
-    s32 rt = BEST_RT();
-    s32 off, start;
-    u32 tab;
+    const u8* t;
     u8* s;
+    s32 n;
 
-    if (BestCdBusy()) {
-        return;
-    }
-    if (g_BestLd >= 2 && g_BestLd <= 4) {
-        g_LoadOvlIdx = g_BestOvl; // (the read is done)
-        BestChunk(g_BestAt, &off);
-    }
     switch (g_BestLd) {
     case 1:
-        g_BestN = 0;
-        if (!rt && bit == MOD_LIB_DESC_PSP_BIT && MOD_SCRIPT_PSP()) {
-            BestRead(BEST_LIB_DESC_P); // (the string itself)
-            g_BestLd = 3;
-            break;
+        t = BestDescStr(e);
+        for (n = 0; n < BEST_DESC_LEN - 1 && t[n]; n++) {
+            g_BestDesc[n] = t[n];
         }
-        if (bit < MOD_LIB_RETAIL_ENEMIES) {
-            tab = rt && BEST_LIB_RT ? BEST_LIB_RT : BEST_LIB_DESC;
-        } else {
-            bit -= MOD_LIB_RETAIL_ENEMIES;
-            tab = rt && BEST_LIB_RT_S &&
-                          bit < MOD_LIB_SATURN_ENEMIES - MOD_LIB_RETAIL_ENEMIES
-                      ? BEST_LIB_RT_S
-                      : BEST_LIB_DESC_S;
-        }
-        BestRead(tab + bit * 4);
-        g_BestLd = 2;
-        break;
-    case 2:
-        BestRead(*(u32*)(BEST_CHUNK + off));
-        g_BestLd = 3;
-        break;
-    case 3:
-    case 4:
-        start = off;
-        while (off < 0x2000 && g_BestN < BEST_DESC_LEN - 1) {
-            if (!(g_BestDesc[g_BestN++] = BEST_CHUNK[off++])) {
-                break;
-            }
-        }
-        if (off == 0x2000 && g_BestLd == 3 && BEST_CHUNK[off - 1]) {
-            BestRead(g_BestAt + (0x2000 - start)); // the next chunk
-            g_BestLd = 4;
-            break;
-        }
-        g_BestDesc[g_BestN] = 0;
+        g_BestDesc[n] = 0;
         g_BestLd = 5;
-        break;
+        // fall through
     case 5:
+        if (BEST_BUSY) {
+            break; // (a picture read is using g_Pix[0])
+        }
         // the two lines: "@" ends the first
         for (s = g_BestDesc; *s && *s != '@'; s++) {
             if (*s >= 0x80) {
@@ -284,16 +266,16 @@ static void BestLoad(s32 e) {
         g_BestLd = 6;
         break;
     case 6:
-        g_BestPicOld = g_CdCallbacks[CdCallback_Monster];
-        g_CdCallbacks[CdCallback_Monster] = BestPicCb;
-        if (g_api.LoadMonsterLibrarianPreview(LIB_PIC(e))) {
+        if (g_BestPicFor == e) {
+            g_BestLd = 8; // (read while the list's cursor rested on it)
+        } else if (BestPicStart(e)) {
             g_BestLd = 7;
-        } else {
-            g_CdCallbacks[CdCallback_Monster] = g_BestPicOld;
         }
         break;
     case 7:
-        g_BestLd = 8;
+        if (!BEST_BUSY) {
+            g_BestLd = g_BestPicFor == e ? 8 : 6;
+        }
         break;
     }
 }
@@ -453,5 +435,10 @@ static void BestScreen(MenuContext* ctx) {
 
 void ModBestScreen(MenuContext* ctx, ModBestShared* sh) {
     g_BestSh = sh;
+    if (sh->fresh) {
+        sh->fresh = 0;
+        g_BestPicFor = -1;
+        g_BestIdle = 0;
+    }
     BestScreen(ctx);
 }
