@@ -116,15 +116,24 @@ static const char* CmTitle(const char* s) {
     return g_CmTitle;
 }
 
+// a string without its leading spaces (the retranslation's "System" has
+// three: its menu centres it so)
+static const char* CmTrim(const char* s) {
+    while (*s == CH(' ')) {
+        s++;
+    }
+    return s;
+}
+
 void CmMain(MenuContext* ctx, s32 x, s32 y) {
-    const char* s = PT(g_Commands, g_Pt_commands);
+    const char* s = CmTrim(PT(g_Commands, g_Pt_commands));
+    const char* t = CmTrim(g_MenuStr[95]);
 
     g_CurSfxId20_21 = 0;
     g_CurSfxId22_23 = 0;
     // centred in the 76 px box (the US font: + 6 and + 14)
     MenuDrawStr(s, x + (76 - CmStrW(s)) / 2, y + 4, ctx);
-    MenuDrawStr(g_MenuStr[95], x + (76 - CmStrW(g_MenuStr[95])) / 2, y + 20,
-                ctx);
+    MenuDrawStr(t, x + (76 - CmStrW(t)) / 2, y + 20, ctx);
 }
 
 // ATT: Richter's whip (src/ric/pl_whip.c), 32, or 64 while the flame whip
