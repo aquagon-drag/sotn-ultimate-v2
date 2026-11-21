@@ -37,9 +37,9 @@
 #endif
 
 // DRA (src/dra/menu.c)
-void MenuDrawStr(const char* str, s32 x, s32 y, MenuContext* ctx);
+s32 MenuDrawStr(const char* str, s32 x, s32 y, MenuContext* ctx); // (the pen after it)
 void MenuDrawInt(s32 number, s32 x, s32 y, MenuContext* ctx);
-void MenuDrawChar(s32 ch, s32 x, s32 y, MenuContext* ctx);
+s32 MenuDrawChar(s32 ch, s32 x, s32 y, MenuContext* ctx); // (its advance)
 void MenuDrawTime(s32 number, s32 x, s32 y, MenuContext* ctx, s32 digits);
 void func_800F66BC(const char* str, s32 x, s32 y, MenuContext* ctx, s32 arg4);
 extern const char* g_MenuStr[];
@@ -86,11 +86,45 @@ extern s16 g_CurSfxId22_23;
 // never clear them (Alucard's do), so their last voice sound played again
 // at every unpause, standing still too. Nothing of theirs is left to go on
 // with there (the pause released it)
+// SOTN Ultimate add-on: Script = Retrans draws the menu font's text with the
+// retranslation's 8 px proportional font (src/menu/rt_font8.c): a string's
+// width from its advances (the RT font room's last MOD_RT8_CHARS bytes)
+#define CM_RT() (*(u8*)&MOD_DUB_STATE->textPack == MOD_TEXT_PACK_RT)
+static s32 CmStrW(const char* str) {
+    const u8* s = (const u8*)str;
+    const u8* w = (const u8*)(MOD_RT_FONT_END - MOD_RT8_CHARS);
+    s32 n = 0;
+
+    for (; *s != 0xFF; s++) {
+        n += CM_RT() && *s < MOD_RT8_CHARS ? w[*s] : 8;
+    }
+    return n;
+}
+// and its move names in Title Case (the info bar's font: ASCII)
+static char g_CmTitle[40] = {0};
+static const char* CmTitle(const char* s) {
+    s32 i, up = 1;
+
+    if (!CM_RT()) {
+        return s;
+    }
+    for (i = 0; s[i] && i < LEN(g_CmTitle) - 1; i++) {
+        g_CmTitle[i] = up && s[i] >= 'a' && s[i] <= 'z' ? s[i] - 0x20 : s[i];
+        up = s[i] == ' ';
+    }
+    g_CmTitle[i] = 0;
+    return g_CmTitle;
+}
+
 void CmMain(MenuContext* ctx, s32 x, s32 y) {
+    const char* s = PT(g_Commands, g_Pt_commands);
+
     g_CurSfxId20_21 = 0;
     g_CurSfxId22_23 = 0;
-    MenuDrawStr(PT(g_Commands, g_Pt_commands), x + 6, y + 4, ctx);
-    MenuDrawStr(g_MenuStr[95], x + 14, y + 20, ctx);
+    // centred in the 76 px box (the US font: + 6 and + 14)
+    MenuDrawStr(s, x + (76 - CmStrW(s)) / 2, y + 4, ctx);
+    MenuDrawStr(g_MenuStr[95], x + (76 - CmStrW(g_MenuStr[95])) / 2, y + 20,
+                ctx);
 }
 
 // ATT: Richter's whip (src/ric/pl_whip.c), 32, or 64 while the flame whip
@@ -1009,11 +1043,9 @@ static s32 CmdBtn(s32 f, s32 x, s32 y, MenuContext* ctx) {
     u32 v = MOD_PAD_WORD(MOD_PAD_CHAR());
     s32 b = ((v >> (f * 3)) & 7) ^ f;
 
-    MenuDrawChar(g_ChButtons[b], x, y, ctx);
-    x += 8;
+    x += MenuDrawChar(g_ChButtons[b], x, y, ctx);
     if (b >= 4) {
-        MenuDrawChar(g_ChButtons2[b - 4], x, y, ctx);
-        x += 8;
+        x += MenuDrawChar(g_ChButtons2[b - 4], x, y, ctx);
     }
     return x;
 }
@@ -1070,18 +1102,17 @@ void CmCmdDraw(MenuContext* ctx) {
             MenuDrawImg(ctx, 0x1C, y - 4, 0xF0, 0x10, 0,
                         func_800F548C(0x80 + (i & 7)), 0x1A1, 6, true, 0);
         }
-        x = l->x;
-        MenuDrawStr(CmdCombo(r->combo), x, y, ctx);
-        x += CmdLen((const u8*)CmdCombo(r->combo)) * 8;
+        // (each part at the pen the one before left: the retranslation's
+        // font is proportional)
+        x = MenuDrawStr(CmdCombo(r->combo), l->x, y, ctx);
         if (x != l->x) {
-            MenuDrawChar(CH('+'), x, y, ctx);
-            x += 8;
+            x += MenuDrawChar(CH('+'), x, y, ctx);
         }
         x = CmdBtn(r->btn, x, y, ctx);
         if (r->btn2 != NB) {
-            MenuDrawChar(CH('o'), x, y, ctx);
-            MenuDrawChar(CMD_OR_2, x + 8, y, ctx);
-            CmdBtn(r->btn2, x + 16, y, ctx);
+            x += MenuDrawChar(CH('o'), x, y, ctx);
+            x += MenuDrawChar(CMD_OR_2, x, y, ctx);
+            CmdBtn(r->btn2, x, y, ctx);
         }
         if (r->kind == K_MP) {
             MenuDrawStr(g_MenuStr[13], 284, y, ctx);
@@ -1148,7 +1179,7 @@ void CmCmdStep(void) {
         for (i = g_CmdTop; i < g_CmdTop + CMD_ROWS && i < l->n; i++) {
             if (g_CmdSlot[i & 7] != i) {
                 g_CmdSlot[i & 7] = i;
-                func_800F99B8(CMD_NAME(i), 0x80 + (i & 7), false);
+                func_800F99B8(CmTitle(CMD_NAME(i)), 0x80 + (i & 7), false);
                 break;
             }
         }

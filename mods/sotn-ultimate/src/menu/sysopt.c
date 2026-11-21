@@ -104,7 +104,8 @@ __asm__(".text\n"
 #define POP_H 112
 #define VALUE_DX 104 // (a value has 60 px: 7 characters)
 
-static const char g_SysOptName[7][8] = {
+// (9: a name's encoded bytes need its 0xFF and NUL after the letters)
+static const char g_SysOptName[7][9] = {
     _S("PS1"), _S("Saturn"), _S("PSP"), _S("JP"),
     _S("Off"), _S("On"),     _S("Retrans")};
 static const char* const g_SysOptLabel[ROWS] = {

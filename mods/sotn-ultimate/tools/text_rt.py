@@ -1133,6 +1133,9 @@ SEL_PLACE_TAB, SEL_PLACE_CHARS, SEL_PLACES_LEN = 0x22B8, 12, 0x300
 SEL_PLACES_MAGIC = b"PLRT"
 
 
+PLACE_LOWER = {"a", "an", "and", "at", "by", "for", "in", "of", "on", "or", "the", "to"}
+
+
 def sel_places():
     """{stage: (line 1, line 2)} or None (no retranslation input)"""
     ok, msg = inputs_state()
@@ -1153,6 +1156,10 @@ def sel_places():
             name = text
         if not name:
             continue
+        # Title Case (Gerardo, 2026-11-21): every word, joining words after
+        # the first as they are ("Path to the Catacomb")
+        name = " ".join(w if k and w in PLACE_LOWER else w[:1].upper() + w[1:]
+                        for k, w in enumerate(name.split(" ")))
         if "/" in name:  # (an override's own break)
             out[st] = tuple(s.strip() for s in name.split("/", 1))
             # (your own lines: one letter past the US names' longest is
