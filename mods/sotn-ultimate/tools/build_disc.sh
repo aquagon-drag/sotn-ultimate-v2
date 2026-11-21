@@ -333,6 +333,9 @@ bash mods/sotn-ultimate/tools/build_sysopt.sh
 # Richter's / the Marias' pause menu drawing (Ultimate balance), read into
 # g_Pix[1] when it opens: after ARC_F2.BIN loaded part (src/menu/charmenu.c)
 bash mods/sotn-ultimate/tools/build_charmenu.sh
+# the add-on's pause menu Bestiary screen: 12 sectors after charmenu's,
+# read into the familiar's code area when it opens (src/menu/bestiary.c)
+bash mods/sotn-ultimate/tools/build_bestiary.sh
 # Richter in the coat in the endings: build/us/SELRIC2.BIN (SEL.BIN + the
 # RIC2 art); made again below from the final SEL
 (cd mods/sotn-ultimate/tools && python3 build_selric2.py)
@@ -448,6 +451,20 @@ if [ "$pix" != "$(cat build/us/mod/charmenu/addr.txt)" ]; then
     exit 1
 fi
 echo "OK   charmenu DRA symbols ($(wc -l < build/us/mod/charmenu/syms.txt))"
+# and the Bestiary screen's
+while read -r s _ a; do
+    a=${a%;}
+    want=$(mipsel-linux-gnu-nm build/us/dra.elf | awk -v s="$s" '$3==s{print "0x" $1}')
+    if [ -z "$want" ]; then
+        want=$(awk -v s="$s" '$1==s{sub(/;/,"",$3); print tolower($3)}' config/symbols.us.txt)
+        a=$(echo "$a" | tr A-F a-f)
+    fi
+    if [ "$want" != "$a" ]; then
+        echo "FAIL bestiary linked against $s $a (DRA has $want): run build_disc.sh again"
+        exit 1
+    fi
+done < build/us/mod/bestiary/syms.txt
+echo "OK   bestiary DRA symbols ($(wc -l < build/us/mod/bestiary/syms.txt))"
 bash mods/sotn-ultimate/tools/check_no_dirt.sh
 python3 mods/sotn-ultimate/tools/check_stage_data.py
 python3 mods/sotn-ultimate/tools/check_credits_roll.py --build

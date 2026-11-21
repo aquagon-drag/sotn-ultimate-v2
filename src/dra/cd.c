@@ -270,6 +270,7 @@ void CopyStageOvlCallback(void) {
         g_Cd.overlayCopyDst =
             TO_CD_BLOCK(g_Cd.D_80137F74) +
             (u8*)(g_LoadOvlIdx == MOD_CHARMENU_OVL ? (u32)g_Pix[1]
+                  : g_LoadOvlIdx == MOD_BEST_OVL   ? MOD_BEST_OVL_ADDR
                                                    : DEMO_KEY_PTR);
 #else
         g_Cd.overlayCopyDst = TO_CD_BLOCK(g_Cd.D_80137F74) + DEMO_KEY_PTR;
@@ -1056,6 +1057,11 @@ void UpdateCd(void) {
                 if (g_CdCallback == CdCallback_4 &&
                     g_LoadOvlIdx == MOD_CHARMENU_OVL) {
                     CdIntToPos(OFF_BIN_CHARMENU, &g_CdLoc);
+                }
+                // the add-on's Bestiary screen (game_mod.h MOD_BEST_OVL)
+                if (g_CdCallback == CdCallback_4 &&
+                    g_LoadOvlIdx == MOD_BEST_OVL) {
+                    CdIntToPos(OFF_BIN_BESTIARY, &g_CdLoc);
                 }
 #endif
                 if (CdControl(CdlSetloc, &g_CdLoc, NULL)) {

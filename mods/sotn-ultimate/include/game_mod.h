@@ -333,6 +333,13 @@
 #define MOD_CHARMENU_MAGIC 0x554E4D43
 #define MOD_CHARMENU_MAGIC_STR "0x554E4D43"
 #define MOD_CHARMENU_OVL 0x7E
+// the add-on's pause menu Bestiary screen (mods/sotn-ultimate/src/menu/
+// bestiary_blob.h): read the same way, 12 sectors after charmenu.c's, to the
+// familiar's code area (idle while the menu is open)
+#define MOD_BEST_OVL 0x7D
+#define MOD_BEST_OVL_ADDR 0x80170000
+#define MOD_BEST_SIZE 0x4000
+#define OFF_BIN_BESTIARY (OFF_BIN_CHARMENU + 12)
 // its size: g_Pix[1] to [3] (24 KB; tools/build_charmenu.sh checks it)
 #define MOD_CHARMENU_SIZE 0x6000
 typedef struct {

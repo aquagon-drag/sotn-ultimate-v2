@@ -48,13 +48,15 @@ def nm(path):
 
 
 # --- the retired mechanism (step 3), emulated --------------------------------
-def legacy_apply(ram, syms, dub, psp):
+def legacy_apply(ram, syms, dub, psp, fixed_off=None):
     """SEL's ModDubTextCopy (2C048_mod_player_select.h, step 3) then DRA's
     ModApplyDubText (game_handlers_mod_balance.h, step 3) with
     MOD_PSP_DUB_ON() = psp"""
     tables = [syms["g_EquipDefs"], syms["g_AccessoryDefs"], syms["g_EnemyDefs"],
               syms["g_RelicDefs"], LEGACY["menu_str"]]
-    fixed = dub + LEGACY["fixed_text_off"]
+    # (its fixed text area: room A, where Ultimate's struct has it now;
+    # step 3's own offset for --ref)
+    fixed = dub + (LEGACY["fixed_text_off"] if fixed_off is None else fixed_off)
     ins = bytes.fromhex(LEGACY["fixed_bytes"])
     pos = ip = 0
     for table, fpos, off, dele, nins, room in LEGACY["fixed"]:
@@ -191,7 +193,7 @@ def main():
     n_bytes = n_ptrs = 0
     for psp in (0, 1):
         old = tp.Ram(dra, dub)
-        legacy_apply(old, syms, dub, psp)
+        legacy_apply(old, syms, dub, psp, d["MOD_TEXT_OVF_A_OFF"])
         new = tp.Ram(dra, dub)
         tag = tp.apply_pack(new, chunks, psp, d)
         if tag != 0x54585400 | psp:
@@ -291,7 +293,7 @@ def rt_hook_check(d, syms, dra):
     words = struct.unpack_from("<%dI" % 0x100, dra, f)
     a = d["MOD_RT_FONT_ADDR"]
     jal = 0x0C000000 | ((a >> 2) & 0x3FFFFFF)
-    tag = syms["g_ModDub"] + 1224  # OFF(ModDubState, textPack), text_pack.h
+    tag = syms["g_ModDub"] + d["MOD_TEXT_OVF_B_OFF"] - 4  # OFF(ModDubState, textPack): just before room B (text_pack.h)
     lo = tag & 0xFFFF
     hi = (tag + 0x8000) >> 16
     k = [i for i, w in enumerate(words) if w == jal]
@@ -377,7 +379,7 @@ def rt_proof(d, syms, dra, dub, chunks, rt_chunks, sel_packs, rt_packs, info, qu
     ref = {}
     for name, pk in dubs:
         g = Game(dra, dub, chunks, rt_chunks, d)
-        legacy_apply(g.ram, syms, dub, pk)
+        legacy_apply(g.ram, syms, dub, pk, d["MOD_TEXT_OVF_A_OFF"])
         ref[pk] = g.state()
     g = Game(dra, dub, chunks, rt_chunks, d)
     g.default(0)

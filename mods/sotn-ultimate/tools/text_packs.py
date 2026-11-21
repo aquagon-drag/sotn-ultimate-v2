@@ -399,7 +399,9 @@ def build_rt(ram, syms, d, dub_packs):
     groups = {}
     for e in ents:
         tgt = at[e.new + e.term()]
-        base = pool if tgt < dub else dub
+        # (room C is in main.exe's reserve, below both: its own base)
+        cc = d["MOD_TEXT_OVF_C_ADDR"]
+        base = cc if cc <= tgt < cc + d["MOD_TEXT_OVF_C_LEN"] else pool if tgt < dub else dub
         tb = syms[tables[e.table]]
         groups.setdefault((tb, base), []).append(((e.slot - tb) // 4, tgt - base))
     for (tb, base), items in sorted(groups.items()):
