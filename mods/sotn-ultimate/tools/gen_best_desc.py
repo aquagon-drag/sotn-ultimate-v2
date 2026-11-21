@@ -19,29 +19,45 @@ BASE = 0x80180000
 def main():
     out = sys.argv[1]
     syms = {}
-    nm = subprocess.run(["mipsel-linux-gnu-nm", "-S", os.path.join(ROOT, "build/us/stlib.elf")],
+    nm = subprocess.run(["mipsel-linux-gnu-nm", os.path.join(ROOT, "build/us/stlib.elf")],
                         capture_output=True, text=True, check=True).stdout
     for line in nm.splitlines():
         p = line.split()
-        if len(p) == 4:
-            syms[p[3]] = (int(p[0], 16), int(p[1], 16))
+        if len(p) == 3:
+            syms[p[2]] = int(p[0], 16)
+    # the counts (src/st/lib/mod_bestiary.h; its MOD_OUTER_WALL_GHOST build
+    # has a 19th Saturn entry: read up to it, a non-pointer is left out)
+    defs = {}
+    for line in open(os.path.join(ROOT, "src/st/lib/mod_bestiary.h")):
+        p = line.split()
+        if len(p) >= 3 and p[0] == "#define" and p[2].isdigit():
+            defs.setdefault(p[1], int(p[2]))
+    n_ret = defs["MOD_LIB_RETAIL_ENEMIES"]
+    n_sat = defs["MOD_LIB_SATURN_ENEMIES"] - n_ret
     lib = open(os.path.join(ROOT, "build/us/LIB.BIN"), "rb").read()
 
     def cstr(a):
         o = a - BASE
         return lib[o:lib.index(b"\0", o) + 1]
 
-    def table(name, need=True):
+    def table(name, n, need=True, extra=0):
         if name not in syms:
             if need:
                 sys.exit("gen_best_desc: %s not in stlib.elf" % name)
             return None
-        a, size = syms[name]
-        return [cstr(struct.unpack_from("<I", lib, a - BASE + 4 * i)[0]) for i in range(size // 4)]
+        a, out = syms[name], []
+        for i in range(n + extra):
+            p = struct.unpack_from("<I", lib, a - BASE + 4 * i)[0]
+            if not BASE <= p < BASE + len(lib):
+                assert i >= n, (name, i, hex(p))
+                break
+            out.append(cstr(p))
+        return out
 
-    us_ret, us_sat = table("D_us_80180FB4"), table("g_ModLibDesc")
-    rt_ret, rt_sat = table("g_ModLibRtDesc", False), table("g_ModLibRtDescSat", False)
-    psp = cstr(syms["g_ModLibDescPsp"][0])
+    us_ret, us_sat = table("D_us_80180FB4", n_ret), table("g_ModLibDesc", n_sat, extra=1)
+    rt_ret = table("g_ModLibRtDesc", n_ret, False)
+    rt_sat = table("g_ModLibRtDescSat", n_sat, False)
+    psp = cstr(syms["g_ModLibDescPsp"])
     have_rt = rt_ret is not None and rt_sat is not None
     txt, at = bytearray(), {}
 
