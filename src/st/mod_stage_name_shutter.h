@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// SOTN Ultimate add-on: the Japanese "shutter" banner (src/st/e_stage_name_jp.h
-// resolved for VERSION_HD, the Japanese PS1 geometry; the TEK effects removed)
-// Included by mod_stage_name_rt.h only, after e_stage_name_us.h (names that
-// clash with it are renamed or #undef'd first).
+// SOTN Ultimate add-on: Retrans: the Japanese "shutter" banner (src/st/e_stage_name_jp.h
+// resolved for VERSION_HD, the Japanese PS1 geometry: one 128x39 picture; TEK
+// removed)
+// Generated once from the decompiled source by the add-on's banner work
+// (mk_headers.py); included by mod_stage_name_rt.h only, after
+// e_stage_name_us.h (clashing names renamed or #undef'd first).
 
 extern EInit g_EInitInteractable;
 
@@ -45,20 +47,20 @@ extern EInit g_EInitInteractable;
 #undef PRIM_BOTTOM_V
 #define PRIM_BOTTOM_V 39
 
-enum ModJpStageNameSteps {
-    JP_STAGE_NAME_INIT = 0,
-    JP_STAGE_NAME_RENDER = 1,
-    JP_STAGE_NAME_WAIT = 2,
-    JP_STAGE_NAME_WIPE_AWAY = 18,
-    JP_STAGE_NAME_SET_FLAG = 32,
+enum ModStageNameRtSteps {
+    RT_STAGE_NAME_INIT = 0,
+    RT_STAGE_NAME_RENDER = 1,
+    RT_STAGE_NAME_WAIT = 2,
+    RT_STAGE_NAME_WIPE_AWAY = 18,
+    RT_STAGE_NAME_SET_FLAG = 32,
 };
 
-enum ModJpStageNameSubSteps {
-    JP_STAGE_NAME_RENDER_INIT,
-    JP_STAGE_NAME_DRAW_BOX,
-    JP_STAGE_NAME_DRAW_TEXT,
-    JP_STAGE_NAME_VERTICAL_REVEAL,
-    JP_STAGE_NAME_HOLD_TEXT,
+enum ModStageNameRtSubSteps {
+    RT_STAGE_NAME_RENDER_INIT,
+    RT_STAGE_NAME_DRAW_BOX,
+    RT_STAGE_NAME_DRAW_TEXT,
+    RT_STAGE_NAME_VERTICAL_REVEAL,
+    RT_STAGE_NAME_HOLD_TEXT,
 };
 
 // While all stages have EntityStageNamePopup, only stages that display the
@@ -67,7 +69,7 @@ enum ModJpStageNameSubSteps {
 
 // This is the banner version which "shutter opens" and wipes away to the left.
 // psp prims 8-183 and hd prims 6-181 seem to be completely unused
-static void ModStageNameJp(Entity* self) {
+static void ModStageNameRt(Entity* self) {
     Primitive* prim;
     s32 i;
     u8 primsSet;
@@ -78,13 +80,13 @@ static void ModStageNameJp(Entity* self) {
 
 
     switch (self->step) {
-    case JP_STAGE_NAME_INIT:
+    case RT_STAGE_NAME_INIT:
         if (g_DemoMode != Demo_None || g_CastleFlags[STAGE_FLAG]) {
             DestroyEntity(self);
             return;
         }
         InitializeEntity(g_EInitInteractable);
-        ModBannerRtLoad();
+        ModBannerLoad(g_ModBannerRtBank);
         // This is the only time stpopupj.unk8C is ever referenced
         self->ext.stpopupj.unk8C = 0;
         primIndex = g_api.AllocPrimitives(PRIM_GT4, NUM_PRIMS);
@@ -180,10 +182,10 @@ static void ModStageNameJp(Entity* self) {
         prim->priority = 176;
         prim->drawMode = DRAW_TRANSP | DRAW_TPAGE | DRAW_COLORS;
         prim = prim->next;
-        self->step = JP_STAGE_NAME_RENDER;
-    case JP_STAGE_NAME_RENDER:
+        self->step = RT_STAGE_NAME_RENDER;
+    case RT_STAGE_NAME_RENDER:
         switch (self->step_s) {
-        case JP_STAGE_NAME_RENDER_INIT:
+        case RT_STAGE_NAME_RENDER_INIT:
             prim = self->ext.stpopupj.firstTextPrim;
             for (i = 0; i < 2; i++) {
                 prim->u0 = prim->u2 = 128;
@@ -202,7 +204,7 @@ static void ModStageNameJp(Entity* self) {
             prim->y0 = prim->y1 = BOX_INITIAL_Y;
             prim->y2 = prim->y3 = BOX_INITIAL_Y;
             self->step_s++;
-        case JP_STAGE_NAME_DRAW_BOX:
+        case RT_STAGE_NAME_DRAW_BOX:
             primsSet = 0;
             prim = self->ext.stpopupj.boxPrim;
             if (prim->y0 > 155) {
@@ -231,7 +233,7 @@ static void ModStageNameJp(Entity* self) {
                     DRAW_TRANSP | DRAW_TPAGE | DRAW_TPAGE2 | DRAW_COLORS;
             }
             break;
-        case JP_STAGE_NAME_DRAW_TEXT:
+        case RT_STAGE_NAME_DRAW_TEXT:
             prim = self->ext.stpopupj.firstTextPrim;
             for (i = 0; i < 2; i++) {
                 prim->u0 -= 8;
@@ -250,10 +252,10 @@ static void ModStageNameJp(Entity* self) {
             UnkPrimHelper(prim);
             prim = self->ext.stpopupj.firstTextPrim;
             if (!prim->u0) {
-                self->step_s = JP_STAGE_NAME_VERTICAL_REVEAL;
+                self->step_s = RT_STAGE_NAME_VERTICAL_REVEAL;
             }
             break;
-        case JP_STAGE_NAME_VERTICAL_REVEAL:
+        case RT_STAGE_NAME_VERTICAL_REVEAL:
             prim = self->ext.stpopupj.firstStarPrim;
             PrimDecreaseBrightness(prim, 4);
             if (!(g_Timer % 2)) {
@@ -265,7 +267,7 @@ static void ModStageNameJp(Entity* self) {
                         prim->y0--;
                         prim->y1 = prim->y0;
                     } else {
-                        self->step_s = JP_STAGE_NAME_HOLD_TEXT;
+                        self->step_s = RT_STAGE_NAME_HOLD_TEXT;
                     }
                     if (prim->y2 < i * 2 + PRIM_BOTTOM_Y) {
                         prim->v2++;
@@ -277,13 +279,13 @@ static void ModStageNameJp(Entity* self) {
                 }
             }
             break;
-        case JP_STAGE_NAME_HOLD_TEXT:
-            self->step = JP_STAGE_NAME_SET_FLAG;
+        case RT_STAGE_NAME_HOLD_TEXT:
+            self->step = RT_STAGE_NAME_SET_FLAG;
             self->ext.stpopupj.timer = 32;
             break;
         }
         break;
-    case JP_STAGE_NAME_WIPE_AWAY:
+    case RT_STAGE_NAME_WIPE_AWAY:
         if (self->step_s != 0) {
             (void)1;
             return;
@@ -312,11 +314,11 @@ static void ModStageNameJp(Entity* self) {
             return;
         }
         break;
-    case JP_STAGE_NAME_SET_FLAG:
+    case RT_STAGE_NAME_SET_FLAG:
         if (!--self->ext.stpopupj.timer) {
             g_CastleFlags[STAGE_FLAG] = true;
             self->step_s = 0;
-            self->step = JP_STAGE_NAME_WIPE_AWAY;
+            self->step = RT_STAGE_NAME_WIPE_AWAY;
         }
         break;
     }

@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// SOTN Ultimate add-on: the Japanese "drum" banner of the Alchemy Laboratory and
-// the Abandoned Mine (src/st/chi/en_stage_name.c's PSP body; the PS1 picture is
-// two 128x40 halves, 120 texels of each drawn 1:1 across x 8-248)
-// Included by mod_stage_name_rt.h only, after e_stage_name_us.h (names that
-// clash with it are renamed or #undef'd first).
+// SOTN Ultimate add-on: Retrans: the Japanese "drum" banner of the Alchemy Laboratory
+// and the Abandoned Mine (src/st/chi/en_stage_name.c's PSP body on the PS1
+// picture: two 128x40 halves, 120 texels of each drawn 1:1 across x 8-248)
+// Generated once from the decompiled source by the add-on's banner work
+// (mk_headers.py); included by mod_stage_name_rt.h only, after
+// e_stage_name_us.h (clashing names renamed or #undef'd first).
 #undef NUM_PRIMS
 #define NUM_PRIMS 181
 #undef STAGE_NAME_BOX_LEFT_X
@@ -12,24 +13,24 @@
 #define STAGE_NAME_BOX_RIGHT_X 0xF8
 
 
-enum ModDrumStageNameSteps {
-    JP_STAGE_NAME_INIT = 0,
-    JP_STAGE_NAME_RENDER = 4,
+enum ModStageNameRtSteps {
+    RT_STAGE_NAME_INIT = 0,
+    RT_STAGE_NAME_RENDER = 4,
 };
 
-enum ModDrumStageNameSubSteps {
-    JP_STAGE_NAME_RENDER_INIT,
-    JP_STAGE_NAME_DRAW_BOX,
-    JP_STAGE_NAME_DRAW_TEXT_IN,
-    JP_STAGE_NAME_HOLD_TEXT,
-    JP_STAGE_NAME_SHRINK_TEXT,
-    JP_STAGE_NAME_SHRINK_BOX,
+enum ModStageNameRtSubSteps {
+    RT_STAGE_NAME_RENDER_INIT,
+    RT_STAGE_NAME_DRAW_BOX,
+    RT_STAGE_NAME_DRAW_TEXT_IN,
+    RT_STAGE_NAME_HOLD_TEXT,
+    RT_STAGE_NAME_SHRINK_TEXT,
+    RT_STAGE_NAME_SHRINK_BOX,
 };
 
-static const SVECTOR jp_points_left = {-120, 0, -20};
-static const SVECTOR jp_points_right = {120, 0, -20};
-static const SVECTOR jp_normal = {FLT(0.0), FLT(0.0), FLT(1.0)};
-static const MATRIX jp_color_matrix = {{{FLT(0.0), FLT(-0.5), FLT(0.5)},
+static const SVECTOR rt_points_left = {-120, 0, -20};
+static const SVECTOR rt_points_right = {120, 0, -20};
+static const SVECTOR rt_normal = {FLT(0.0), FLT(0.0), FLT(1.0)};
+static const MATRIX rt_color_matrix = {{{FLT(0.0), FLT(-0.5), FLT(0.5)},
                                {FLT(0.0), FLT(0.0), FLT(1.0)},
                                {FLT(0.0), FLT(0.5), FLT(0.5)}}};
 
@@ -39,7 +40,7 @@ static const MATRIX jp_color_matrix = {{{FLT(0.0), FLT(-0.5), FLT(0.5)},
 
 // This is banner version with turning drum style text and shrinks the text out.
 // prims 12-181 appear to be completely unused
-static void ModStageNameJp(Entity* self) {
+static void ModStageNameRt(Entity* self) {
     s32 p, flag;
     SVECTOR rotVector;
     VECTOR transVector;
@@ -58,7 +59,7 @@ static void ModStageNameJp(Entity* self) {
 
 
     switch (self->step) {
-    case JP_STAGE_NAME_INIT:
+    case RT_STAGE_NAME_INIT:
         if (g_DemoMode != Demo_None || g_CastleFlags[STAGE_FLAG]) {
             DestroyEntity(self);
             return;
@@ -66,7 +67,7 @@ static void ModStageNameJp(Entity* self) {
 
         g_CastleFlags[STAGE_FLAG]++; // Unusual way of setting the flag
         InitializeEntity(g_EInitInteractable);
-        ModBannerRtLoad();
+        ModBannerLoad(g_ModBannerRtBank);
 
         self->ext.stpopupj.unk8C = 0;
         primIndex = g_api.AllocPrimitives(PRIM_GT4, NUM_PRIMS);
@@ -165,10 +166,10 @@ static void ModStageNameJp(Entity* self) {
                 prim = prim->next;
             }
         }
-        self->step = JP_STAGE_NAME_RENDER;
-    case JP_STAGE_NAME_RENDER:
+        self->step = RT_STAGE_NAME_RENDER;
+    case RT_STAGE_NAME_RENDER:
         switch (self->step_s) {
-        case JP_STAGE_NAME_RENDER_INIT:
+        case RT_STAGE_NAME_RENDER_INIT:
             prim = self->ext.stpopupj.firstTextPrim;
             prim->drawMode = DRAW_HIDE;
             prim = self->ext.stpopupj.firstRollingTextPrim;
@@ -191,7 +192,7 @@ static void ModStageNameJp(Entity* self) {
             self->step_s++;
             break;
 
-        case JP_STAGE_NAME_DRAW_BOX:
+        case RT_STAGE_NAME_DRAW_BOX:
             primsSet = 0;
             prim = self->ext.stpopupj.boxPrim;
             if (prim->y0 > 155) {
@@ -214,7 +215,7 @@ static void ModStageNameJp(Entity* self) {
             }
             break;
 
-        case JP_STAGE_NAME_DRAW_TEXT_IN:
+        case RT_STAGE_NAME_DRAW_TEXT_IN:
             if (self->ext.stpopupj.rotationSlices[4] < ROT(90)) {
                 self->ext.stpopupj.rotationSlices[4] += 64; // ~5.62°
             } else {
@@ -252,7 +253,7 @@ static void ModStageNameJp(Entity* self) {
             }
             break;
 
-        case JP_STAGE_NAME_HOLD_TEXT:
+        case RT_STAGE_NAME_HOLD_TEXT:
             prim = self->ext.stpopupj.firstRollingTextPrim;
             for (j = 0; j < 2; j++) {
                 for (i = 0; i < 4; i++) {
@@ -278,7 +279,7 @@ static void ModStageNameJp(Entity* self) {
             }
             return;
 
-        case JP_STAGE_NAME_SHRINK_TEXT:
+        case RT_STAGE_NAME_SHRINK_TEXT:
             rotSlicePtr = self->ext.stpopupj.rotationSlices;
             for (i = 0; i < 5; i++) {
                 *rotSlicePtr += 80; // ~7.03°
@@ -295,7 +296,7 @@ static void ModStageNameJp(Entity* self) {
             }
             break;
 
-        case JP_STAGE_NAME_SHRINK_BOX:
+        case RT_STAGE_NAME_SHRINK_BOX:
             prim = self->ext.stpopupj.boxPrim;
             prim->y0 += 2;
             prim->y1 = prim->y0;
@@ -309,7 +310,7 @@ static void ModStageNameJp(Entity* self) {
             }
             break;
         }
-        // Part of JP_STAGE_NAME_RENDER, runs every frame except during
+        // Part of RT_STAGE_NAME_RENDER, runs every frame except during
         // RENDER->HOLD_TEXT
         prim = self->ext.stpopupj.firstRollingTextPrim;
         rotSlicePtr = self->ext.stpopupj.rotationSlices;
@@ -323,7 +324,7 @@ static void ModStageNameJp(Entity* self) {
         color.g = 120;
         color.b = 168;
         color.cd = prim->type;
-        SetColorMatrix((void*)&jp_color_matrix);
+        SetColorMatrix((void*)&rt_color_matrix);
         SetBackColor(0x40, 0x40, 0x40);
         SetGeomOffset(0x80, 0xB1);
         for (i = 0; i < 5; i++) {
@@ -335,10 +336,10 @@ static void ModStageNameJp(Entity* self) {
             RotMatrix(&rotVector, &lightMtx);
             SetLightMatrix(&lightMtx);
             z[i] = RotTransPers(
-                (void*)&jp_points_left, (long*)&leftSideX[i], (long*)&p, (long*)&flag);
+                (void*)&rt_points_left, (long*)&leftSideX[i], (long*)&p, (long*)&flag);
             z[i] = RotTransPers(
-                (void*)&jp_points_right, (long*)&rightSideX[i], (long*)&p, (long*)&flag);
-            NormalColorCol((void*)&jp_normal, &color, &colors[i]);
+                (void*)&rt_points_right, (long*)&rightSideX[i], (long*)&p, (long*)&flag);
+            NormalColorCol((void*)&rt_normal, &color, &colors[i]);
             rotSlicePtr++;
         }
         prim = self->ext.stpopupj.firstRollingTextPrim;
