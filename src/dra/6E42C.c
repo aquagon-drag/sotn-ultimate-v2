@@ -144,6 +144,9 @@ void func_8010E6AC(bool forceAnim13) {
 }
 
 void func_8010E7AC(void) {
+#if defined(MOD_GODSPEED)
+    s32 sprint;
+#endif
     SetPlayerStep(Player_Fall);
 
     if (g_Player.prev_step != Player_Walk) {
@@ -151,12 +154,11 @@ void func_8010E7AC(void) {
     }
 
 #if defined(MOD_GODSPEED)
-    // Saturn func_060A5AF0: falling out of a sprint keeps its momentum, and
-    // the landing must not turn back into a sprint
-    if (g_Player.prev_step != Player_FlameWhip) {
+    // Saturn func_060A5AF0: falling out of a sprint keeps its momentum
+    sprint = g_Player.prev_step == Player_FlameWhip;
+    if (!sprint) {
         PLAYER.velocityX = 0;
     }
-    g_GodspeedTapTimer = 0;
 #else
     PLAYER.velocityX = 0;
 #endif
@@ -169,7 +171,14 @@ void func_8010E7AC(void) {
         g_Player.timers[ALU_T_5] = 0;
     }
 
+#if defined(MOD_GODSPEED)
+    // SOTN Ultimate add-on: and lands back in it, as a jump out of one does
+    // (the Saturn's lands walking; Gerardo, 2026-11-21: as Circle of the
+    // Moon's dash, a walk off a ledge keeps the shoes' speed)
+    g_Player.unk44 = 16 | sprint << 9; // GODSPEED_JUMP_FLAG
+#else
     g_Player.unk44 = 16;
+#endif
 }
 
 void func_8010E83C(bool clearUnk44bit) {
