@@ -41,9 +41,7 @@ typedef char ModTextLayout[sizeof(ModDubState) == 4096 &&
                                        MOD_TEXT_OVF_A_OFF &&
                                    OFF(ModDubState, textOvfB) ==
                                        MOD_TEXT_OVF_B_OFF &&
-                                   OFF(ModDubState, textOvfC) ==
-                                       MOD_TEXT_OVF_C_OFF &&
-                                   OFF(ModDubState, textPack) == 1224
+                                   OFF(ModDubState, textPack) == 1220
                                ? 1
                                : -1];
 

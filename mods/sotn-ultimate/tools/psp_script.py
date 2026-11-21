@@ -48,8 +48,11 @@ build/us/psp_script/keep_ps1.json: psp_dub.py gives them no PSP version.
   psp_script.py --check  only check that (BO6RIC2.BIN too)
   psp_script.py --off    empty headers (MOD_PSP_DUB=0: no toggle, PS1 only)
 
-JP dub (include/game.h MOD_JP_DUB_ON: Japanese voices, this PSP English
-text): a third copy of each script (g_ModJpSpill / CEN's g_ModJpCopyN,
+JP dub (include/game.h MOD_JP_DUB_ON: Japanese voices, the English
+retranslation of the Japanese script where it has the line
+(tools/retrans/dialogue_jp.json: Gemini, throughhim413 and Tom's 2009
+"Gekka no Yasoukyoku" translation patch, used with throughhim413's
+permission), else this PSP English text): a third copy of each script (g_ModJpSpill / CEN's g_ModJpCopyN,
 g_ModJpMap; ModPspScript looks there first while the JP dub is on) where
 the Japanese lines (build/us/jp_dub/dub.json, so build_disc.sh runs this
 again after psp_dub.py --set jp) need other timing (jp_adjust): a box is
@@ -73,6 +76,7 @@ PSP_BIN = os.path.join(ROOT, "disks/psp/PSPBIN")
 WORK = os.path.join(ROOT, "build/us/psp_script")
 PATCHES = os.path.join(WORK, "patches.json")
 REPORT = os.path.join(WORK, "report.txt")
+JP_OUT = os.path.join(WORK, "jp_out.json")
 KEEP_JSON = os.path.join(WORK, "keep_ps1.json")
 EDITS = os.path.join(WORK, "edits.json")  # check_stage_data.py allows these
 DUB_JSON = os.path.join(ROOT, "build/us/psp_dub/dub.json")
@@ -253,6 +257,36 @@ TEXT_OVERRIDE = {0x38B: 0x38A, 0x3D4: 0x3D4, 0x3D6: 0x3D2,
 # id of the new line, mod XA id, where: None = the next line of the same
 # box; text = it replaces the next box's unvoiced text, this one (the other
 # speaker's box))
+# the JP dub's text: the retranslation (Japanese disc ids = PSP ids), its
+# line for a PS1 slot picked as the slot's Japanese recording is
+# (psp_dub.py VOICE_OVERRIDE): DRE's and BO6's swaps; CEN's PSP-only
+# restructuring does not apply to the Japanese disc's lines (slot - 2)
+RT_JSON = os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                       "retrans", "dialogue_jp.json")
+RT_OVERRIDE = {0x38B: 0x38A, 0x3D4: 0x3D4, 0x3D6: 0x3D2}
+# overlays whose JP copy needs a smaller render (LEVELS) to fit: SEL (the
+# endings' longer text was 68 bytes over at level 0, 2026-11-16)
+RT_LEVEL = {"sel": 1}
+PTBR_JP_OUT = {"sel", "no4"}
+
+
+def rt_items():
+    """Japanese disc voice id -> PSP-style items of the retranslation's line
+    (its boxes become line breaks; wrap() refills them)"""
+    if not os.path.exists(RT_JSON):
+        return {}
+    out = {}
+    for k, boxes in json.load(open(RT_JSON, encoding="utf-8"))["lines"].items():
+        items = []
+        for b in boxes:
+            for n, ln in enumerate(b.split("\n")):
+                if items:
+                    items.append(("BR",))
+                items.append(("T", ln))
+        out[int(k, 16)] = items
+    return out
+
+
 APPEND = {
     # rbo6: Alucard's "...Did you not?" (380e2) answers Dracula's "...did I?"
     # in Alucard's next box, the PS1's silent "........."
@@ -1200,6 +1234,44 @@ def check_widths(toks, where):
             nlines = 1
 
 
+RT = {}
+
+
+def copy_of(rendered, off, blob, ovl, label):
+    """a script copy from its rendered parts: the parts in a row, jump
+    targets inside the script moved with the token they hit ("S", offset in
+    the copy) -> (tokens, [(part offset, copy offset)])"""
+    old_map, starts, o, part_off = {}, [], 0, 0
+    for part, newt in rendered:
+        old_at, q = [], 0
+        for t in part:
+            old_at.append(q)
+            q += tok_size(t)
+        starts.append((part_off, o))
+        for t, idx in newt:
+            if idx is not None and off is not None:
+                old_map[BASE + off + part_off + old_at[idx]] = ("S", o)
+            o += tok_size(t)
+        part_off += q
+    lo = BASE + off if off is not None else 0
+    hi = lo + len(blob) if off is not None else 0
+    fixed = []
+    for part, newt in rendered:
+        for t, _ in newt:
+            if t[0] in ("SCRIPT_SWITCH", "SCRIPT_UNKNOWN_15"):
+                assert off is not None, (ovl, label, "jump in a C array script")
+                head = 2 if t[0] == "SCRIPT_SWITCH" else 1
+                tg = []
+                for a_ in t[head:]:
+                    # (a jump out of the copy would play retail text)
+                    assert lo <= a_ < hi, (ovl, label, "jump out of the script", hex(a_))
+                    assert a_ in old_map, (ovl, "jump into replaced text", hex(a_))
+                    tg.append(old_map[a_])
+                t = tuple(list(t[:head]) + tg)
+            fixed.append(t)
+    return fixed, starts
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--apply", action="store_true")
@@ -1232,13 +1304,25 @@ def main():
     n_retail = int(re.search(r"#define MOD_XA_RETAIL_CONFIGS (\d+)", src).group(1))
     n_mod = len(re.findall(r"\{\d+, \d+, \d+, \d+, \d+, \d+, \d+\},", src))
     n_mod -= len(re.findall(r"    // PSP dub ", src))  # a rerun on a dubbed header
+    # every psp_dub.py EXTRA (APPEND's lines are its first ones), read from
+    # its source: this runs with the system python3, which has no numpy
+    import ast
+    dub_src = open(os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                                "psp_dub.py")).read()
+    m = re.search(r"^EXTRA = (\[.*?^\])", dub_src, re.S | re.M)
+    extra_list = ast.literal_eval(re.sub(r"#.*", "", m.group(1)))
     extra_ids = {define: 0x300 + n_retail + n_mod + k
-                 for k, (_, (_, define, _)) in enumerate(sorted(APPEND.items()))}
+                 for k, (define, _, _) in enumerate(extra_list)}
+    for _, (_, define, _) in APPEND.items():
+        assert define in extra_ids, define
     jdur = jp_durations(extra_ids)
+    global RT
+    RT = rt_items()
     for vid, (_, sec) in SPEECH_END.items():
         if vid in jdur:
             jdur[vid] = min(jdur[vid], sec * 60)
     report, patches, keep, edits, spills = [], [], set(), {}, {}
+    jp_out = []
     maxcol = 0
     import rt_script
     for ovl, (retail_rel, mapname, scripts) in OVERLAYS.items():
@@ -1433,6 +1517,7 @@ def main():
     json.dump({}, open(EDITS, "w"))
     json.dump(sorted(keep), open(KEEP_JSON, "w"))
     json.dump(extra_ids, open(os.path.join(WORK, "extra_ids.json"), "w"))
+    json.dump(jp_out, open(JP_OUT, "w"))
     report.insert(0, "retail longest line %d chars; limit %d" % (maxcol, MAX_COLS))
     open(REPORT, "w").write("\n".join(report) + "\n")
     print("psp script: %d scripts with a PSP copy in %d overlays, %d voice ids "
@@ -1603,6 +1688,13 @@ static u8* ModPspScript(u8* script) {
 // an entry's offset to just after its first SET_PORTRAIT (0: none)
 static u32 ModCutOff(u8* s) {
     u32 i;
+#if defined(MOD_PTBR_SCRIPT)
+    u8* pt = ModPtbrScript(script); // the PT-BR disc's Portuguese copies
+
+    if (pt) {
+        return pt;
+    }
+#endif
 
 %s    return 0;
 }

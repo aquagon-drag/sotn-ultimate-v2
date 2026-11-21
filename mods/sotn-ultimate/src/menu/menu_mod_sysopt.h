@@ -24,4 +24,4 @@ void ModBestDraw(MenuContext* ctx);
 #define MOD_BEST_MAIN ModBestMain
 #define MOD_BEST_INPUT ModBestInput
 #define MOD_BEST_DRAW ModBestDraw
-#define MOD_MAIN_ROWS 6
+#define MOD_ALU_ROWS 6 // (game_mod.h MOD_MAIN_ROWS())

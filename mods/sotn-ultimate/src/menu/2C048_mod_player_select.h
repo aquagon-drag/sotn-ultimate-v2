@@ -114,11 +114,16 @@ static s32 g_ModCharselOpt[LEN(g_ModCharsel)]; // version per character
 static s32 g_ModCharselOpt2; // Alucard's second row (boss Maria: 1 PSP)
 static s32 g_ModCharselRow;  // the panel's row under the cursor
 // every panel's row before the dub: the balance (game.h MOD_FLAG_PS1_BALANCE;
-// 0 = Saturn, the default, shown as the second of the "PS1" / "Saturn"
-// choices, as the Boss Richter row), shared, kept between visits
+// 0 = Saturn / Ultimate, the default, shown second), shared, kept between
+// visits. Alucard's choices are "PS1" / "Saturn" (as the Boss Richter row);
+// Richter's and the Marias' "Classic" / "Ultimate" (user, 2026-11-17):
+// Classic = the retail rules (no castle access or extra bosses, 50 HP, no
+// stagger cancel, no running in save rooms), the same flag
 static s32 g_ModCharselPs1Bal;
 static const char* const g_ModCharselBalTitle MOD_RO = _S("Balance");
-// the panel's rows: version, Alucard's boss Maria, the balance, the dub
+static const char* const g_ModCharselBalOpts[2] MOD_RO = {
+    _S("Classic"), _S("Ultimate")};
+// the panel's rows: version, (Alucard's boss Maria,) the balance, the dub
 #define MOD_CHARSEL_ROWS(id) (g_ModCharsel[id].title2 ? 4 : 3)
 // every panel's last row: the dub (0 PSP, 1 PS1: game.h MOD_FLAG_PS1_DUB,
 // 2 JP: MOD_FLAG_JP_DUB), shared by the characters, kept between visits
@@ -158,12 +163,8 @@ static const char* const g_ModCharselOpts3[MOD_CHARSEL_PG2][3] MOD_RO = {
 #include "../../../../src/st/sel/mod_jp_xa.h"
 #include "../../../../src/st/sel/mod_jp_sfx.h"
 static const ModJpDubTable g_ModJpDubTable MOD_RO = {
-    MOD_JP_XA_COUNT ? MOD_JP_MAGIC : 0,
-    MOD_JP_XA_BASE,
-    MOD_JP_XA_DID_YOU_NOT,
-    MOD_JP_SFX_PAIRS,
-    MOD_JP_XA_BITS,
-    MOD_JP_XA_WORDS};
+    MOD_JP_XA_COUNT ? MOD_JP_MAGIC : 0, MOD_JP_XA_BASE, MOD_JP_SFX_PAIRS,
+    MOD_JP_XA_BITS, MOD_JP_XA_WORDS};
 // DRA's names and descriptions for the chosen script: the text pack
 // (include/game_mod.h MOD_TEXT_*, mods/sotn-ultimate/tools/text_packs.py),
 // read from this overlay's own dead config copy (src/st/sel/config_us.c,
@@ -656,12 +657,12 @@ static void ModCharselDrawRow(const char* title, const char* const* opts,
                       : state == 0 ? MOD_SOFT_RGB
                                    : MOD_RGB(0x5C, 0x56, 0x4E));
     p = ModPulse();
-    // equal tags (60 px, or 40 for three) while every choice fits in its
-    // tag; else (the script's "Retrans") each tag as wide as its choice + 6,
-    // 4 px apart: still within the three-tag rows' 132 px
-    fit = nopts > 2 ? 40 : 60;
+    // equal tags (66 px: "Ultimate" is 64; 40 for three) while every choice
+    // fits in its tag; else (the script's "Retrans") each tag as wide as its
+    // choice + 6, 4 px apart: still within the three-tag rows' 132 px
+    fit = nopts > 2 ? 40 : 66;
     for (i = 0; i < nopts; i++) {
-        if (ModCharselLen((const u8*)opts[i]) > fit - 4) {
+        if (ModCharselLen((const u8*)opts[i]) > fit - 2) {
             fit = 0;
         }
     }
@@ -748,7 +749,8 @@ static void ModCharselDrawPanel(s32 id) {
         cur[1] = g_ModCharselOpt2;
     }
     title[k + 1] = g_ModCharselBalTitle;
-    opts[k + 1] = g_ModCharsel[0].opts;
+    // the balance (Alucard: PS1 / Saturn; the others: Classic / Ultimate)
+    opts[k + 1] = k ? g_ModCharsel[0].opts : g_ModCharselBalOpts;
     cur[k + 1] = !g_ModCharselPs1Bal;
     title[k + 2] = g_ModCharselDubTitle;
     opts[k + 2] = g_ModCharselDubOpts;
@@ -775,6 +777,16 @@ static void ModCharselDrawPanel2(s32 id) {
     ModCharselDrawRows(3, MOD_CHARSEL_ROWS(id), g_ModCharselTitle3, opts,
                        g_ModCharselNopts3, g_ModCharselOpt3);
 }
+
+#if defined(MOD_PTBR)
+#define MOD_HINT_W0 64
+#define MOD_HINT_W1 72
+#define MOD_HINT_W2 64
+#else
+#define MOD_HINT_W0 48
+#define MOD_HINT_W1 48
+#define MOD_HINT_W2 48
+#endif
 
 static void ModCharselDraw(void) {
     s32 i, id, x, y, u;
@@ -814,14 +826,15 @@ static void ModCharselDraw(void) {
 
     // hint bar, as the Saturn's (D-pad select, A/C confirm, B cancel) with
     // the PS1 menus' own button icons and words
-    x = MOD_CHARSEL_CENTRE_X - (3 * (16 + 4 + 48) + 2 * 16) / 2;
+    x = MOD_CHARSEL_CENTRE_X -
+        (3 * (16 + 4) + MOD_HINT_W0 + MOD_HINT_W1 + MOD_HINT_W2 + 2 * 16) / 2;
     y = MOD_CHARSEL_HINT_Y;
     func_801B27A8(x, y, 16, 16, 0xA0, 0x50, 0x200, 0xC, 1, 0x80);
     DrawImages8x8(STR_SELECT, x + 20, y + 4, 1);
-    x += 16 + 4 + 48 + 16;
+    x += 16 + 4 + MOD_HINT_W0 + 16;
     func_801B27A8(x, y, 16, 16, 0xA0, 0x70, 0x200, 0xC, 1, 0x80);
     DrawImages8x8(STR_DECIDE, x + 20, y + 4, 1);
-    x += 16 + 4 + 48 + 16;
+    x += 16 + 4 + MOD_HINT_W1 + 16;
     func_801B27A8(x, y, 16, 16, 0xA0, 0x60, 0x202, 0xC, 1, 0x80);
     DrawImages8x8(STR_CANCEL, x + 20, y + 4, 1);
 }
@@ -911,7 +924,7 @@ static void ModCharselUpdate(void) {
                 // maybe left by an earlier game
                 g_Status.D_80097C40 = 0;
             }
-            if (g_ModCharselPs1Bal) {
+            if (g_ModCharselPs1Bal) { // (every character: Classic = PS1)
                 MOD_STATUS_FLAGS |= MOD_FLAG_PS1_BALANCE;
             }
             if (g_ModCharselDub == 1 && !MOD_CHARSEL_NO_PS1_DUB(id)) {
@@ -1027,7 +1040,7 @@ static const ModSoundTrack g_ModSoundTracks[] MOD_RO = {
     {_S("Beginning Remix 2"), MU_MOD_SOUND_28},                // SD28
     {_S("Bloody Tears Remix 1"), MU_MOD_RICHTER_ENTRANCE},     // SD2A
     {_S("Bloody Tears Remix 2"), MU_MOD_SKELETON_LEADER},      // SD2B
-    {_S("Guardian"), MU_MOD_MARIA_BOSS},                   // SD23
+    {_S("Guardian"), MU_MOD_MARIA_BOSS},                       // SD23
     {_S("I Am the Wind"), MU_STAFF_CREDITS},                   // SD1D
     {_S("Mournful Serenade"), MU_MOD_ENDING_PSP},              // PSP
 };

@@ -411,6 +411,11 @@ s16 AllocPrimitives(u8 type, s32 count);
 #if defined(MOD_ULTIMATE_MENU)
 #include "../../mods/sotn-ultimate/src/menu/game_handlers_mod_balance.h"
 #endif
+#if defined(MOD_SATURN)
+#include "../../mods/sotn-ultimate/src/menu/game_handlers_mod_access.h"
+// the new voice configs' ids (the Game Over taunts; defines only)
+#include "mod_xa_music.h"
+#endif
 
 void HandlePlay(void) {
     s32 i;
@@ -420,6 +425,8 @@ void HandlePlay(void) {
 
 #if defined(MOD_SATURN)
     ModApplyBalance();
+    // (no ModApplyDubText: the text packs give DRA its strings, by the Script)
+    ModCastleAccess();
 #endif
 
     switch (g_GameStep) {
@@ -966,7 +973,27 @@ void HandleGameOver(void) {
             func_psp_091040A0(D_psp_09156F28);
         }
 #endif
-#if defined(VERSION_US)
+#if defined(VERSION_US) && defined(MOD_SATURN) && defined(MOD_VO_GO_DEATH_3)
+        // Saturn port: the JP/PSP Game Over taunts the US release dropped,
+        // with the PSP's recordings (mods/sotn-ultimate/tools/psp_dub.py
+        // EXTRA): Alucard dying in Richter's, the Succubus' or (reverse)
+        // Death's fight, else 1 in 8 once he has met Maria
+        if (g_PlayableCharacter != PLAYER_ALUCARD) {
+            PlaySfx(MU_LAND_OF_BENEDICTION);
+        } else if (g_StageId == STAGE_BO6) {
+            PlaySfx(MOD_VO_GO_RICHTER_1 + rand() % 3);
+        } else if (g_StageId == STAGE_DRE) {
+            PlaySfx(MOD_VO_GO_SUCCUBUS);
+        } else if (g_StageId == STAGE_RBO2) {
+            PlaySfx(MOD_VO_GO_DEATH_1 + rand() % 3);
+        } else if (TimeAttackController(TIMEATTACK_EVENT_FIRST_MARIA_MEET,
+                                        TIMEATTACK_GET_RECORD) &&
+                   (rand() & 7) == 0) {
+            PlaySfx(MOD_VO_GO_MARIA);
+        } else {
+            PlaySfx(MU_LAND_OF_BENEDICTION);
+        }
+#elif defined(VERSION_US)
         PlaySfx(MU_LAND_OF_BENEDICTION);
 #else
         if (g_PlayableCharacter != PLAYER_ALUCARD) {

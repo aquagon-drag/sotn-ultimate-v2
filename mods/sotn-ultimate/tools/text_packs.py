@@ -343,7 +343,9 @@ def build_rt(ram, syms, d, dub_packs):
     assert not bad, "DRA refers into the strings the RT pack rewrites at %s" % [hex(a) for a in bad[:8]]
     rooms = [list(x) for x in segs] + [
         [dub + d["MOD_TEXT_OVF_%s_OFF" % r], dub + d["MOD_TEXT_OVF_%s_OFF" % r] + d["MOD_TEXT_OVF_%s_LEN" % r]]
-        for r in "ABC"]
+        for r in "AB"] + [
+        # (room C: main.exe's reserve, game_mod.h MOD_TEXT_OVF_C_ADDR)
+        [d["MOD_TEXT_OVF_C_ADDR"], d["MOD_TEXT_OVF_C_ADDR"] + d["MOD_TEXT_OVF_C_LEN"]]]
     # the strings, each once, longest first, first fit
     texts = sorted({e.new + e.term() for e in ents}, key=lambda t: (-len(t), t))
     fill = [a for a, _ in rooms]
@@ -469,7 +471,8 @@ def rt_ext_blob(d):
     assert len(ents) == 1 and ents[0][1] == 0, "text packs: the RT_EXT copy has one entry, at +0"
     retail = P.BASE + scs[0]["off"] + ents[0][0]
     blob = code + bytes(c - a - len(code)) + struct.pack("<II", len(script), retail) + script
-    assert a + len(blob) <= d["MOD_RT_EXT_LINE"], "text packs: the RT_EXT copy reaches the line"
+    assert a + len(blob) <= d["MOD_TEXT_OVF_C_ADDR"], "text packs: the RT_EXT copy reaches room C"
+    assert d["MOD_TEXT_OVF_C_ADDR"] + d["MOD_TEXT_OVF_C_LEN"] <= d["MOD_RT_EXT_LINE"]
     return blob
 
 

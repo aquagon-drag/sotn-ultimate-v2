@@ -612,7 +612,8 @@ def synth_test(d, syms, dra, dub):
     pool = sorted({ram.u32(s) for s, _ in slots})
     lo = pool[0]
     hi = max(ram.u32(s) + len(ram.cstr(ram.u32(s), k)) for s, k in slots)
-    rooms = [(lo, hi - lo)] + [(dub + d["MOD_TEXT_OVF_%s_OFF" % r], d["MOD_TEXT_OVF_%s_LEN" % r]) for r in "ABC"]
+    rooms = [(lo, hi - lo)] + [(dub + d["MOD_TEXT_OVF_%s_OFF" % r], d["MOD_TEXT_OVF_%s_LEN" % r]) for r in "AB"] + [
+        (d["MOD_TEXT_OVF_C_ADDR"], d["MOD_TEXT_OVF_C_LEN"])]
     want = tp.Ram(dra, dub)
     recs, ptrs = [], {}
     ri, used = 0, 0

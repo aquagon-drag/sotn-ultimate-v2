@@ -94,6 +94,10 @@ __asm__(".text\n"
 
 #define ROW 6     // the row, after the retail six (16 px apart: y 0x90)
 #define ROWS 7    // the popup's options
+#if defined(MOD_PTBR)
+#error "MOD_PTBR: Ultimate's Portuguese build does not fit this popup (7 rows)"
+#endif
+#define POP_ROWS ROWS
 #define POP_X 172 // the popup's window (the Sound box's is 172, 112, 57, 32)
 #define POP_Y 76  // (ends at 188: the info bar starts at 193; 16 per row)
 #define POP_W 168 // (the right margin as wide as the left one)
@@ -376,14 +380,19 @@ static void PopInput(MenuContext* pop) {
     const SysOptRow* row;
     s32 v;
 
-    MenuHandleCursorInput(&g_PopRow, ROWS, 0); // Up / Down, wraps
+    MenuHandleCursorInput(&g_PopRow, POP_ROWS, 0); // Up / Down, wraps
     row = &g_SysOptRows[g_PopRow];
     // X steps on as Right does
     if (g_pads[0].tapped & PAD_CROSS) {
         g_pads[0].repeat |= PAD_RIGHT;
     }
     if (g_pads[0].repeat & (PAD_LEFT | PAD_RIGHT)) {
-        if ((SysOptLocks() >> g_PopRow) & 1) {
+#if defined(MOD_PTBR)
+        if (g_PopRow == LANG) {
+            SysOptLang();
+        } else
+#endif
+            if ((SysOptLocks() >> g_PopRow) & 1) {
             g_api.PlaySfx(SFX_UI_ERROR);
         } else {
             v = SysOptCur(row);
@@ -481,6 +490,11 @@ void ModSysOptSound(MenuContext* ctx) {
             g_SysOptName[row->name[SysOptCur(row)]], x + VALUE_DX, y, ctx);
     }
     D_8013784C = 0;
+#if defined(MOD_PTBR)
+    MenuDrawStr(
+        MOD_PTBR_TEXT_PT() ? g_ModPtbrLangLabel : _S("Language"), x, y, ctx);
+    MenuDrawStr(g_ModPtbrLangName[MOD_PTBR_BLOB[2] != 0], x + VALUE_DX, y, ctx);
+#endif
     func_800F5E68(
         ctx, g_PopRow, ctx->cursorX + 2, ctx->cursorY + 2, POP_W - 4, 12, 4, 1);
 }
