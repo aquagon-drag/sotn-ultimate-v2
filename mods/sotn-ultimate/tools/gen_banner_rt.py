@@ -15,6 +15,12 @@ builder's PSP disc (disks/psp/PSPBIN/<s>.bin, the US PSP release): the
 overlay's one-entry banner table {compressed, 256,64, 128x128, data, end}
 gives the data's address (file offset = address - 0x091CBF80).
 
+The PSP pictures (two 128x32 halves of one 256x32 name) have letters about
+half again as wide as the PS1's: drawn at the PSP code's own scale they look
+flat on a 4:3 screen. They are resampled here to 75% width and 125% height
+(about the name's centre; for the drum, whose code already draws at 87.5% /
+125%, only the rest of the width), then compressed again (encode()).
+
 Writes src/st/<s>/mod_banner_rt.h for every stage listed (gitignored):
 MOD_BANNER_RT / MOD_BANNER_PSP 1 and the compressed blocks, or 0 (no disc, or
 a different one) so the stage keeps the US banner under that Script.
@@ -126,6 +132,70 @@ def find_psp(d, want):
     return None
 
 
+def encode(nib):
+    """DecompressData's format (see decompress), from nibbles; no dictionary"""
+    ops, i, n = [], 0, len(nib)
+    while i < n:
+        v, r = nib[i], 1
+        while i + r < n and nib[i + r] == v:
+            r += 1
+        if v == 0 and r >= 19:
+            k = min(r, 274)
+            ops += [0, (k - 0x13) >> 4, (k - 0x13) & 15]
+        elif v == 0 and r >= 3:
+            k = min(r, 18)
+            ops += [6, k - 3]
+        elif r >= 3:
+            k = min(r, 18)
+            ops += [5, v, k - 3]
+        elif r == 2:
+            k = 2
+            ops += [2, v]
+        else:
+            k = 1
+            while k < 3 and i + k < n and not (i + k + 1 < n and nib[i + k] == nib[i + k + 1]):
+                k += 1
+            ops += [k + (1 if k > 1 else 0)] + nib[i:i + k]
+        i += k
+    ops.append(15)
+    if len(ops) & 1:
+        ops.append(0)
+    return bytes(8) + bytes(ops[j] << 4 | ops[j + 1] for j in range(0, len(ops), 2))
+
+
+def psp_rescale(blk, sx, sy):
+    """the 256x32 name (VRAM rows 0-31 | rows 32-63) scaled by sx, sy about
+    its centre, 4x4 supersampled (the CLUT is a brightness ramp)"""
+    def L(x, y):
+        if not (0 <= x < 256 and 0 <= y < 32):
+            return 0
+        return blk[(y + (32 if x >= 128 else 0)) * 128 + (x & 127)]
+    ys = [y for y in range(32) for x in range(256) if L(x, y)]
+    xs = [x for y in range(32) for x in range(256) if L(x, y)]
+    cx, cy = (min(xs) + max(xs) + 1) / 2, (min(ys) + max(ys) + 1) / 2
+    out = [0] * 0x4000
+    for y in range(32):
+        for x in range(256):
+            acc = 0
+            for j in range(4):
+                for i in range(4):
+                    px = cx + (x + (i + 0.5) / 4 - 128) / sx
+                    py = cy + (y + (j + 0.5) / 4 - 16) / sy
+                    acc += L(int(px // 1), int(py // 1))
+            v = (acc + 8) // 16
+            if v:
+                out[(y + (32 if x >= 128 else 0)) * 128 + (x & 127)] = v
+    return out
+
+
+def psp_art(data, drum):
+    blk, _ = decompress(data, 0)
+    new = psp_rescale(blk, 0.75 / (0.875 if drum else 1), 1.0 if drum else 1.25)
+    enc = encode(new)
+    assert decompress(enc, 0)[0] == new, "encode"
+    return enc
+
+
 def array(name, data):
     data += bytes(-len(data) % 4)
     out = ["static const u8 %s[] __attribute__((aligned(4))) = {" % name]
@@ -152,7 +222,7 @@ def main():
             out += array("g_ModBannerRtGfx", rt)
         if psp is not None:
             found_psp.append(s)
-            out += array("g_ModBannerPspGfx", psp)
+            out += array("g_ModBannerPspGfx", psp_art(psp, drum))
         dst = os.path.join(ROOT, "src/st", s, "mod_banner_rt.h")
         text = "\n".join(out) + "\n"
         if not os.path.exists(dst) or open(dst).read() != text:
