@@ -88,6 +88,24 @@ static s32 BestPicStart(s32 e);
 #define BEST_PIC_REST 12 // frames on a cell before its picture is read
 #define BEST_PIC_X 0x180
 #define BEST_PIC_Y 0x80
+// the page turn, as the Librarian's page (src/st/lib/e_shop.c
+// func_us_801B8234 steps 2, 5 and 8: 16 frames on a quarter sine): the
+// window's content narrows to its centre, the next page's description and
+// picture are read while it is closed, then it widens again
+#define BEST_TURN 16
+static s32 g_BestTurn = 0;   // 1..BEST_TURN closing, more: closed,
+                             // -BEST_TURN..-1 opening, 0 still
+static s32 g_BestShowPg = 0; // what the window shows: 0 the list, 1 a page
+static s32 g_BestShow = 0;   // (the page's cell)
+static const u8 g_BestSin[BEST_TURN + 1] = {
+    0, 13, 25, 37, 49, 60, 71, 81, 91, 99, 106, 113, 118, 122, 126, 127, 128};
+static void BestTurnTo(s32 page) {
+    g_BestPage = page;
+    if (page) {
+        g_BestLd = 1;
+    }
+    g_BestTurn = 1;
+}
 // the list's cursor and first row shown (loaded with the file)
 
 
@@ -106,7 +124,6 @@ static s32 BestSeen(s32 e) {
 static void BestInput(void) {
     s32 cur = g_BestCur;
     u16 rep = g_pads[0].repeat;
-    s32 row;
 
     if (g_pads[0].tapped & PAD_TRIANGLE && !BEST_BUSY) {
         g_BestPage = 0;
@@ -122,8 +139,7 @@ static void BestInput(void) {
     if (g_pads[0].tapped & PAD_CROSS) {
         if (BestSeen(cur) == 2) {
             g_api.PlaySfx(SFX_UI_CONFIRM);
-            g_BestPage = 1;
-            g_BestLd = 1;
+            BestTurnTo(1);
         } else {
             g_api.PlaySfx(SFX_UI_ERROR);
         }
@@ -161,13 +177,6 @@ static void BestInput(void) {
     } else if (++g_BestIdle >= BEST_PIC_REST && g_BestPicFor != cur &&
                BestSeen(cur) == 2) {
         BestPicStart(cur); // (the page then shows it at once)
-    }
-    row = g_BestCur / 2;
-    if (row < g_BestTop) {
-        g_BestTop = row;
-    }
-    if (row >= g_BestTop + BEST_ROWS) {
-        g_BestTop = row - BEST_ROWS + 1;
     }
 }
 
@@ -325,19 +334,18 @@ static const char* BestItem(u16 id) {
 }
 
 static void BestPage(MenuContext* ctx) {
-    s32 e = g_BestCur;
+    s32 e = g_BestShow;
     s32 bit = LIB_BIT(e);
     EnemyDef* def = &g_api.enemyDefs[g_ModLibEnemy[bit]];
     s32 i;
 
-    if (ctx->unk1C == 0) {
-        BestLoad(e);
+    if (ctx->unk1C == 0 && !g_BestTurn) {
         // once the loads are done (they use DRA's state): back to the list,
         // or the previous / next defeated enemy (Left / Right, as the
-        // Librarian's page)
+        // Librarian's page), each with the page turn
         if (g_BestLd == 8) {
             if (g_pads[0].tapped & PAD_TRIANGLE) {
-                g_BestPage = 0;
+                BestTurnTo(0);
                 return;
             }
             i = g_pads[0].repeat & PAD_RIGHT ? 1 : g_pads[0].repeat & PAD_LEFT ? -1 : 0;
@@ -345,11 +353,11 @@ static void BestPage(MenuContext* ctx) {
                 if (BestSeen(e) == 2) {
                     g_api.PlaySfx(SFX_UI_MOVE);
                     g_BestCur = e;
-                    g_BestLd = 1;
-                    return;
+                    BestTurnTo(1);
+                    break;
                 }
             }
-            e = g_BestCur;
+            e = g_BestShow; // (this frame still draws the shown one)
         }
     }
     MenuDrawStr(def->name, 24, 36, ctx);
@@ -383,7 +391,7 @@ static void BestPage(MenuContext* ctx) {
     } else {
         MenuDrawStr(BestLabel(9), 148, 176, ctx);
     }
-    if (g_BestLd >= 6) {
+    if (g_BestTurn <= 0 && g_BestLd >= 6) {
         // the description (as the info bar: 3 sprites of the 296 px lines)
         for (i = 0; i < 6; i++) {
             MenuDrawImg(ctx, 24 + (i % 3) * 128, 188 + (i / 3) * 16,
@@ -391,26 +399,63 @@ static void BestPage(MenuContext* ctx) {
                         48 + (i / 3) * 16, 0x1A1, (i % 3) / 2 + 6, 1, 0);
         }
     }
-    if (g_BestLd == 8) {
+    if (g_BestTurn <= 0 && g_BestLd == 8) {
         MenuDrawImg(ctx, 24, 60, 96, 112, 0, BEST_PIC_Y, 0, 0x100 | 6, 1, 0);
     }
 }
 
 
 static void BestScreen(MenuContext* ctx) {
-    s32 i, e, x, y, bit, r;
+    MenuContext t = *ctx;
+    s32 i, e, x, y, bit, r, n;
 
     D_8013784C = 0;
-    MenuDrawStr(g_BestNo, 284, 36, ctx);
-    MenuDrawInt(g_BestCur + 1, 332, 36, ctx);
-    if (g_BestPage) {
-        BestPage(ctx);
+    if (ctx->unk1C == 0 && g_BestPage) {
+        BestLoad(g_BestCur); // (also while the page is closed)
+    }
+    if (g_BestTurn > BEST_TURN) {
+        // closed: opens on the next one once it is loaded
+        if (!g_BestPage || g_BestLd == 8) {
+            g_BestShowPg = g_BestPage;
+            g_BestShow = g_BestCur;
+            g_BestTurn = -BEST_TURN;
+        }
+    } else if (g_BestTurn) {
+        g_BestTurn++;
+    }
+    n = g_BestTurn > BEST_TURN ? 0
+        : g_BestTurn > 0       ? BEST_TURN - g_BestTurn
+        : g_BestTurn < 0       ? BEST_TURN + g_BestTurn
+                               : BEST_TURN;
+    if (n < BEST_TURN) {
+        // the content's width, about the window's centre, and its two edges
+        r = ctx->unk1.w * g_BestSin[n] >> 7;
+        t.unk1.x += (ctx->unk1.w - r) / 2;
+        t.unk1.w = r;
+        for (i = 0; i < 2; i++) {
+            MenuDrawRect(ctx, t.unk1.x + (i ? r - 1 : 0), ctx->unk1.y + 4, 1,
+                         ctx->unk1.h - 8, 0x80, 0x80, 0x80);
+        }
+    }
+    MenuDrawStr(g_BestNo, 284, 36, &t);
+    MenuDrawInt((g_BestShowPg ? g_BestShow : g_BestCur) + 1, 332, 36, &t);
+    if (g_BestShowPg) {
+        BestPage(&t);
         return;
     }
-    if (ctx->unk1C == 0) {
+    if (ctx->unk1C == 0 && !g_BestTurn) {
         BestInput(); // (fully open)
     }
-    MenuDrawStr(g_BestName, 180 - BEST_NAME_W / 2, 36, ctx);
+    MenuDrawStr(g_BestName, 180 - BEST_NAME_W / 2, 36, &t);
+    // the rows shown follow the cursor (moved by the list, or by a page's
+    // Left / Right)
+    r = g_BestCur / 2;
+    if (r < g_BestTop) {
+        g_BestTop = r;
+    }
+    if (r >= g_BestTop + BEST_ROWS) {
+        g_BestTop = r - BEST_ROWS + 1;
+    }
     for (i = 0; i < BEST_ROWS * 2; i++) {
         e = g_BestTop * 2 + i;
         if (e >= BEST_CELLS) {
@@ -424,11 +469,11 @@ static void BestScreen(MenuContext* ctx) {
         }
         MenuDrawStr(bit == 2 ? g_api.enemyDefs[g_ModLibEnemy[g_ModLibBit[e]]].name
                              : g_BestNone,
-                    x, y, ctx);
+                    x, y, &t);
         if (e == g_BestCur) {
             r = g_Timer & 0x20 ? 0x40 + (g_Timer & 0x1F)
                                : 0x5F - (g_Timer & 0x1F);
-            MenuDrawRect(ctx, x - 4, y - 2, BEST_DX - 8, BEST_DY, r, 0, 0);
+            MenuDrawRect(&t, x - 4, y - 2, BEST_DX - 8, BEST_DY, r, 0, 0);
         }
     }
 }
@@ -439,6 +484,12 @@ void ModBestScreen(MenuContext* ctx, ModBestShared* sh) {
         sh->fresh = 0;
         g_BestPicFor = -1;
         g_BestIdle = 0;
+        g_BestTurn = 0;
+        g_BestShowPg = g_BestPage;
+        g_BestShow = g_BestCur;
+        if (g_BestPage) {
+            g_BestLd = 1;
+        }
     }
     BestScreen(ctx);
 }
