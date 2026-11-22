@@ -4,7 +4,8 @@
 #define STAGE_FLAG NO0_STAGE_FLAG
 
 #ifdef VERSION_US
-#include "../e_stage_name_us.h"
+#include "mod_banner_rt.h" // SOTN Ultimate add-on: banner per Script
+#include "../mod_stage_name_rt.h"
 #endif
 
 #ifdef VERSION_PSP

@@ -5,7 +5,9 @@
 // - PSP: the PSP's own art (from the PSP disc) with the PSP's effects;
 // - PS1: the US banner.
 // The shutter everywhere, the drum in the Alchemy Laboratory and the Abandoned
-// Mine. mods/sotn-ultimate/tools/gen_banner_rt.py copies the art at build time
+// Mine; the Marble Gallery and the Underground Caverns have no room for those
+// effects (MOD_BANNER_US_FX): their Retrans / PSP art is laid out for the US
+// banner, which draws it. mods/sotn-ultimate/tools/gen_banner_rt.py copies the art at build time
 // into the stage's mod_banner_rt.h (included first; never committed); without
 // a disc that Script keeps the US banner. The banner plays once per save
 // (g_CastleFlags), so the Script at the first visit decides; the choice is
@@ -38,7 +40,8 @@ static u_long* const g_ModBannerRtBank[] = {
     GFX_ENTRY(256, 64, 128, 128, g_ModBannerRtGfx),
     GFX_TERMINATE(),
 };
-#if MOD_BANNER_DRUM
+#if MOD_BANNER_US_FX
+#elif MOD_BANNER_DRUM
 #include "mod_stage_name_drum.h"
 #else
 #include "mod_stage_name_shutter.h"
@@ -51,13 +54,33 @@ static u_long* const g_ModBannerPspBank[] = {
     GFX_ENTRY(256, 64, 128, 128, g_ModBannerPspGfx),
     GFX_TERMINATE(),
 };
-#if MOD_BANNER_DRUM
+#if MOD_BANNER_US_FX
+#elif MOD_BANNER_DRUM
 #include "mod_stage_name_drum_psp.h"
 #else
 #include "mod_stage_name_shutter_psp.h"
 #endif
 #endif
 
+#if MOD_BANNER_US_FX
+// The US banner with the Script's art, queued as it starts (drawn from its
+// second step on, after the upload)
+void EntityStageNamePopup(Entity* self) {
+    if (!self->step && g_DemoMode == Demo_None && !g_CastleFlags[STAGE_FLAG]) {
+#if MOD_BANNER_RT
+        if (MOD_SCRIPT_RETRANS()) {
+            ModBannerLoad(g_ModBannerRtBank);
+        }
+#endif
+#if MOD_BANNER_PSP
+        if (MOD_SCRIPT_PSP()) {
+            ModBannerLoad(g_ModBannerPspBank);
+        }
+#endif
+    }
+    ModStageNameUs(self);
+}
+#else
 // The choice (1 Retrans, 2 PSP, 0 US), latched at the start in an ext field
 // no banner uses outside TEK (no new BSS either)
 #define MOD_BANNER_MODE(e) ((e)->ext.stpopupj.firstPixelColumnPrim)
@@ -81,4 +104,5 @@ void EntityStageNamePopup(Entity* self) {
     }
     ModStageNameUs(self);
 }
+#endif // MOD_BANNER_US_FX
 #endif
