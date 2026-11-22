@@ -19,7 +19,8 @@ The PSP pictures (two 128x32 halves of one 256x32 name) have letters about
 half again as wide as the PS1's: drawn at the PSP code's own scale they look
 flat on a 4:3 screen. They are resampled here to 75% width and 125% height
 (about the name's centre; for the drum, whose code already draws at 87.5% /
-125%, only the rest of the width), then compressed again (encode()).
+125%, only the rest of the width), then compressed again (encode()). CHI
+(PSP_AS_IS) keeps the PSP's art: its name is already in a narrow font.
 
 Writes src/st/<s>/mod_banner_rt.h for every stage listed (gitignored):
 MOD_BANNER_RT / MOD_BANNER_PSP 1 and the compressed blocks, or 0 (no disc, or
@@ -188,7 +189,14 @@ def psp_rescale(blk, sx, sy):
     return out
 
 
-def psp_art(data, drum):
+# stages whose PSP art is drawn as is (the drum's own 87.5% / 125%): CHI's
+# name already uses the PSP's narrow font, so the 4:3 squeeze made it too thin
+PSP_AS_IS = ("chi",)
+
+
+def psp_art(data, drum, stage=""):
+    if stage in PSP_AS_IS:
+        return data
     blk, _ = decompress(data, 0)
     new = psp_rescale(blk, 0.75 / (0.875 if drum else 1), 1.0 if drum else 1.25)
     enc = encode(new)
@@ -222,7 +230,7 @@ def main():
             out += array("g_ModBannerRtGfx", rt)
         if psp is not None:
             found_psp.append(s)
-            out += array("g_ModBannerPspGfx", psp_art(psp, drum))
+            out += array("g_ModBannerPspGfx", psp_art(psp, drum, s))
         dst = os.path.join(ROOT, "src/st", s, "mod_banner_rt.h")
         text = "\n".join(out) + "\n"
         if not os.path.exists(dst) or open(dst).read() != text:
