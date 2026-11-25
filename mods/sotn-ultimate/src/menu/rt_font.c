@@ -95,7 +95,7 @@ static const u8 g_ModRtSjis81[][2] = {
     {0x40, 0},  {0x43, 5},  {0x44, 17}, {0x46, 14}, {0x48, 15}, {0x49, 1},
     {0x5F, 85}, {0x65, 6},  {0x66, 6},  {0x68, 2},  {0x69, 3},  {0x6A, 4},
     {0x6D, 3},  {0x6E, 4},  {0x7B, 80}, {0x7C, 16}, {0x93, 87}, {0xA8, 84},
-    {0xAA, 83}, {0xAB, 82},
+    {0xAA, 83}, {0xAB, 82}, {0xAD, 7}, // 0xAD: an empty JIS code, "à" (text_rt.py ACCENT_BIOS)
 };
 
 // the glyph of the next character at *ps (moved past it): -1 at the end,

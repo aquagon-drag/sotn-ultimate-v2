@@ -117,7 +117,7 @@ def write(path, res):
         if e.source != "rt" or not e.rt:
             continue
         for c in e.rt:
-            if c in rt.PLAIN or c in "↘":
+            if (c in rt.PLAIN and c not in (rt.ACCENT8 if e.kind == "s" else rt.ACCENT_BIOS)) or c in "↘":
                 subs[(c, e.kind)] += 1
                 where[(c, e.kind)].add("%s %d" % (e.table, e.idx))
     w("## Characters the US fonts lack (the RT font has the accents, but the strings keep the "

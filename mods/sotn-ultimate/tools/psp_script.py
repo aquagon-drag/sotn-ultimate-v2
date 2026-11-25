@@ -68,6 +68,8 @@ import math
 import os
 import re
 import struct
+
+import rt_names
 import sys
 from collections import Counter
 
@@ -276,7 +278,7 @@ def rt_items():
     if not os.path.exists(RT_JSON):
         return {}
     out = {}
-    for k, boxes in json.load(open(RT_JSON, encoding="utf-8"))["lines"].items():
+    for k, boxes in rt_names.rename_json(json.load(open(RT_JSON, encoding="utf-8")))["lines"].items():
         items = []
         for b in boxes:
             for n, ln in enumerate(b.split("\n")):

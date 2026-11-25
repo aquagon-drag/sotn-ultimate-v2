@@ -49,6 +49,8 @@ import hashlib
 import os
 import re
 import struct
+
+import rt_names
 import sys
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", ".."))
@@ -99,6 +101,17 @@ ENC12_EXTRA = {0x70: "+", 0x72: "↓", 0x73: "↑", 0x74: "→", 0x75: "↘", 0x
 # report)
 PLAIN = {"à": "a", "ä": "a", "è": "e", "é": "e", "ë": "e", "ì": "i", "ò": "o", "ō": "o",
          "ù": "u", "ū": "u", "ü": "u", "È": "E"}
+# the accented letters the RT strings keep instead (2026-11-25):
+# - 8x8 (_S): US codes no US text uses (S_CHARS lacks '\\', '{', '|', '}';
+#   the US font's tiles there are leftover kanji, left alone). Only the RT
+#   8 px paths draw RT strings (DRA's ModRt8Char, main_text.c's corner text,
+#   charmenu.c, LIB's e_shop_mod_rt.h: code < MOD_RT8_CHARS -> tile
+#   MOD_RT8_TILE0 + code), and RT8_ACCENT puts the patch's glyph there
+# - BIOS: a Shift-JIS code JIS X 0208 leaves empty, which rt_font.c's
+#   g_ModRtSjis81 maps to the patch's 12 px glyph (index in ENC12_SET)
+ACCENT8 = {"à": 0x3C, "ä": 0x5B, "ō": 0x5C, "ū": 0x5D}
+RT8_ACCENT = {0x3C: 0x3B, 0x5B: 0x5B, 0x5C: 0x5C, 0x5D: 0x5D}  # code: the patch's tile
+ACCENT_BIOS = {"à": b"\x81\xAD"}
 S_CHARS = " !\"#$%&'()+,-./0123456789:=?ABCDEFGHIJKLMNOPQRSTUVWXYZ[]_abcdefghijklmnopqrstuvwxyz~"
 S_CODE = {"\"": 0x02, "'": 0x07}
 # BIOS renderer: Shift-JIS for everything but letters and space; a double
@@ -117,6 +130,9 @@ def to_s(text):
     """the US 8x8 _S bytes (no terminator)"""
     out = b""
     for c in text:
+        if c in ACCENT8:
+            out += bytes([ACCENT8[c]])
+            continue
         c = PLAIN.get(c, c)
         assert c in S_CHARS, "no 8x8 glyph for %r in %r" % (c, text)
         out += bytes([S_CODE.get(c, ord(c) - 0x20)])
@@ -127,6 +143,9 @@ def to_bios(text):
     """the BIOS renderer's bytes (no terminator)"""
     out = b""
     for c in text:
+        if c in ACCENT_BIOS:
+            out += ACCENT_BIOS[c]
+            continue
         c = PLAIN.get(c, c)
         if c == " " or ("a" <= c <= "z") or ("A" <= c <= "Z"):
             out += c.encode()
@@ -139,6 +158,7 @@ def to_bios(text):
 def from_s(b):
     """US _S bytes -> text (ASCII part only; other glyphs as {xx})"""
     inv = {v: k for k, v in S_CODE.items()}
+    inv.update({v: k for k, v in ACCENT8.items()})
     return "".join(inv.get(c) or (chr(c + 0x20) if c < 0x5F and chr(c + 0x20) in S_CHARS else "{%02X}" % c)
                    for c in b)
 
@@ -146,6 +166,7 @@ def from_s(b):
 def from_bios(b):
     inv = {v: k for k, v in SJIS.items()}
     inv[b"\x81\x68"] = "\""
+    inv.update({v: k for k, v in ACCENT_BIOS.items()})
     out, i = "", 0
     while i < len(b):
         c = b[i]
@@ -348,6 +369,9 @@ def rt8_table():
         ch = chr(c + 0x20)
         if ch == " ":
             out.append((0, w[RT8_SPACE]))
+        elif c in RT8_ACCENT:
+            t = RT8_ACCENT[c]
+            out.append((t, w[t]))
         elif ch in S_CHARS and ch not in RT8_NONE:
             t = RT8_CODE.get(ch, c)
             out.append((t, w[t]))
@@ -540,7 +564,7 @@ class Jp:
             else:
                 raise ValueError("ENC8 0x%02X at 0x%X" % (c, o))
             o += 1
-        return out
+        return rt_names.rename(out)
 
     def g12(self, c):
         if c in ENC12_EXTRA:
@@ -561,7 +585,7 @@ class Jp:
             else:
                 out += self.g12(c)
             o += 1
-        return out
+        return rt_names.rename(out)
 
 
 def sha1(path):

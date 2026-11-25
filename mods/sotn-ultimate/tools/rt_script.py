@@ -21,6 +21,7 @@ import re
 import sys
 
 import psp_script as ps
+import rt_names
 import text_rt
 
 ROOT = ps.ROOT
@@ -70,7 +71,7 @@ def rt_segments(b, jp):
                         bad = True
                         break
                     i += 1
-                items.append(("T", s))
+                items.append(("T", rt_names.rename(s)))
                 if bad:
                     break
                 continue

@@ -33,6 +33,8 @@ import os
 import re
 import sys
 
+import rt_names
+
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "../../.."))
 PSP_ST0 = os.path.join(ROOT, "disks/psp/PSPBIN/st0.bin")
 RT_JSON = os.path.join(os.path.dirname(os.path.abspath(__file__)), "retrans/prologue_scroll.json")
@@ -95,7 +97,7 @@ def psp_paragraphs():
 
 
 def jp_paragraphs():
-    return json.load(open(RT_JSON, encoding="utf-8"))["paragraphs"]
+    return rt_names.rename_json(json.load(open(RT_JSON, encoding="utf-8")))["paragraphs"]
 
 
 def c_bytes(b):
