@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #include "st0.h"
 #include "sfx.h"
+#ifdef VERSION_US
+#include "mod_title_card.h" // SOTN Ultimate add-on: generated, see below
+#endif
 
 #if defined(VERSION_PSP)
 void* GetLang(void* en, void* fr, void* sp, void* ge, void* it);
@@ -194,12 +197,62 @@ void EntityStageTitleFadeout(Entity* self) {
     }
 }
 
+#if defined(VERSION_US) && (MOD_TCARD_RT || MOD_TCARD_PSP)
+// SOTN Ultimate add-on: the "Final Stage" card follows Script. Retrans: the
+// fan retranslation's card (patched Japanese disc); PSP: the PSP's card, its
+// palette and its 8 px taller first line (PSP disc); PS1: the US card.
+// mods/sotn-ultimate/tools/gen_banner_rt.py copies the art at build time into
+// mod_title_card.h (never committed); without a disc that Script keeps the US
+// card. The art is queued over the US picture (same VRAM block) as in the
+// area banners (src/st/mod_stage_name_rt.h); the upload lands during the
+// card's first wait. Read-only data only: ST0's .data must not move.
+static void ModTitleCardLoad(u_long* const* gfx) {
+    GfxBank* bank[1];
+    GfxBank** banks = g_api.o.gfxBanks;
+
+    bank[0] = (GfxBank*)(void*)gfx;
+    g_api.o.gfxBanks = bank;
+    g_api.LoadGfxAsync(ANIMSET_OVL(0));
+    g_api.o.gfxBanks = banks;
+}
+#endif
+#if defined(VERSION_US) && MOD_TCARD_RT
+static u_long* const g_ModTcardRtBank[] = {
+    (u_long*)GFX_BANK_COMPRESSED,
+    GFX_ENTRY(256, 64, 128, 128, g_ModTcardRtGfx),
+    GFX_TERMINATE(),
+};
+#endif
+#if defined(VERSION_US) && MOD_TCARD_PSP
+static u_long* const g_ModTcardPspBank[] = {
+    (u_long*)GFX_BANK_COMPRESSED,
+    GFX_ENTRY(256, 64, 128, 128, g_ModTcardPspGfx),
+    GFX_TERMINATE(),
+};
+
+// The PSP's palette over the card's (0x210), placed as 2DAC8.c places it
+static void ModTitleCardPspPal(void) {
+    RECT rect;
+    s32 i;
+
+    for (i = 0; i < COLORS_PER_PAL; i++) {
+        g_Clut[0][0x210 * COLORS_PER_PAL + i] = g_ModTcardPspPal[i];
+    }
+    rect.x = 0x100;
+    rect.y = 0xF1;
+    rect.w = COLORS_PER_PAL;
+    rect.h = 1;
+    LoadImage(&rect, (u_long*)g_ModTcardPspPal);
+    g_ClutIds[0x210] = GetClut(rect.x, rect.y);
+}
+#endif
+
 void EntityStageTitleCard(Entity* self) {
 #if defined(VERSION_PSP)
     // on PSP the title card is 8px taller
     const int TexHeightMod = 8;
 #else
-    const int TexHeightMod = 0;
+    int TexHeightMod = 0; // SOTN Ultimate add-on: 8 for the PSP card
 #endif
     Primitive* prim; // s0
     VertexFake* v;   // s1
@@ -216,6 +269,18 @@ void EntityStageTitleCard(Entity* self) {
             return;
         }
         InitializeEntity(g_EInit3DObject);
+#if defined(VERSION_US) && MOD_TCARD_RT
+        if (MOD_SCRIPT_RETRANS()) {
+            ModTitleCardLoad(g_ModTcardRtBank);
+        }
+#endif
+#if defined(VERSION_US) && MOD_TCARD_PSP
+        if (MOD_SCRIPT_PSP()) {
+            ModTitleCardLoad(g_ModTcardPspBank);
+            ModTitleCardPspPal();
+            TexHeightMod = 8;
+        }
+#endif
 #if defined(VERSION_PSP)
         D_pspeu_09254EA4 =
             GetLang(D_pspeu_09253FF0, D_pspeu_09254BD8, D_pspeu_092545D8,

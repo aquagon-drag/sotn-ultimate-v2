@@ -49,6 +49,7 @@ recordings/
 # own discs (disks/), never committed
 src/**/mod_psp_script.h
 src/**/mod_banner_rt.h
+src/st/st0/mod_title_card.h
 src/st/st0/mod_prologue_scroll.h
 src/**/mod_layout.h
 src/**/mod_layout2.h
