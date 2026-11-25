@@ -413,7 +413,10 @@ LIMITS = {
                    "line = 120 px, cut where it ends)"),
     "spell_name": ("px", 240, "Spell screen (func_800F9F40: 288 px line shown by a 240 px "
                    "sprite); also <= 31 bytes (func_800F9DD0 copies 16 pairs)"),
-    "desc": ("px", 296, "info bar with the RT pack (ShowText = func_800F99B8: a 0x94-byte line "
+    # 290, not the line's 296: the line ends at x=360, the box's own edge, and
+    # its frame's inner side starts at about x=355 (measured on the
+    # screen, 2026-11-25), so text past 290 px from x=64 is cut by it
+    "desc": ("px", 290, "info bar with the RT pack (ShowText = func_800F99B8: a 0x94-byte line "
              "from x=64, as the retranslation's patch, menu.c func_800F5AE4; 0x90 = 288 px "
              "from x=72 otherwise), cut "
              "where it ends)"),
@@ -888,9 +891,20 @@ def decide(e, overrides):
         e.action = "saturn title case"
 
 
+# the project's own wording where the patch's line is too wide for the info
+# bar (decided 2026-11-25); disks/jpre/rt_overrides.tsv lines still win
+FIT_TEXT = {
+    ("equip", 146, "desc"): "When you die, you're revived - fairy use only (consumable)",
+    ("equip", 56, "desc"): "A fragrance born of the rich 1720 harvest (consumable)",
+    ("equip", 101, "desc"): "An ornate sword made to look like a flame (two-handed)",
+    ("equip", 16, "desc"): "A long-favored shield, strong against all attacks",
+    ("equip", 169, "desc"): "Old rice past its prime - eat at your own risk (consumable)",
+}
+
+
 def read_overrides():
     """table<TAB>index<TAB>field<TAB>action[<TAB>text]; action: rt, us, text"""
-    out = {}
+    out = {"%s\t%d\t%s" % k: ("text", v) for k, v in FIT_TEXT.items()}
     if not os.path.exists(OVERRIDES):
         return out
     for n, line in enumerate(open(OVERRIDES, encoding="utf-8"), 1):
