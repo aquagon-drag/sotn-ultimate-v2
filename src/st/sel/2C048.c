@@ -1253,6 +1253,36 @@ static void func_801AEE74(void) {
 #include "../../../mods/sotn-ultimate/src/menu/2C048_mod_ptbr.h"
 #endif
 
+#if defined(MOD_SATURN)
+// The inventory's hand items in the Saturn's order. A new game lists items in
+// id order (InitStatsAndGear, Saturn game_2a.c alike) and the menu's sort
+// keeps that order inside each category; the Saturn inserted its new hand
+// items among the retail ones (its ids 70, 71 and 169) where this port
+// appends them (169, 170, 171; 172..175 are last on both:
+// mods/sotn-ultimate/tools/gen_saturn_items.py saturn_id). So a new game
+// gets 0..69, 169, 170, 70..166, 171, 167, 168, 172..175. Code only (SEL's
+// data must stay retail); DRA no longer writes the hand order.
+static void ModSaturnHandOrder(void) {
+    s32 i, id;
+
+    for (i = 0; i < HAND_ITEMS_CAP; i++) {
+        id = i;
+        if (i >= 70 && i < 172) {
+            if (i < 72) {
+                id = i + 99;
+            } else if (i < 169) {
+                id = i - 2;
+            } else if (i == 169) {
+                id = 171;
+            } else {
+                id = i - 3;
+            }
+        }
+        g_Status.equipHandOrder[i] = id;
+    }
+}
+#endif
+
 void Update(void) {
     s32 i;
     s32 port;
@@ -1381,6 +1411,7 @@ void Update(void) {
 #if defined(MOD_SATURN)
                 g_ModCharselShown = false;
                 MOD_STATUS_FLAGS = 0;
+                ModSaturnHandOrder(); // the Saturn's hand-item order
                 // Saturn name code "STAFF" (TITLE.PRG, no clear needed):
                 // roll the staff credits through SEL's ending handler.
                 {

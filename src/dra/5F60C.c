@@ -224,7 +224,12 @@ void InitStatsAndGear(bool isDeathTakingItems) {
 
     for (i = 0; i < HAND_ITEMS_CAP; i++) {
         g_Status.equipHandCount[i] = 0;
+#if !defined(MOD_SATURN)
         g_Status.equipHandOrder[i] = i;
+#else
+        // Saturn port: SEL's name entry writes the Saturn's hand order on
+        // every new game (src/st/sel/2C048.c ModSaturnHandOrder)
+#endif
     }
 
     for (i = 0; i < BODY_ITEMS_CAP; i++) {
