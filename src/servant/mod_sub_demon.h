@@ -14,7 +14,7 @@ static const char* const g_ModSubStr[] = {
     "I apologize for making you\nwait. Now, let us go.",
     "Hmm, a switch. Why don't I\npress it and see?",
     "Hmm? There is a switch.\nPerhaps I should press it.",
-    "Hmm, why is there a switch\nhere? Shall I try pressingit?",
+    "Hmm, why is there a switch\nhere? Shall I try pressing it?",
     "Hmm, this switch hasn't been\npressed yet.",
     "Hmm? This switch still hasn't\nbeen pressed.",
     "Take that!",
@@ -32,7 +32,7 @@ static const char* const g_ModSubStr[] = {
 static const ModSubLine g_ModSubLines[] = {
     {0x4E8, {{0, 0, {0, 0, 0}}, {1, 0, {0, 0, 0}}, {2, 0, {0, 0, 0}}}},
     {0x4ED, {{3, 0, {0, 0, 0}}, {4, 0, {0, 0, 0}}, {5, 0, {0, 0, 0}}}},
-    {0x4EE, {{6, 0, {0, 0, 0}}, {7, 0, {0, 0, 0}}, {8, 0, {198, 0, 0}}}},
+    {0x4EE, {{6, 0, {0, 0, 0}}, {7, 0, {0, 0, 0}}, {8, 0, {0, 0, 0}}}},
     {0x4EF, {{9, 0, {0, 0, 0}}, {7, 0, {0, 0, 0}}, {10, 0, {0, 0, 0}}}},
     {0x8A1, {{11, 70, {0, 0, 0}}, {12, 60, {0, 0, 0}}, {12, 60, {0, 0, 0}}}},
     {0x8A2, {{13, 72, {0, 0, 0}}, {13, 62, {0, 0, 0}}, {13, 70, {0, 0, 0}}}},

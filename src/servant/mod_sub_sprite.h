@@ -7,7 +7,7 @@
 // Boxes are split by \f, lines by \n.
 static const char* const g_ModSubStr[] = {
     "I've been looking forward to\nthis since I was an egg! I'lldo my best for you, Alucard!",
-    "I've been waiting for this\nsince I was inside an egg!I'm yours, Alucard!",
+    "I've been waiting for this\nsince I was inside an egg! I'myours, Alucard!",
     "Let's do our best, Alucard!",
     "I am with you, Alucard.",
     "Go, go!",
@@ -16,10 +16,10 @@ static const char* const g_ModSubStr[] = {
     "Are you ready?",
     "There is... something behind\nthis wall!",
     "I don't like this wall.",
-    "This clearly looks fishy.\nWhat do you think?",
+    "This clearly looks fishy. What\ndo you think?",
     "Isn't this kind of odd?",
     "You'd surely be able to enter\nthis gap as mist.",
-    "Um, it's so dark we can't see\nanything. You shouldtransform into THAT in\nmoments like this!",
+    "Um, it's so dark we can't see\nanything. You should transforminto THAT in moments like\nthis!",
     "Potion!",
     "Pain, pain, go away!",
     "I won't let you die!",

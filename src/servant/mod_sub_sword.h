@@ -6,14 +6,14 @@
 // call-outs hold for the clip + 20 frames (at least 60).
 // Boxes are split by \f, lines by \n.
 static const char* const g_ModSubStr[] = {
-    "Have you power enough to\nwield me?",
+    "Have you power enough to wield\nme?",
     "Are you worthy to wield me?",
     "Do you possess the capability\nto wield me?",
-    "I won't let you get in my\nway.",
+    "I won't let you get in my way.",
     "I shan't allow you to hold me\nback.",
     "You have grown mighty, my\nmaster. I grant you my power.",
     "Bravo. You must be one\nforetold to wield me.",
-    "Such wonderful skills. I\nacknowledge you as my masterand will lend you my\nstrength.",
+    "Such wonderful skills. I\nacknowledge you as my masterand will lend you my strength.",
     "It's my pleasure.",
     "It is an honor to serve.",
     "'Tis an honor.",
@@ -23,7 +23,7 @@ static const char* const g_ModSubStr[] = {
     "Render!",
     "Cleave!",
     "Tear open the heavens!",
-    "There is nothing I cannot\ncut!",
+    "There is nothing I cannot cut!",
     "Dark Edge!",
     "Darkness Edge!",
     "Gather, brother soul blades!",
