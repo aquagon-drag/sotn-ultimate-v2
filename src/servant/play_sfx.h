@@ -21,7 +21,11 @@ void ProcessSfxState(Entity* entity) {
         break;
 
     case 2:
+#ifdef SERVANT_PLAY_SFX
+        SERVANT_PLAY_SFX(entity->params); // mod_sub_api.h
+#else
         g_api.PlaySfx(entity->params);
+#endif
         entity->step++;
         break;
 

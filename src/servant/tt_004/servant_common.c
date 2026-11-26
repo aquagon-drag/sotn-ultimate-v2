@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #include "sword.h"
+#include "../mod_sub_api.h" // SOTN Ultimate add-on: subtitles
 #include <sfx.h>
 
 void CreateEventEntity(Entity* entityParent, s32 entityId, s32 params);
@@ -17,3 +18,7 @@ void CreateEventEntity(Entity* entityParent, s32 entityId, s32 params);
 #include "../is_movement_allowed.h"
 #include "../check_all_entities_valid.h"
 #include "../servant_unk0.h"
+
+// SOTN Ultimate add-on (step 15): the subtitles (mod_sub.h)
+#define MOD_SUB_DATA "mod_sub_sword.h"
+#include "../mod_sub.h"

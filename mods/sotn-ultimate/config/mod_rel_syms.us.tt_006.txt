@@ -1,0 +1,3 @@
+/* SOTN Ultimate add-on (step 15): the asm's g_api.PlaySfx loads read
+   ModPlaySfxPtr (src/servant/mod_sub.h: subtitles) */
+g_api_PlaySfx = ModPlaySfxPtr;

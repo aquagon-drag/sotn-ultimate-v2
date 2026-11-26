@@ -1,0 +1,44 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// SOTN Ultimate add-on (step 15): the Demon's subtitles (mod_sub.h).
+// Written by the subtitle generator (_wsl/edit/sub/gen_fam_sub.py): text
+// from the transcripts (claude/familiar-subtitles.md); XA boxes start
+// at the decoded clips' pauses (frames since the stream started),
+// call-outs hold for the clip + 20 frames (at least 60).
+// Boxes are split by \f, lines by \n.
+static const char* const g_ModSubStr[] = {
+    "Command me, my lord and\nmaster!",
+    "Pleased to meet you. I am\nready to serve.",
+    "Pleased to meet you, Master.\nNow, let us go.",
+    "I'm ready to serve, master.",
+    "Sorry to keep you waiting. I\nam now prepared.",
+    "I apologize for making you\nwait. Now, let us go.",
+    "Hmm, a switch. Why don't I\npress it and see?",
+    "Hmm? There is a switch.\nPerhaps I should press it.",
+    "Hmm, why is there a switch\nhere? Shall I try pressingit?",
+    "Hmm, this switch hasn't been\npressed yet.",
+    "Hmm? This switch still hasn't\nbeen pressed.",
+    "Take that!",
+    "Go!",
+    "Die!",
+    "Fire Spear!",
+    "Ice Spear!",
+    "Frost Spear!",
+    "Thunder Spear!",
+    "Lightning Spear!",
+    "Thunder Blade!",
+    "Eat!",
+    "Take this!",
+};
+static const ModSubLine g_ModSubLines[] = {
+    {0x4E8, {{0, 0, {0, 0, 0}}, {1, 0, {0, 0, 0}}, {2, 0, {0, 0, 0}}}},
+    {0x4ED, {{3, 0, {0, 0, 0}}, {4, 0, {0, 0, 0}}, {5, 0, {0, 0, 0}}}},
+    {0x4EE, {{6, 0, {0, 0, 0}}, {7, 0, {0, 0, 0}}, {8, 0, {198, 0, 0}}}},
+    {0x4EF, {{9, 0, {0, 0, 0}}, {7, 0, {0, 0, 0}}, {10, 0, {0, 0, 0}}}},
+    {0x8A1, {{11, 70, {0, 0, 0}}, {12, 60, {0, 0, 0}}, {12, 60, {0, 0, 0}}}},
+    {0x8A2, {{13, 72, {0, 0, 0}}, {13, 62, {0, 0, 0}}, {13, 70, {0, 0, 0}}}},
+    {0x8A3, {{14, 90, {0, 0, 0}}, {14, 90, {0, 0, 0}}, {14, 112, {0, 0, 0}}}},
+    {0x8A4, {{15, 88, {0, 0, 0}}, {15, 88, {0, 0, 0}}, {16, 112, {0, 0, 0}}}},
+    {0x8A5, {{17, 99, {0, 0, 0}}, {17, 99, {0, 0, 0}}, {18, 126, {0, 0, 0}}}},
+    {0x8A6, {{18, 108, {0, 0, 0}}, {18, 108, {0, 0, 0}}, {19, 90, {0, 0, 0}}}},
+    {0x8A7, {{20, 60, {0, 0, 0}}, {20, 60, {0, 0, 0}}, {21, 60, {0, 0, 0}}}},
+};

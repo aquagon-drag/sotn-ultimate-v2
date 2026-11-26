@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #include "demon.h"
+#include "../mod_sub_api.h" // SOTN Ultimate add-on: subtitles
 #include "../servant_private.h"
 
 static s32 s_ServantId;
@@ -872,15 +873,15 @@ void UpdateServantBasicAttack(Entity* self) {
         rnd = rand() % 8;
         switch (rnd) {
         case 0:
-            g_api.PlaySfx(g_DemonSfxMap[0]);
+            ModPlaySfx(g_DemonSfxMap[0]);
             break;
 
         case 1:
-            g_api.PlaySfx(g_DemonSfxMap[1]);
+            ModPlaySfx(g_DemonSfxMap[1]);
             break;
 
         case 2:
-            g_api.PlaySfx(g_DemonSfxMap[2]);
+            ModPlaySfx(g_DemonSfxMap[2]);
             break;
         }
         self->step++;
@@ -985,7 +986,7 @@ void UpdateServantSpecialAttack(Entity* self) {
 
         SetAnimationFrame(
             self, g_DemonAttackIdSfxLookup[attackIdx].animationIndex);
-        g_api.PlaySfx(
+        ModPlaySfx(
             g_DemonSfxMap[g_DemonAttackIdSfxLookup[attackIdx].sfxIndex]);
 
         g_api.GetServantStats(
@@ -1842,3 +1843,7 @@ s16 D_092F2810[4] = {0};
 #include "../is_movement_allowed.h"
 #include "../check_all_entities_valid.h"
 #include "../servant_unk0.h"
+
+// SOTN Ultimate add-on (step 15): the subtitles (mod_sub.h)
+#define MOD_SUB_DATA "mod_sub_demon.h"
+#include "../mod_sub.h"

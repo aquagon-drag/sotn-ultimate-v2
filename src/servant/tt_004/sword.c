@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #include "sword.h"
+#include "../mod_sub_api.h" // SOTN Ultimate add-on: subtitles
 #include "../servant_private.h"
 #include <items.h>
 #include <scratchpad.h>
@@ -985,7 +986,7 @@ void func_us_801746BC(Entity* self) {
     case 4:
         D_us_8017856C++;
         if (D_us_8017856C > D_us_80170218) {
-            g_api.PlaySfx(SFX_NOISE_SWEEP_DOWN_A);
+            ModPlaySfx(SFX_NOISE_SWEEP_DOWN_A);
             self->step++;
         }
         break;
@@ -1033,7 +1034,7 @@ void func_us_801746BC(Entity* self) {
     if (self->step >= 5 && self->step < 7) {
         if (self->ext.swordFamiliar.unk98) {
             if ((roll = rand() % 16) < 2) {
-                g_api.PlaySfx(D_us_80170090[roll ? 0 : 1]);
+                ModPlaySfx(D_us_80170090[roll ? 0 : 1]);
             }
             self->ext.swordFamiliar.unk98 = 0;
         }
@@ -1195,7 +1196,7 @@ void func_us_80174B6C(Entity* self) {
         D_us_80178588 = D_us_801785A4 >= 0 ? FLT(0.5) : FLT(-0.5);
         D_us_80178580 += D_us_801785A8;
         D_us_80178584 += D_us_801785AC;
-        g_api.PlaySfx(SFX_BOSS_WING_FLAP);
+        ModPlaySfx(SFX_BOSS_WING_FLAP);
         self->step++;
         // fallthrough
 
@@ -1374,7 +1375,7 @@ void func_us_80174B6C(Entity* self) {
     if (D_us_80170080.vz >= FLT(-0.125) && D_us_80170080.vz <= FLT(0.125)) {
         if (self->ext.swordFamiliar.unk98) {
             if ((roll = rand() % 16) < 2) {
-                g_api.PlaySfx(D_us_80170090[roll ? 0 : 1]);
+                ModPlaySfx(D_us_80170090[roll ? 0 : 1]);
             }
             self->ext.swordFamiliar.unk98 = 0;
         }
@@ -1420,7 +1421,7 @@ void func_us_801758C8(Entity* self) {
         D_us_801785B8 = FLT(0);
         D_us_801785BC = FLT(-1.0);
         D_us_801785C0 = FLT(-0.75);
-        g_api.PlaySfx(SFX_ANIME_SWORD_A);
+        ModPlaySfx(SFX_ANIME_SWORD_A);
         self->step++;
         // fallthrough
 
@@ -1479,7 +1480,7 @@ void func_us_801758C8(Entity* self) {
         D_us_80170078.vx = self->ext.swordFamiliar.targetX = 0;
         D_us_80170078.vz = FLT(0);
         self->ext.swordFamiliar.unk88 = FIX(1.0 / 64.0);
-        g_api.PlaySfx(SFX_ANIME_SWORD_A);
+        ModPlaySfx(SFX_ANIME_SWORD_A);
         self->step++;
         // fallthrough
 
@@ -1488,7 +1489,7 @@ void func_us_801758C8(Entity* self) {
         if (D_us_80170080.vy >= 0) {
             D_us_80170080.vy = 0;
             D_us_801785E4 = 0;
-            g_api.PlaySfx(D_us_80170090[4]);
+            ModPlaySfx(D_us_80170090[4]);
             pauseAllowed = false;
             self->step++;
         }
@@ -1545,7 +1546,7 @@ void func_us_801758C8(Entity* self) {
             D_us_801785E4 = 0;
             pauseAllowed = true;
             func_us_801724E8(self, 1, false);
-            g_api.PlaySfx(SFX_MAGIC_SWITCH);
+            ModPlaySfx(SFX_MAGIC_SWITCH);
             self->step++;
         }
         break;
@@ -1646,7 +1647,7 @@ void func_us_80176270(Entity* self) {
         D_us_801785EC = FLT(1);
         D_us_801785F0 = FLT(1);
         D_us_801785F4 = FLT(-1);
-        g_api.PlaySfx(SFX_ANIME_SWORD_A);
+        ModPlaySfx(SFX_ANIME_SWORD_A);
         self->step++;
         // fallthrough
 
@@ -1704,7 +1705,7 @@ void func_us_80176270(Entity* self) {
                 D_us_801785F4 = FLT(-1);
                 self->ext.swordFamiliar.unk88 = FLT(0.625);
                 self->ext.swordFamiliar.targetX = 0;
-                g_api.PlaySfx(SFX_ANIME_SWORD_A);
+                ModPlaySfx(SFX_ANIME_SWORD_A);
             }
             self->step++;
         }

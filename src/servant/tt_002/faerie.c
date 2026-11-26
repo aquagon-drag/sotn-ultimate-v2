@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #include "faerie.h"
+#include "../mod_sub_api.h" // SOTN Ultimate add-on: subtitles
 #include "items.h"
 #include "../servant_private.h"
 
@@ -731,7 +732,7 @@ void UpdateServantUseLifeApple(Entity* self) {
         self->facingLeft = PLAYER.facingLeft;
         SetAnimationFrame(self, 19);
         if (s_ServantId == FAM_ACTIVE_YOUSEI) {
-            g_api.PlaySfx(g_FaerieSfx.regeneration);
+            ModPlaySfx(g_FaerieSfx.regeneration);
         }
         self->step++;
         break;
@@ -739,7 +740,7 @@ void UpdateServantUseLifeApple(Entity* self) {
     case 6:
         if (self->pose == 10) {
             if (s_ServantId == FAM_ACTIVE_FAERIE) {
-                g_api.PlaySfx(g_FaerieSfx.regeneration);
+                ModPlaySfx(g_FaerieSfx.regeneration);
             }
             self->step++;
         }
@@ -800,7 +801,7 @@ void UpdateServantUseLifeApple(Entity* self) {
 
     case 90: // Only get here when you are dead and have no life apple
         SetAnimationFrame(self, 32);
-        g_api.PlaySfx(g_FaerieSfx.ohNo);
+        ModPlaySfx(g_FaerieSfx.ohNo);
         self->step++;
         break;
 
@@ -853,7 +854,7 @@ void UpdateServantUseHammer(Entity* self) {
             rnd = rand() % 0x100;
             for (i = 0; true; i++) {
                 if (rnd <= g_SfxRandomizerHammerResist[i * 2]) {
-                    g_api.PlaySfx(g_SfxRandomizerHammerResist[i * 2 + 1]);
+                    ModPlaySfx(g_SfxRandomizerHammerResist[i * 2 + 1]);
                     break;
                 }
             }
@@ -861,7 +862,7 @@ void UpdateServantUseHammer(Entity* self) {
             self->step++;
         } else {
             SetAnimationFrame(self, 16);
-            g_api.PlaySfx(g_FaerieSfx.noMedicine);
+            ModPlaySfx(g_FaerieSfx.noMedicine);
             self->ext.faerie.frameCounter = 0;
             self->step += 2;
         }
@@ -872,7 +873,7 @@ void UpdateServantUseHammer(Entity* self) {
             g_Status.equipHandCount[ITEM_HAMMER]--;
             g_api.CreateEntFactoryFromEntity(self, FACTORY(0x37, 3), 0);
             CreateEventEntity_Local(self, FAERIE_SUBENTITY_ITEM, 1);
-            g_api.PlaySfx(SFX_LEVER_METAL_BANG);
+            ModPlaySfx(SFX_LEVER_METAL_BANG);
             g_api.ShakeCamera(SHAKE_Y_MEDIUM);
             self->ext.faerie.frameCounter = 0;
             self->step++;
@@ -937,7 +938,7 @@ void UpdateServantUseUncurse(Entity* self) {
         }
         SetAnimationFrame(self, 18);
         if (s_ServantId == FAM_ACTIVE_YOUSEI) {
-            g_api.PlaySfx(g_FaerieSfx.healing);
+            ModPlaySfx(g_FaerieSfx.healing);
         }
         self->step++;
         break;
@@ -946,7 +947,7 @@ void UpdateServantUseUncurse(Entity* self) {
         self->facingLeft = PLAYER.facingLeft ? false : true;
         if (self->pose == 11) {
             if (s_ServantId == FAM_ACTIVE_FAERIE) {
-                g_api.PlaySfx(g_FaerieSfx.healing);
+                ModPlaySfx(g_FaerieSfx.healing);
             }
 
             g_Status.equipHandCount[ITEM_UNCURSE]--;
@@ -971,7 +972,7 @@ void UpdateServantUseUncurse(Entity* self) {
     case 5:
         self->facingLeft = PLAYER.facingLeft;
         if (self->pose == 32) {
-            g_api.PlaySfx(g_FaerieSfx.noMedicine);
+            ModPlaySfx(g_FaerieSfx.noMedicine);
             self->ext.faerie.frameCounter = 0;
             self->step++;
         }
@@ -1026,7 +1027,7 @@ void UpdateServantUseAntivenom(Entity* self) {
         }
         SetAnimationFrame(self, 18);
         if (s_ServantId == FAM_ACTIVE_YOUSEI) {
-            g_api.PlaySfx(g_FaerieSfx.healing);
+            ModPlaySfx(g_FaerieSfx.healing);
         }
         self->step++;
         break;
@@ -1035,7 +1036,7 @@ void UpdateServantUseAntivenom(Entity* self) {
         self->facingLeft = PLAYER.facingLeft ? false : true;
         if (self->pose == 11) {
             if (s_ServantId == FAM_ACTIVE_FAERIE) {
-                g_api.PlaySfx(g_FaerieSfx.healing);
+                ModPlaySfx(g_FaerieSfx.healing);
             }
 
             g_Status.equipHandCount[ITEM_ANTIVENOM]--;
@@ -1060,7 +1061,7 @@ void UpdateServantUseAntivenom(Entity* self) {
     case 5:
         self->facingLeft = PLAYER.facingLeft;
         if (self->pose == 32) {
-            g_api.PlaySfx(g_FaerieSfx.noMedicine);
+            ModPlaySfx(g_FaerieSfx.noMedicine);
             self->ext.faerie.frameCounter = 0;
             self->step++;
         }
@@ -1130,7 +1131,7 @@ void UpdateServantUseElementalResist(Entity* self) {
             rnd = rand() % 0x100;
             for (i = 0; true; i++) {
                 if (rnd <= g_SfxRandomizerHammerResist[i * 2]) {
-                    g_api.PlaySfx(g_SfxRandomizerHammerResist[i * 2 + 1]);
+                    ModPlaySfx(g_SfxRandomizerHammerResist[i * 2 + 1]);
                     break;
                 }
             }
@@ -1162,7 +1163,7 @@ void UpdateServantUseElementalResist(Entity* self) {
     case 5:
         self->facingLeft = PLAYER.facingLeft;
         if (self->pose == 32) {
-            g_api.PlaySfx(g_FaerieSfx.noMedicine);
+            ModPlaySfx(g_FaerieSfx.noMedicine);
             self->ext.faerie.frameCounter = 0;
             self->step++;
         }
@@ -1228,7 +1229,7 @@ void UpdateServantUsePotion(Entity* self) {
     case 3:
         self->facingLeft = PLAYER.facingLeft ? false : true;
         if (self->pose == 11) {
-            g_api.PlaySfx(g_FaerieSfx.potion);
+            ModPlaySfx(g_FaerieSfx.potion);
             g_Status.equipHandCount[g_PotionItemsParamMap[self->params * 2]]--;
             g_api.CreateEntFactoryFromEntity(
                 self,
@@ -1252,7 +1253,7 @@ void UpdateServantUsePotion(Entity* self) {
     case 5:
         self->facingLeft = PLAYER.facingLeft;
         if (self->pose == 32) {
-            g_api.PlaySfx(g_FaerieSfx.noMedicine);
+            ModPlaySfx(g_FaerieSfx.noMedicine);
             self->ext.faerie.frameCounter = 0;
             self->step++;
         }
@@ -1639,7 +1640,7 @@ void UpdateServantSitOnShoulder(Entity* self) {
         rnd = rand() % 0x100;
         for (i = 0; true; i++) {
             if (rnd <= g_SfxRandomizerGrunt[i * 2]) {
-                g_api.PlaySfx(g_SfxRandomizerGrunt[i * 2 + 1]);
+                ModPlaySfx(g_SfxRandomizerGrunt[i * 2 + 1]);
                 break;
             }
         }
@@ -2189,3 +2190,7 @@ void UpdateSubEntityUseItem(Entity* self) {
 #include "../is_movement_allowed.h"
 #include "../check_all_entities_valid.h"
 #include "../servant_unk0.h"
+
+// SOTN Ultimate add-on (step 15): the subtitles (mod_sub.h)
+#define MOD_SUB_DATA "mod_sub_faerie.h"
+#include "../mod_sub.h"

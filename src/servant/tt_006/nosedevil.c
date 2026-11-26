@@ -78,3 +78,8 @@ INCLUDE_ASM("servant/tt_006/nonmatchings/nosedevil", IsMovementAllowed);
 INCLUDE_ASM("servant/tt_006/nonmatchings/nosedevil", CheckAllEntitiesValid);
 
 INCLUDE_ASM("servant/tt_006/nonmatchings/nosedevil", ServantUnk0);
+
+// SOTN Ultimate add-on (step 15): the subtitles (mod_sub.h)
+#define MOD_SUB_DATA "mod_sub_nosedevil.h"
+#define MOD_SUB_PTR
+#include "../mod_sub.h"
