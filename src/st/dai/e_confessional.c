@@ -85,6 +85,125 @@ static void ModStopPrayer(Entity* self) {
 }
 #endif
 
+#if defined(MOD_SATURN_CASTLE) && !defined(VERSION_PSP)
+// SOTN Ultimate add-on (step 14): subtitles for the priest's prayer
+// (UNK_4E7: each dub has its own clip), with Player Select / System
+// "Subtitles" on (MOD_SUBTITLES_ON). The Dub picks the line, the Script the
+// font: the RT pack's 12 px ModRtText under Retrans (MOD_TEXT_PACK_RT), else
+// the 8x8 font's glyphs (VRAM 0x380, 0xF0; the US cutscene's MoveImage).
+// Two text bands in the cutscene text texture (tpage 0x10, VRAM y 0x180,
+// x 2..61: no cutscene in this room), drawn by the priest's own two extra
+// GT4s (freed with him). The counter starts with the stream; a box shows
+// while the stream plays and Alucard stays seated; the priest stays (at
+// opacity 1) until it ends, as the PS1 clip outlasts his fade.
+#include "mod_confess_sub.h"
+#define MOD_SUB_BUF ((u8*)0x801E8000) // DEMO_KEY_PTR, as cutscene_mod_rt.h
+#define MOD_SUB_ROW 120               // bytes a row: 240 px
+#define MOD_SUB_VX 2
+#define MOD_SUB_VY 0x180
+static s16 g_ModSubT;    // frames since the prayer started + 1; 0: off
+static u8 g_ModSubKey;   // what the bands hold + 1; 0: nothing
+static s16 g_ModSubW[2]; // the lines' widths (0: empty)
+
+static void ModSubDraw(s32 dub, s32 box, s32 rt) {
+    RECT rect;
+    RECT src;
+    const char* s;
+    u8* old;
+    s32 i, n, line;
+
+    for (line = 0; line < 2; line++) {
+        for (i = 0; i < MOD_SUB_ROW * 15; i++) {
+            MOD_SUB_BUF[i] = 0;
+        }
+        rect.x = MOD_SUB_VX;
+        rect.y = MOD_SUB_VY + line * 12;
+        rect.w = MOD_SUB_ROW / 2;
+        rect.h = 12;
+        n = 0;
+        s = g_ModSubRt[dub][box][line];
+        if (rt && s[0]) {
+            old = *(u8**)0x8013794C; // DRA menu.c D_8013794C: ModRtText's line
+            *(u8**)0x8013794C = MOD_SUB_BUF;
+            n = ((s32(*)(const u8*, s32))MOD_RT_FONT_ADDR)(
+                (const u8*)s, MOD_SUB_ROW);
+            *(u8**)0x8013794C = old;
+        }
+        LoadImage(&rect, (u_long*)(MOD_SUB_BUF + 2 * MOD_SUB_ROW));
+        ((int (*)(int))0x8001290C)(0); // DrawSync (main's)
+        if (n) {
+            g_ModSubW[line] = n - 1;
+            continue;
+        }
+        // the 8x8 font (also when ModRtText lacks a glyph)
+        s = g_ModSubUs[dub][box][line];
+        for (i = 0; s[i]; i++) {
+            if (s[i] != ' ') {
+                src.x = ((s[i] & 0xF) * 2) + 0x380;
+                src.y = ((s[i] & 0xF0) >> 1) + 0xF0;
+                src.w = 2;
+                src.h = 8;
+                MoveImage(&src, MOD_SUB_VX + i * 2, rect.y + 2);
+            }
+        }
+        g_ModSubW[line] = i * 8;
+    }
+}
+
+static void ModSubUpdate(Entity* self) {
+    Primitive* prim;
+    s32 dub, box, rt, line, show, y, w;
+
+    if (self->step == CONFESSIONAL_INIT ||
+        (self->params & CONFESSIONAL_GHOST_PARISHIONER)) {
+        return;
+    }
+    if (g_ModSubT && !g_api.func_80131F68()) {
+        g_ModSubT = 0; // the prayer ended (or was stopped)
+    }
+    show = g_ModSubT && MOD_SUBTITLES_ON() &&
+           (self->step == CONFESSIONAL_GHOST_GOOD_SIT ||
+            (self->step == CONFESSIONAL_GHOST_GOOD_DEPART &&
+             !self->ext.confessionalGhost.timer));
+    if (g_ModSubT && g_ModSubT < 0x7FFF) {
+        g_ModSubT++;
+    }
+    dub = (MOD_STATUS_FLAGS & MOD_FLAG_PS1_DUB) ? 0 : MOD_JP_DUB_ON() ? 2 : 1;
+    box = g_ModSubT > g_ModSubAt[dub][2]   ? 2
+          : g_ModSubT > g_ModSubAt[dub][1] ? 1
+                                           : 0;
+    rt = *(u8*)&MOD_DUB_STATE->textPack == MOD_TEXT_PACK_RT;
+    if (show && g_ModSubKey != (box | rt << 2 | dub << 3) + 1) {
+        ModSubDraw(dub, box, rt);
+        g_ModSubKey = (box | rt << 2 | dub << 3) + 1;
+    }
+    prim = self->ext.confessionalGhost.prim->next;
+    for (line = 0; line < 2; line++, prim = prim->next) {
+        w = g_ModSubW[line];
+        if (!show || !w) {
+            prim->drawMode = DRAW_HIDE;
+            continue;
+        }
+        y = (line || !g_ModSubW[1]) ? 208 : 196;
+        prim->x0 = prim->x2 = 128 - w / 2;
+        prim->x1 = prim->x3 = 128 - w / 2 + w;
+        prim->y0 = prim->y1 = y;
+        prim->y2 = prim->y3 = y + 12;
+        prim->u0 = prim->u2 = MOD_SUB_VX * 4;
+        prim->u1 = prim->u3 = MOD_SUB_VX * 4 + w;
+        prim->v0 = prim->v1 = 128 + line * 12;
+        prim->v2 = prim->v3 = 128 + line * 12 + 12;
+        prim->tpage = 0x10;
+        prim->clut = 0x1A1; // PAL_UNK_1A1: the cutscene text's
+        prim->priority = 0x1FE;
+        prim->drawMode = DRAW_DEFAULT;
+    }
+    if (!show) {
+        g_ModSubKey = 0;
+    }
+}
+#endif
+
 static AnimateEntityFrame anim_priest_move[] = {
     {9, 12}, {15, 13}, {15, 14}, {9, 15}, {15, 14}, {15, 13}, POSE_LOOP(0)};
 static AnimateEntityFrame anim_priest_sit_good[] = {
@@ -135,6 +254,9 @@ void EntityConfessionalGhost(Entity* self) {
 
     g_unkGraphicsStruct.pauseEnemies = true;
     ghost = &confessional_ghosts[self->params & CONFESSIONAL_GHOST_PARISHIONER];
+#if defined(MOD_SATURN_CASTLE) && !defined(VERSION_PSP)
+    ModSubUpdate(self);
+#endif
     switch (self->step) {
     case CONFESSIONAL_INIT:
         InitializeEntity(g_EInitConfessionalGhost);
@@ -147,7 +269,13 @@ void EntityConfessionalGhost(Entity* self) {
         self->opacity = 0;
         self->blendMode = BLEND_TRANSP | BLEND_ADD;
         self->drawFlags |= ENTITY_OPACITY;
+#if defined(MOD_SATURN_CASTLE) && !defined(VERSION_PSP)
+        // the priest: + two subtitle lines (ModSubUpdate)
+        primIndex = g_api.AllocPrimitives(
+            PRIM_GT4, (self->params & CONFESSIONAL_GHOST_PARISHIONER) ? 1 : 3);
+#else
         primIndex = g_api.AllocPrimitives(PRIM_GT4, 1);
+#endif
         if (primIndex == -1) {
             DestroyEntity(self);
             return;
@@ -156,6 +284,14 @@ void EntityConfessionalGhost(Entity* self) {
         self->primIndex = primIndex;
         prim = &g_PrimBuf[primIndex];
         self->ext.confessionalGhost.prim = prim;
+#if defined(MOD_SATURN_CASTLE) && !defined(VERSION_PSP)
+        if (!(self->params & CONFESSIONAL_GHOST_PARISHIONER)) {
+            prim->next->drawMode = DRAW_HIDE;
+            prim->next->next->drawMode = DRAW_HIDE;
+            g_ModSubT = 0;
+            g_ModSubKey = 0;
+        }
+#endif
         prim->tpage = 18;
         prim->clut = PAL_CONFESSIONAL_CLUT;
         prim->u0 = prim->u2 = 0;
@@ -240,6 +376,9 @@ void EntityConfessionalGhost(Entity* self) {
                 if (g_api.func_80131F68() == 1) {
                     self->ext.confessionalGhost.timer = 288;
                     self->step_s++;
+#if !defined(VERSION_PSP)
+                    g_ModSubT = 1; // ModSubUpdate
+#endif
                 }
 #else
                 self->ext.confessionalGhost.timer = 256;
@@ -287,6 +426,11 @@ void EntityConfessionalGhost(Entity* self) {
 #elif defined(MOD_SATURN_CASTLE)
         if (self->ext.confessionalGhost.timer) {
             ModStopPrayer(self);
+        }
+#endif
+#if defined(MOD_SATURN_CASTLE) && !defined(VERSION_PSP)
+        if (g_ModSubKey && self->opacity == 1) {
+            self->opacity++; // the subtitle is still up (ModSubUpdate)
         }
 #endif
         if (!(--self->opacity)) {
