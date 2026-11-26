@@ -56,10 +56,15 @@ typedef struct {
     s16 key;                // what the text bands hold (0: nothing)
     s16 w[2];               // the lines' widths (0: empty)
 } ModSubState;
-// .bss, no .data: the asm-built tt_005 / tt_006 link only the C file's
-// .rodata, .text and .bss (their data is the asm's), .bss before the
-// asm's .sbss (whose last variable splat stretched to the slot's end)
+#if defined(MOD_SUB_PTR)
+// tt_005 / tt_006 link only the C file's .rodata, .text and .bss (their
+// data is the asm's); .bss comes before the asm's .sbss
 static ModSubState g_ModSub;
+#else
+// initialised: .data (faerie.c's .bss starts 2-aligned)
+static ModSubState g_ModSub = {NULL, NULL, NULL, 0, 1};
+#endif
+#define MOD_SUB_CALL 0xFFFF // params of a call-out's subtitle entity
 
 static s32 ModSubDubIdx(void) {
     return (MOD_STATUS_FLAGS & MOD_FLAG_PS1_DUB) ? 0 : MOD_JP_DUB_ON() ? 2 : 1;
@@ -67,10 +72,11 @@ static s32 ModSubDubIdx(void) {
 
 // as DestroyEntity: frees the primitives, clears the entity
 static void ModSubKill(Entity* e) {
+    ModSubState* m = &g_ModSub;
     s32 i;
 
-    if (g_ModSub.owner == e) {
-        g_ModSub.owner = NULL;
+    if (m->owner == e) {
+        m->owner = NULL;
     }
     if (e->flags & FLAG_HAS_PRIMS) {
         g_api.FreePrimitives(e->primIndex);
@@ -86,123 +92,121 @@ static s32 ModSubLineDraw(const char* s, s32 line, s32 rt) {
     u8 buf[72];
     u8* old;
     const char* p;
-    s32 i, k, n;
+    s32 i, k;
 
     for (i = 0; i < MOD_SUB_ROW * 15; i++) {
         MOD_SUB_BUF[i] = 0;
+    }
+    k = 0;
+    if (rt) {
+        // ModRtText: ASCII letters and spaces, Shift-JIS punctuation
+        for (i = 0; s[i] && s[i] != '\n' && s[i] != '\f' && k < 68; i++) {
+            for (p = g_ModSubPunct; *p && *p != s[i]; p++) {
+            }
+            if (*p) {
+                buf[k++] = g_ModSubSjis[p - g_ModSubPunct] >> 8;
+                buf[k] = g_ModSubSjis[p - g_ModSubPunct];
+            } else {
+                buf[k] = s[i];
+            }
+            k++;
+        }
+        buf[k] = 0;
+        old = *(u8**)0x8013794C; // DRA menu.c D_8013794C: ModRtText's line
+        *(u8**)0x8013794C = MOD_SUB_BUF;
+        k = ((s32(*)(const u8*, s32))MOD_RT_FONT_ADDR)(buf, MOD_SUB_ROW);
+        *(u8**)0x8013794C = old;
     }
     rect.x = MOD_SUB_VX;
     rect.y = MOD_SUB_VY + line * 12;
     rect.w = MOD_SUB_ROW / 2;
     rect.h = 12;
-    n = 0;
-    if (rt) {
-        // ModRtText: ASCII letters and spaces, Shift-JIS punctuation
-        for (i = k = 0; s[i] && s[i] != '\n' && s[i] != '\f' && k < 68; i++) {
-            for (p = g_ModSubPunct; *p && *p != s[i]; p++) {
-            }
-            if (*p) {
-                buf[k++] = g_ModSubSjis[p - g_ModSubPunct] >> 8;
-                buf[k++] = g_ModSubSjis[p - g_ModSubPunct];
-            } else {
-                buf[k++] = s[i];
-            }
-        }
-        buf[k] = 0;
-        old = *(u8**)0x8013794C; // DRA menu.c D_8013794C: ModRtText's line
-        *(u8**)0x8013794C = MOD_SUB_BUF;
-        n = ((s32(*)(const u8*, s32))MOD_RT_FONT_ADDR)(buf, MOD_SUB_ROW);
-        *(u8**)0x8013794C = old;
-    }
     LoadImage(&rect, (u_long*)(MOD_SUB_BUF + 2 * MOD_SUB_ROW));
     ((int (*)(int))0x8001290C)(0); // DrawSync (main's)
-    if (n) {
-        return n - 1;
+    if (k) {
+        return k - 1;
     }
     // the 8x8 font (also when ModRtText lacks a glyph)
     rect.w = 2;
     rect.h = 8;
     for (i = 0; s[i] && s[i] != '\n' && s[i] != '\f'; i++) {
-        if (s[i] != ' ') {
-            rect.x = ((s[i] & 0xF) * 2) + 0x380;
-            rect.y = ((s[i] & 0xF0) >> 1) + 0xF0;
-            MoveImage(&rect, MOD_SUB_VX + i * 2, MOD_SUB_VY + line * 12 + 2);
-        }
+        rect.x = ((s[i] & 0xF) * 2) + 0x380;
+        rect.y = ((s[i] & 0xF0) >> 1) + 0xF0;
+        MoveImage(&rect, MOD_SUB_VX + i * 2, MOD_SUB_VY + line * 12 + 2);
     }
     return i * 8;
 }
 
-static void ModSubQuad(Primitive* p, s32 x, s32 y, s32 w, s32 h) {
-    p->x0 = p->x2 = x;
-    p->x1 = p->x3 = x + w;
-    p->y0 = p->y1 = y;
-    p->y2 = p->y3 = y + h;
-}
-
-// the text bands are drawn whole (240 px: the rest is colour 0, clear),
-// so only the positions change; the band is popup.h's (black to a
-// colour, 50/50), in gray
+// two text sprites (the bands, drawn whole: 240 px, the rest colour 0,
+// clear) and popup.h's band (black to a colour, 50/50) in gray
 static void ModSubShow(Entity* e, s32 show) {
+    ModSubState* m = &g_ModSub;
     Primitive* p;
     const ModSubDub* d;
     const char* s;
-    s32 dub, box, key, w, y;
+    s32 key, w, y, i;
 
     if (!(e->flags & FLAG_HAS_PRIMS)) {
         return;
     }
     p = &g_PrimBuf[e->primIndex];
-    dub = ModSubDubIdx();
-    d = &g_ModSub.line->dub[dub];
-    if (!show || g_ModSub.owner != e || !MOD_SUBTITLES_ON() ||
-        d->str == 0xFF) {
-        p->drawMode = p->next->drawMode = p->next->next->drawMode = DRAW_HIDE;
+    i = ModSubDubIdx();
+    d = &m->line->dub[i];
+    key = 0;
+    if (show && m->owner == e && MOD_SUBTITLES_ON() && d->str != 0xFF) {
+        for (key = 0; key < 3 && d->at[key] && m->t >= d->at[key] * 4;
+             key++) {
+        }
+        key |= i << 2 | 0x20 |
+               (*(u8*)&MOD_DUB_STATE->textPack == MOD_TEXT_PACK_RT) << 4;
+        if (key != m->key) {
+            m->key = key;
+            for (s = g_ModSubStr[d->str], i = key & 3; i; s++) {
+                if (*s == '\f') {
+                    i--;
+                }
+            }
+            m->w[0] = ModSubLineDraw(s, 0, key & 0x10);
+            while (*s && *s != '\n' && *s != '\f') {
+                s++;
+            }
+            m->w[1] = *s == '\n' ? ModSubLineDraw(s + 1, 1, key & 0x10) : 0;
+        }
+    }
+    y = m->w[1] ? 196 : 208;
+    w = 0;
+    for (i = 0; i < 2; i++, p = p->next) {
+        p->x0 = 128 - m->w[i] / 2;
+        p->y0 = y + i * 12;
+        p->drawMode = key && m->w[i] ? DRAW_DEFAULT : DRAW_HIDE;
+        if (w < m->w[i]) {
+            w = m->w[i];
+        }
+    }
+    p->x0 = p->x2 = 120 - w / 2;
+    p->x1 = p->x3 = 136 + w / 2;
+    p->y0 = p->y1 = y - 2;
+    p->y2 = p->y3 = 222;
+    p->drawMode = key ? DRAW_TPAGE | DRAW_TRANSP : DRAW_HIDE;
+}
+
+// the update of both: an XA line's sound event entity (the original runs
+// first; ProcessSfxState step 4 = playing) and a call-out's
+static void ModSubUpdate(Entity* e) {
+    ModSubState* m = &g_ModSub;
+    if (e->params != MOD_SUB_CALL) {
+        m->xaOrig(e);
+        if (!e->entityId) {
+            return; // destroyed (its primitives with it)
+        }
+        if (m->owner == e && e->step == 4 && m->t < 0x7FFF) {
+            m->t++;
+        }
+        ModSubShow(e, e->step == 4);
         return;
     }
-    for (box = 0; box < 3 && d->at[box] && g_ModSub.t >= d->at[box] * 4;
-         box++) {
-    }
-    key = box | dub << 2 |
-          (*(u8*)&MOD_DUB_STATE->textPack == MOD_TEXT_PACK_RT) << 4 | 0x20;
-    if (key != g_ModSub.key) {
-        for (s = g_ModSubStr[d->str]; box; s++) {
-            if (*s == '\f') {
-                box--;
-            }
-        }
-        g_ModSub.w[0] = ModSubLineDraw(s, 0, key & 0x10);
-        while (*s && *s != '\n' && *s != '\f') {
-            s++;
-        }
-        g_ModSub.w[1] = *s == '\n' ? ModSubLineDraw(s + 1, 1, key & 0x10) : 0;
-        g_ModSub.key = key;
-    }
-    w = g_ModSub.w[0] > g_ModSub.w[1] ? g_ModSub.w[0] : g_ModSub.w[1];
-    y = g_ModSub.w[1] ? 196 : 208;
-    ModSubQuad(p, 128 - g_ModSub.w[0] / 2, y, 240, 12);
-    ModSubQuad(p->next, 128 - g_ModSub.w[1] / 2, 208, 240, 12);
-    ModSubQuad(p->next->next, 120 - w / 2, y - 2, w + 16, 224 - y);
-    p->drawMode = DRAW_DEFAULT;
-    p->next->drawMode = g_ModSub.w[1] ? DRAW_DEFAULT : DRAW_HIDE;
-    p->next->next->drawMode = DRAW_TPAGE | DRAW_TRANSP;
-}
-
-// an XA line's sound event entity (ProcessSfxState: step 4 = playing)
-static void ModSubXa(Entity* e) {
-    g_ModSub.xaOrig(e);
-    if (!e->entityId) {
-        return; // destroyed (its primitives with it)
-    }
-    if (g_ModSub.owner == e && e->step == 4 && g_ModSub.t < 0x7FFF) {
-        g_ModSub.t++;
-    }
-    ModSubShow(e, e->step == 4);
-}
-
-// a call-out's subtitle entity
-static void ModSubCall(Entity* e) {
-    if (g_ModSub.owner != e ||
-        ++g_ModSub.t > g_ModSub.line->dub[ModSubDubIdx()].hold * 4) {
+    if (m->owner != e ||
+        ++m->t > m->line->dub[ModSubDubIdx()].hold * 4) {
         ModSubKill(e);
         return;
     }
@@ -210,6 +214,7 @@ static void ModSubCall(Entity* e) {
 }
 
 void ModPlaySfx(s32 id) {
+    ModSubState* m = &g_ModSub;
     const ModSubLine* l;
     Entity* e;
     Primitive* p;
@@ -239,11 +244,11 @@ void ModPlaySfx(s32 id) {
         ModSubKill(e);
         e->entityId = MOD_SUB_EID;
         e->step = 1;
+        e->params = MOD_SUB_CALL;
         e->flags = FLAG_KEEP_ALIVE_OFFCAMERA;
-        e->pfnUpdate = ModSubCall;
     }
     if (!(e->flags & FLAG_HAS_PRIMS)) {
-        i = g_api.AllocPrimitives(PRIM_GT4, 3);
+        i = g_api.AllocPrimitives(PRIM_SPRT, 3);
         if (i == -1) {
             if (id >= 0x600) {
                 ModSubKill(e);
@@ -253,11 +258,11 @@ void ModPlaySfx(s32 id) {
         e->primIndex = i;
         e->flags |= FLAG_HAS_PRIMS;
         p = &g_PrimBuf[i];
-        for (i = 0; i < 2; i++, p = p->next) {
-            p->u0 = p->u2 = MOD_SUB_VX * 4;
-            p->u1 = p->u3 = MOD_SUB_VX * 4 + 240;
-            p->v0 = p->v1 = 128 + i * 12;
-            p->v2 = p->v3 = 140 + i * 12;
+        for (i = 128; i < 152; i += 12, p = p->next) {
+            p->u0 = MOD_SUB_VX * 4;
+            p->v0 = i;
+            p->u1 = 240;
+            p->v1 = 12;
             p->tpage = 0x10;
             p->clut = 0x1A1; // PAL_UNK_1A1: the cutscene text's
             p->priority = 0x1FE;
@@ -270,14 +275,14 @@ void ModPlaySfx(s32 id) {
         p->priority = 0x1FD;
         p->drawMode = DRAW_HIDE;
     }
-    if (id < 0x600 && e->pfnUpdate != ModSubXa) {
-        g_ModSub.xaOrig = e->pfnUpdate;
-        e->pfnUpdate = ModSubXa;
+    if (id < 0x600 && e->pfnUpdate != ModSubUpdate) {
+        m->xaOrig = e->pfnUpdate; // the sound event's (passthrough)
     }
-    g_ModSub.owner = e;
-    g_ModSub.line = l;
-    g_ModSub.t = 0;
-    g_ModSub.key = 0;
+    e->pfnUpdate = ModSubUpdate;
+    m->owner = e;
+    m->line = l;
+    m->t = 0;
+    m->key = 0;
 }
 
 #if defined(MOD_SUB_PTR)
