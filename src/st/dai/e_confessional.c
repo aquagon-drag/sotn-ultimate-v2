@@ -93,7 +93,7 @@ static void ModStopPrayer(Entity* self) {
 // the 8x8 font's glyphs (VRAM 0x380, 0xF0; the US cutscene's MoveImage).
 // Two text bands in the cutscene text texture (tpage 0x10, VRAM y 0x180,
 // x 2..61: no cutscene in this room), drawn by the priest's own two extra
-// GT4s (freed with him). The counter starts with the stream; a box shows
+// GT4s and a G4 band (freed with him). The counter starts with the stream; a box shows
 // while the stream plays and Alucard stays seated; the priest stays (at
 // opacity 1) until it ends, as the PS1 clip outlasts his fade.
 #include "mod_confess_sub.h"
@@ -198,6 +198,25 @@ static void ModSubUpdate(Entity* self) {
         prim->priority = 0x1FE;
         prim->drawMode = DRAW_DEFAULT;
     }
+    // the band behind the text: popup.h's (black to a colour, 50/50), in
+    // gray
+    w = g_ModSubW[0] > g_ModSubW[1] ? g_ModSubW[0] : g_ModSubW[1];
+    if (!show || !w) {
+        prim->drawMode = DRAW_HIDE;
+    } else {
+        y = g_ModSubW[1] ? 196 : 208;
+        prim->x0 = prim->x2 = 128 - w / 2 - 8;
+        prim->x1 = prim->x3 = 128 - w / 2 + w + 8;
+        prim->y0 = prim->y1 = y - 2;
+        prim->y2 = prim->y3 = 222;
+        prim->r0 = prim->g0 = prim->b0 = 0;
+        prim->r1 = prim->g1 = prim->b1 = 0;
+        prim->r2 = prim->g2 = prim->b2 = 0x5F;
+        prim->r3 = prim->g3 = prim->b3 = 0x5F;
+        prim->tpage = 0;
+        prim->priority = 0x1FD;
+        prim->drawMode = DRAW_TPAGE | DRAW_TRANSP;
+    }
     if (!show) {
         g_ModSubKey = 0;
     }
@@ -270,9 +289,9 @@ void EntityConfessionalGhost(Entity* self) {
         self->blendMode = BLEND_TRANSP | BLEND_ADD;
         self->drawFlags |= ENTITY_OPACITY;
 #if defined(MOD_SATURN_CASTLE) && !defined(VERSION_PSP)
-        // the priest: + two subtitle lines (ModSubUpdate)
+        // the priest: + two subtitle lines and their band (ModSubUpdate)
         primIndex = g_api.AllocPrimitives(
-            PRIM_GT4, (self->params & CONFESSIONAL_GHOST_PARISHIONER) ? 1 : 3);
+            PRIM_GT4, (self->params & CONFESSIONAL_GHOST_PARISHIONER) ? 1 : 4);
 #else
         primIndex = g_api.AllocPrimitives(PRIM_GT4, 1);
 #endif
@@ -288,6 +307,8 @@ void EntityConfessionalGhost(Entity* self) {
         if (!(self->params & CONFESSIONAL_GHOST_PARISHIONER)) {
             prim->next->drawMode = DRAW_HIDE;
             prim->next->next->drawMode = DRAW_HIDE;
+            prim->next->next->next->type = PRIM_G4; // (as popup.h)
+            prim->next->next->next->drawMode = DRAW_HIDE;
             g_ModSubT = 0;
             g_ModSubKey = 0;
         }
