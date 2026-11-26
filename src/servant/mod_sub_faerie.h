@@ -2,8 +2,8 @@
 // SOTN Ultimate add-on (step 15): the Faerie's subtitles (mod_sub.h).
 // Written by the subtitle generator (_wsl/edit/sub/gen_fam_sub.py): text
 // from the transcripts (claude/familiar-subtitles.md); XA boxes start
-// at the decoded clips' pauses (frames since the stream started),
-// call-outs hold for the clip + 20 frames (at least 60).
+// at the decoded clips' pauses (4-frame units since the stream started),
+// call-outs hold for the clip + 20 frames (at least 60), in 4-frame units.
 // Boxes are split by \f, lines by \n.
 static const char* const g_ModSubStr[] = {
     "Thank you for giving me life.",
@@ -46,10 +46,10 @@ static const ModSubLine g_ModSubLines[] = {
     {0x47A, {{12, 0, {0, 0, 0}}, {13, 0, {0, 0, 0}}, {14, 0, {0, 0, 0}}}},
     {0x48A, {{15, 0, {0, 0, 0}}, {16, 0, {0, 0, 0}}, {17, 0, {0, 0, 0}}}},
     {0x48E, {{18, 0, {0, 0, 0}}, {16, 0, {0, 0, 0}}, {19, 0, {0, 0, 0}}}},
-    {0x492, {{20, 0, {0, 0, 0}}, {16, 0, {0, 0, 0}}, {21, 0, {217, 0, 0}}}},
-    {0x885, {{22, 60, {0, 0, 0}}, {22, 61, {0, 0, 0}}, {22, 64, {0, 0, 0}}}},
-    {0x886, {{23, 63, {0, 0, 0}}, {23, 67, {0, 0, 0}}, {23, 60, {0, 0, 0}}}},
-    {0x887, {{24, 84, {0, 0, 0}}, {24, 84, {0, 0, 0}}, {24, 73, {0, 0, 0}}}},
-    {0x888, {{25, 94, {0, 0, 0}}, {26, 87, {0, 0, 0}}, {27, 80, {0, 0, 0}}}},
-    {0x892, {{28, 73, {0, 0, 0}}, {29, 106, {0, 0, 0}}, {30, 61, {0, 0, 0}}}},
+    {0x492, {{20, 0, {0, 0, 0}}, {16, 0, {0, 0, 0}}, {21, 0, {54, 0, 0}}}},
+    {0x885, {{22, 15, {0, 0, 0}}, {22, 16, {0, 0, 0}}, {22, 16, {0, 0, 0}}}},
+    {0x886, {{23, 16, {0, 0, 0}}, {23, 17, {0, 0, 0}}, {23, 15, {0, 0, 0}}}},
+    {0x887, {{24, 21, {0, 0, 0}}, {24, 21, {0, 0, 0}}, {24, 19, {0, 0, 0}}}},
+    {0x888, {{25, 24, {0, 0, 0}}, {26, 22, {0, 0, 0}}, {27, 20, {0, 0, 0}}}},
+    {0x892, {{28, 19, {0, 0, 0}}, {29, 27, {0, 0, 0}}, {30, 16, {0, 0, 0}}}},
 };

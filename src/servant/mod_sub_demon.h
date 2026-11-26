@@ -2,8 +2,8 @@
 // SOTN Ultimate add-on (step 15): the Demon's subtitles (mod_sub.h).
 // Written by the subtitle generator (_wsl/edit/sub/gen_fam_sub.py): text
 // from the transcripts (claude/familiar-subtitles.md); XA boxes start
-// at the decoded clips' pauses (frames since the stream started),
-// call-outs hold for the clip + 20 frames (at least 60).
+// at the decoded clips' pauses (4-frame units since the stream started),
+// call-outs hold for the clip + 20 frames (at least 60), in 4-frame units.
 // Boxes are split by \f, lines by \n.
 static const char* const g_ModSubStr[] = {
     "Command me, my lord and\nmaster!",
@@ -34,11 +34,11 @@ static const ModSubLine g_ModSubLines[] = {
     {0x4ED, {{3, 0, {0, 0, 0}}, {4, 0, {0, 0, 0}}, {5, 0, {0, 0, 0}}}},
     {0x4EE, {{6, 0, {0, 0, 0}}, {7, 0, {0, 0, 0}}, {8, 0, {0, 0, 0}}}},
     {0x4EF, {{9, 0, {0, 0, 0}}, {7, 0, {0, 0, 0}}, {10, 0, {0, 0, 0}}}},
-    {0x8A1, {{11, 70, {0, 0, 0}}, {12, 60, {0, 0, 0}}, {12, 60, {0, 0, 0}}}},
-    {0x8A2, {{13, 72, {0, 0, 0}}, {13, 62, {0, 0, 0}}, {13, 70, {0, 0, 0}}}},
-    {0x8A3, {{14, 90, {0, 0, 0}}, {14, 90, {0, 0, 0}}, {14, 112, {0, 0, 0}}}},
-    {0x8A4, {{15, 88, {0, 0, 0}}, {15, 88, {0, 0, 0}}, {16, 112, {0, 0, 0}}}},
-    {0x8A5, {{17, 99, {0, 0, 0}}, {17, 99, {0, 0, 0}}, {18, 126, {0, 0, 0}}}},
-    {0x8A6, {{18, 108, {0, 0, 0}}, {18, 108, {0, 0, 0}}, {19, 90, {0, 0, 0}}}},
-    {0x8A7, {{20, 60, {0, 0, 0}}, {20, 60, {0, 0, 0}}, {21, 60, {0, 0, 0}}}},
+    {0x8A1, {{11, 18, {0, 0, 0}}, {12, 15, {0, 0, 0}}, {12, 15, {0, 0, 0}}}},
+    {0x8A2, {{13, 18, {0, 0, 0}}, {13, 16, {0, 0, 0}}, {13, 18, {0, 0, 0}}}},
+    {0x8A3, {{14, 23, {0, 0, 0}}, {14, 23, {0, 0, 0}}, {14, 28, {0, 0, 0}}}},
+    {0x8A4, {{15, 22, {0, 0, 0}}, {15, 22, {0, 0, 0}}, {16, 28, {0, 0, 0}}}},
+    {0x8A5, {{17, 25, {0, 0, 0}}, {17, 25, {0, 0, 0}}, {18, 32, {0, 0, 0}}}},
+    {0x8A6, {{18, 27, {0, 0, 0}}, {18, 27, {0, 0, 0}}, {19, 23, {0, 0, 0}}}},
+    {0x8A7, {{20, 15, {0, 0, 0}}, {20, 15, {0, 0, 0}}, {21, 15, {0, 0, 0}}}},
 };

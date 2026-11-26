@@ -2,8 +2,8 @@
 // SOTN Ultimate add-on (step 15): the HalfFaerie's subtitles (mod_sub.h).
 // Written by the subtitle generator (_wsl/edit/sub/gen_fam_sub.py): text
 // from the transcripts (claude/familiar-subtitles.md); XA boxes start
-// at the decoded clips' pauses (frames since the stream started),
-// call-outs hold for the clip + 20 frames (at least 60).
+// at the decoded clips' pauses (4-frame units since the stream started),
+// call-outs hold for the clip + 20 frames (at least 60), in 4-frame units.
 // Boxes are split by \f, lines by \n.
 static const char* const g_ModSubStr[] = {
     "I've been looking forward to\nthis since I was an egg! I'lldo my best for you, Alucard!",
@@ -28,16 +28,16 @@ static const char* const g_ModSubStr[] = {
     "No more left!",
 };
 static const ModSubLine g_ModSubLines[] = {
-    {0x4A1, {{0, 0, {222, 0, 0}}, {1, 0, {165, 0, 0}}, {0, 0, {225, 0, 0}}}},
+    {0x4A1, {{0, 0, {56, 0, 0}}, {1, 0, {41, 0, 0}}, {0, 0, {56, 0, 0}}}},
     {0x4A4, {{2, 0, {0, 0, 0}}, {3, 0, {0, 0, 0}}, {2, 0, {0, 0, 0}}}},
     {0x4A5, {{4, 0, {0, 0, 0}}, {5, 0, {0, 0, 0}}, {4, 0, {0, 0, 0}}}},
     {0x4A7, {{6, 0, {0, 0, 0}}, {7, 0, {0, 0, 0}}, {6, 0, {0, 0, 0}}}},
     {0x4A8, {{8, 0, {0, 0, 0}}, {9, 0, {0, 0, 0}}, {8, 0, {0, 0, 0}}}},
     {0x4B8, {{10, 0, {0, 0, 0}}, {11, 0, {0, 0, 0}}, {10, 0, {0, 0, 0}}}},
     {0x4BC, {{12, 0, {0, 0, 0}}, {11, 0, {0, 0, 0}}, {12, 0, {0, 0, 0}}}},
-    {0x4D4, {{13, 0, {222, 0, 0}}, {11, 0, {0, 0, 0}}, {13, 0, {222, 0, 0}}}},
-    {0x893, {{14, 60, {0, 0, 0}}, {14, 70, {0, 0, 0}}, {14, 60, {0, 0, 0}}}},
-    {0x894, {{15, 101, {0, 0, 0}}, {15, 112, {0, 0, 0}}, {15, 101, {0, 0, 0}}}},
-    {0x895, {{16, 87, {0, 0, 0}}, {17, 99, {0, 0, 0}}, {16, 87, {0, 0, 0}}}},
-    {0x896, {{18, 108, {0, 0, 0}}, {19, 90, {0, 0, 0}}, {18, 108, {0, 0, 0}}}},
+    {0x4D4, {{13, 0, {56, 0, 0}}, {11, 0, {0, 0, 0}}, {13, 0, {56, 0, 0}}}},
+    {0x893, {{14, 15, {0, 0, 0}}, {14, 18, {0, 0, 0}}, {14, 15, {0, 0, 0}}}},
+    {0x894, {{15, 26, {0, 0, 0}}, {15, 28, {0, 0, 0}}, {15, 26, {0, 0, 0}}}},
+    {0x895, {{16, 22, {0, 0, 0}}, {17, 25, {0, 0, 0}}, {16, 22, {0, 0, 0}}}},
+    {0x896, {{18, 27, {0, 0, 0}}, {19, 23, {0, 0, 0}}, {18, 27, {0, 0, 0}}}},
 };
