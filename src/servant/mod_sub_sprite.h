@@ -5,7 +5,7 @@
 // at the decoded clips' pauses (4-frame units since the stream started),
 // call-outs hold for the clip + 20 frames (at least 60), in 4-frame units.
 // Boxes are split by \f, lines by \n.
-static const char* const g_ModSubStr[] = {
+const char* const g_ModSubStr[] = { // (not static: mod_sub.s reads it)
     "I've been looking forward to\nthis since I was an egg! I'lldo my best for you, Alucard!",
     "I've been waiting for this\nsince I was inside an egg! I'myours, Alucard!",
     "Let's do our best, Alucard!",
@@ -27,7 +27,7 @@ static const char* const g_ModSubStr[] = {
     "No medicine left!",
     "No more left!",
 };
-static const ModSubLine g_ModSubLines[] = {
+const ModSubLine g_ModSubLines[] = { // (not static: mod_sub.s reads it)
     {0x4A1, {{0, 0, {56, 0, 0}}, {1, 0, {41, 0, 0}}, {0, 0, {56, 0, 0}}}},
     {0x4A4, {{2, 0, {0, 0, 0}}, {3, 0, {0, 0, 0}}, {2, 0, {0, 0, 0}}}},
     {0x4A5, {{4, 0, {0, 0, 0}}, {5, 0, {0, 0, 0}}, {4, 0, {0, 0, 0}}}},

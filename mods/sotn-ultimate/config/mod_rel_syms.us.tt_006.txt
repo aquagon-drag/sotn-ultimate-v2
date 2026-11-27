@@ -5,3 +5,4 @@ g_api_PlaySfx = ModPlaySfxPtr;
 LoadImage = 0x80012B24;
 MoveImage = 0x80012BEC;
 g_CurrentEntity = 0x8006C3B8;
+DrawSync = 0x8001290C;

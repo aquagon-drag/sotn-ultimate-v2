@@ -5,7 +5,7 @@
 // at the decoded clips' pauses (4-frame units since the stream started),
 // call-outs hold for the clip + 20 frames (at least 60), in 4-frame units.
 // Boxes are split by \f, lines by \n.
-static const char* const g_ModSubStr[] = {
+const char* const g_ModSubStr[] = { // (not static: mod_sub.s reads it)
     "Have you power enough to wield\nme?",
     "Are you worthy to wield me?",
     "Do you possess the capability\nto wield me?",
@@ -30,7 +30,7 @@ static const char* const g_ModSubStr[] = {
     "The power of all upon one.",
     "A hundred blades made unto\none... Gather here!",
 };
-static const ModSubLine g_ModSubLines[] = {
+const ModSubLine g_ModSubLines[] = { // (not static: mod_sub.s reads it)
     {0x4FB, {{0, 0, {0, 0, 0}}, {1, 0, {0, 0, 0}}, {2, 0, {0, 0, 0}}}},
     {0x4FC, {{3, 0, {0, 0, 0}}, {1, 0, {0, 0, 0}}, {4, 0, {0, 0, 0}}}},
     {0x4FE, {{5, 0, {0, 0, 0}}, {6, 0, {0, 0, 0}}, {7, 0, {56, 0, 0}}}},
