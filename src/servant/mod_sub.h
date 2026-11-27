@@ -115,7 +115,7 @@ void ModSubShow(Entity* e, s32 show); // mod_sub.s
 void ModPlaySfx(s32 id);              // mod_sub.s
 
 // -1: Subtitles off; else the Dub (0 PS1, 1 PSP, 2 JP)
-s32 ModSubDub(void) {
+s32 ModSubLang(void) {
     if (!MOD_SUBTITLES_ON()) {
         return -1;
     }
@@ -155,7 +155,7 @@ void ModSubUpdate(Entity* e) {
         ModSubShow(e, e->step == 4);
         return;
     }
-    i = ModSubDub();
+    i = ModSubLang();
     if (m->owner != e || i < 0 || ++m->t > m->line->dub[i].hold * 4) {
         ModSubKill(e);
         return;

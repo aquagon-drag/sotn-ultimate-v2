@@ -27,7 +27,7 @@ ModPlaySfx:
     li      $t9, 0x8003C7DC         # g_api.PlaySfx
     lw      $t9, 0($t9)
     jalr    $t9                     # (a0 = id)
-    jal     ModSubDub
+    jal     ModSubLang
     bltz    $v0, mps_ret            # Subtitles off
     move    $s2, $v0                # the Dub
     la      $s1, g_ModSubLines
@@ -192,7 +192,7 @@ ModSubShow:
     la      $t0, g_ModSub
     lw      $t1, 0($t0)
     bne     $t1, $s0, mss_place     # not the owner
-    jal     ModSubDub
+    jal     ModSubLang
     bltz    $v0, mss_place          # Subtitles off
     la      $t0, g_ModSub
     lw      $t1, 4($t0)             # line
