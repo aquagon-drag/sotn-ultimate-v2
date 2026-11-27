@@ -48,10 +48,15 @@ mps_found:
     li      $t6, 0xFF
     beq     $t5, $t6, mps_ret       # no subtitle for this dub
     slti    $t0, $s0, 0x600
+.ifdef MOD_SUB_NOCALL
+    beqz    $t0, mps_ret            # call-outs: none in this familiar
+.else
     beqz    $t0, mps_call
+.endif
     la      $t1, g_CurrentEntity    # XA: the sound event entity
     lw      $s2, 0($t1)
     b       mps_prims
+.ifndef MOD_SUB_NOCALL
 mps_call:
     la      $s2, g_Entities + 5 * 0xBC
     la      $t2, g_Entities + 8 * 0xBC
@@ -72,6 +77,7 @@ mps_free:
     sh      $t0, 0x30($s2)          # params: a call-out
     li      $t0, 0x04000000         # FLAG_KEEP_ALIVE_OFFCAMERA
     sw      $t0, 0x34($s2)
+.endif
 mps_prims:
     lw      $t0, 0x34($s2)
     li      $t1, 0x800000           # FLAG_HAS_PRIMS
@@ -131,10 +137,12 @@ mps_sprt:
     sh      $t5, 0x32($t0)
     b       mps_hook
 mps_nomem:
+.ifndef MOD_SUB_NOCALL
     slti    $t0, $s0, 0x600
     bnez    $t0, mps_ret
     move    $a0, $s2                # the call-out's entity goes
     jal     ModSubKill
+.endif
     b       mps_ret
 mps_hook:
     la      $t0, ModSubUpdate

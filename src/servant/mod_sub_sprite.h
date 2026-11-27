@@ -20,12 +20,6 @@ const char* const g_ModSubStr[] = { // (not static: mod_sub.s reads it)
     "Isn't this kind of odd?",
     "You'd surely be able to enter\nthis gap as mist.",
     "Um, it's so dark we can't see\nanything. You should transforminto THAT in moments like\nthis!",
-    "Potion!",
-    "Pain, pain, go away!",
-    "I won't let you die!",
-    "You mustn't die!",
-    "No medicine left!",
-    "No more left!",
 };
 const ModSubLine g_ModSubLines[] = { // (not static: mod_sub.s reads it)
     {0x4A1, {{0, 0, {56, 0, 0}}, {1, 0, {41, 0, 0}}, {0, 0, {56, 0, 0}}}},
@@ -36,8 +30,4 @@ const ModSubLine g_ModSubLines[] = { // (not static: mod_sub.s reads it)
     {0x4B8, {{10, 0, {0, 0, 0}}, {11, 0, {0, 0, 0}}, {10, 0, {0, 0, 0}}}},
     {0x4BC, {{12, 0, {0, 0, 0}}, {11, 0, {0, 0, 0}}, {12, 0, {0, 0, 0}}}},
     {0x4D4, {{13, 0, {56, 0, 0}}, {11, 0, {0, 0, 0}}, {13, 0, {56, 0, 0}}}},
-    {0x893, {{14, 15, {0, 0, 0}}, {14, 18, {0, 0, 0}}, {14, 15, {0, 0, 0}}}},
-    {0x894, {{15, 26, {0, 0, 0}}, {15, 28, {0, 0, 0}}, {15, 26, {0, 0, 0}}}},
-    {0x895, {{16, 22, {0, 0, 0}}, {17, 25, {0, 0, 0}}, {16, 22, {0, 0, 0}}}},
-    {0x896, {{18, 27, {0, 0, 0}}, {19, 23, {0, 0, 0}}, {18, 27, {0, 0, 0}}}},
 };

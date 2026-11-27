@@ -73,5 +73,6 @@ INCLUDE_ASM("servant/tt_005/nonmatchings/sprite", ServantUnk0);
 
 // SOTN Ultimate add-on (step 15): the subtitles (mod_sub.h)
 #define MOD_SUB_DATA "mod_sub_sprite.h"
+#define MOD_SUB_NOCALL // the slot is too full for the call-outs
 #define MOD_SUB_PTR
 #include "../mod_sub.h"

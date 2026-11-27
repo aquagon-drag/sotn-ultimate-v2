@@ -122,6 +122,7 @@ s32 ModSubLang(void) {
     return (MOD_STATUS_FLAGS & MOD_FLAG_PS1_DUB) ? 0 : MOD_JP_DUB_ON() ? 2 : 1;
 }
 
+#if !defined(MOD_SUB_NOCALL)
 // as DestroyEntity: frees the primitives, clears the entity
 void ModSubKill(Entity* e) {
     s32 i;
@@ -136,15 +137,20 @@ void ModSubKill(Entity* e) {
         ((u32*)e)[i] = 0;
     }
 }
+#endif
 
 // the update of both: an XA line's sound event entity (the original runs
 // first; ProcessSfxState step 4 = playing) and a call-out's (params
-// 0xFFFF, shown for its hold)
+// 0xFFFF, shown for its hold). MOD_SUB_NOCALL (the Faerie, the
+// Half-Faerie: their slots are too full): XA lines only
 void ModSubUpdate(Entity* e) {
     ModSubState* m = &g_ModSub;
     s32 i;
 
-    if (e->params != 0xFFFF) {
+#if !defined(MOD_SUB_NOCALL)
+    if (e->params != 0xFFFF)
+#endif
+    {
         m->xaOrig(e);
         if (!e->entityId) {
             return; // destroyed (its primitives with it)
@@ -155,15 +161,20 @@ void ModSubUpdate(Entity* e) {
         ModSubShow(e, e->step == 4);
         return;
     }
+#if !defined(MOD_SUB_NOCALL)
     i = ModSubLang();
     if (m->owner != e || i < 0 || ++m->t > m->line->dub[i].hold * 4) {
         ModSubKill(e);
         return;
     }
     ModSubShow(e, 1);
+#endif
 }
 
 // ModPlaySfx, ModSubShow, ModSubLineDraw
+#if defined(MOD_SUB_NOCALL)
+__asm__(".set MOD_SUB_NOCALL, 1"); // mod_sub.s: .ifdef
+#endif
 __asm__(".include \"src/servant/mod_sub.s\"");
 
 #if defined(MOD_SUB_PTR)

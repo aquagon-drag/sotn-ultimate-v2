@@ -2193,4 +2193,5 @@ void UpdateSubEntityUseItem(Entity* self) {
 
 // SOTN Ultimate add-on (step 15): the subtitles (mod_sub.h)
 #define MOD_SUB_DATA "mod_sub_faerie.h"
+#define MOD_SUB_NOCALL // the slot is too full for the call-outs
 #include "../mod_sub.h"
