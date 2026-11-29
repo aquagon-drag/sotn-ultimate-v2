@@ -63,7 +63,12 @@ s32 ModRtText(const u8* str, s32 w) {
         return 0;
     }
     end = w * 2;
-    pen = 0;
+    // a first byte below 0x20: the pen starts there (+ its blank's 3 px:
+    // text_rt.py centres the save messages with it)
+    pen = *str;
+    if (pen >= ' ') {
+        pen = 0;
+    }
     s = str;
     while ((g = ModRtNext(&s)) >= 0) {
         prev = 0;
@@ -109,7 +114,7 @@ static s32 ModRtNext(const u8** ps) {
     if (c == 0) {
         return -1;
     }
-    if (c == ' ') {
+    if (c <= ' ') { // (a byte below 0x20: a blank too, ModRtText)
         g = 0;
     } else if (c - 'A' < 26) {
         g = c - 'A' + 28;

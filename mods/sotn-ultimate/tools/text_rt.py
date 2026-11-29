@@ -260,7 +260,7 @@ def rt_glyphs(b):
     while i < len(b):
         c = b[i]
         i += 1
-        if c == 0x20:
+        if c <= 0x20:  # (below 0x20: a blank too, rt_font.c)
             out.append(0)
         elif 0x41 <= c <= 0x5A:
             out.append(c - 0x41 + 28)
@@ -295,7 +295,9 @@ def rt_draw(b, w, font=None):
         return None
     end = 2 * w
     px = [[0] * end for _ in range(16)]
-    pen = extent = 0
+    # a first byte below 0x20 starts the pen there (rt_font.c ModRtText)
+    pen = b[0] if b and b[0] < 0x20 else 0
+    extent = 0
     for g in gs:
         prev = 0
         for r in range(13):
@@ -475,10 +477,12 @@ SAVEMSG = [
     ("No game", 8, 112, "nodata"), ("data found\x81\x44", 9, 112, "nodata"),
     ("   \x82\x4F memory", 10, 112, "full"), ("blocks available\x81\x44", 11, 112, "full"),
     ("  Memory card", 12, 120, "formaterr"), ("  format error\x81\x44", 13, 120, "formaterr"),
-    ("  Select the slot\x81\x44", 14, 144, "select"), (" Slot \x82\x50", 15, None, "slot1"),
-    (" Slot \x82\x51", 16, None, "slot2"), (" Wish to format\x81\x48", 17, 144, "format"),
+    ("  Select the slot\x81\x44", 14, 144, "select"), (" Slot \x82\x50", 15, 64, "slot1"),
+    (" Slot \x82\x51", 16, 64, "slot2"), (" Wish to format\x81\x48", 17, 144, "format"),
     (" Overwrite data\x81\x48", 18, 144, "overwrite"), ("   Wish to save\x81\x48", 19, 144, "save")]
 # "Memory Card" opens both "absent" and "damaged" (one literal)
+# px from a box's left edge to its text sprite (62DEC.c): 6, the Slot boxes 2
+SAVEMSG_INSET = {"slot1": 2, "slot2": 2}
 SAVEMSG_WITH = {"absent": "card", "damaged": "card"}
 # Saturn-only entries (the mod's names, Title Case in this pack): by table
 # and mod index
@@ -944,14 +948,29 @@ def save_messages(ram, syms, jp):
         text = msgs[k]
         body = to_bios(text)
         w = line_width(body)
+        rt = rt_width(body) is not None
         if box is None:
             pad = len(us) - len(us.lstrip(b" "))
+            new = b" " * pad + body
+        elif rt:
+            # centred in its box: the text sprite starts SAVEMSG_INSET px
+            # into it (62DEC.c: 6 for the message boxes, 2 for the Slot
+            # ones); a first byte below 0x20 sets the pen (rt_font.c), its
+            # blank adds the space's width, spaces carry the rest past 31
+            sp = rt_font()[0][0]
+            want = max(0, (box - w) // 2 - SAVEMSG_INSET.get(grp, 6))
+            if want <= sp:
+                new = b" " * ((want + sp // 2) // sp) + body
+            else:
+                c = min(31, want - sp)
+                new = bytes([c]) + b" " * ((want - sp - c + sp // 2) // sp) + body
+            if len(new) + 1 > room:
+                # without the pen byte: as many spaces as the literal holds
+                new = b" " * max(0, min((want + sp // 2) // sp, room - 1 - len(body))) + body
         else:
-            # centred like the US text, with leading spaces (the RT font's
-            # space; the BIOS font's is 6 px)
-            sp = rt_font()[0][0] if rt_width(body) is not None else 6
-            pad = max(0, (box - w) // 2 // sp) if w is not None else 0
-        new = b" " * pad + body
+            # the BIOS font draws it (a character the RT font lacks): spaces
+            pad = max(0, ((box - w) // 2 - SAVEMSG_INSET.get(grp, 6)) // 6) if w is not None else 0
+            new = b" " * pad + body
         why = ""
         if w is None or (box is not None and w > box):
             why, new = "wider than its box (%s px of %d)" % (w, box), None
