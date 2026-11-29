@@ -226,6 +226,11 @@ void EntityLifeUpSpawn(Entity* self) {
         if (p > 0x100) {
             p = 0xE0;
         }
+#if defined(MOD_SATURN) // SOTN Ultimate add-on: glow capped (was up to 0xE0: 448 px, translucent)
+        if (p > 0x60) {
+            p = 0x60;
+        }
+#endif
 
         prim->x0 = prim->x2 = XY_var - p;
         prim->x1 = prim->x3 = XY_var + p;
@@ -262,6 +267,11 @@ void EntityLifeUpSpawn(Entity* self) {
         if (p > 0xE0) {
             p = 0xE0;
         }
+#if defined(MOD_SATURN) // SOTN Ultimate add-on: glow capped (was up to 0xE0: 448 px, translucent)
+        if (p > 0x60) {
+            p = 0x60;
+        }
+#endif
         prim->x0 = prim->x2 = XY_var - p;
         prim->x1 = prim->x3 = XY_var + p;
         XY_var = self->posY.i.hi;

@@ -183,7 +183,11 @@ void EntityBossDoor(Entity* self) {
                 PlaySfxPositional(SFX_EXPLODE_B);
                 g_BossMgrState |= 0x10;
             }
+#if defined(MOD_SATURN) // SOTN Ultimate add-on: door smoke every other frame
+            newEntity = (g_Timer & 1) ? NULL : AllocEntity(&g_Entities[224], &g_Entities[256]);
+#else
             newEntity = AllocEntity(&g_Entities[224], &g_Entities[256]);
+#endif
             if (newEntity != NULL) {
                 CreateEntityFromEntity(E_INTENSE_EXPLOSION, self, newEntity);
                 newEntity->posX.i.hi += ((Random() & 7) * 2) - 8;

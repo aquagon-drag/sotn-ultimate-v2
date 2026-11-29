@@ -171,7 +171,11 @@ void EntityBossDoors(Entity* self) {
         }
 
         MoveEntity();
+#if defined(MOD_SATURN) // SOTN Ultimate add-on: door smoke every other frame
+        entity = (g_Timer & 1) ? NULL : AllocEntity(&g_Entities[224], &g_Entities[256]);
+#else
         entity = AllocEntity(&g_Entities[224], &g_Entities[256]);
+#endif
         if (entity != NULL) {
             CreateEntityFromEntity(E_INTENSE_EXPLOSION, self, entity);
             entity->params = 0x10;
@@ -231,7 +235,11 @@ void EntityBossDoors(Entity* self) {
             self->velocityX = FIX(-0.75);
         }
         MoveEntity();
+#if defined(MOD_SATURN) // SOTN Ultimate add-on: door smoke every other frame
+        entity = (g_Timer & 1) ? NULL : AllocEntity(&g_Entities[224], &g_Entities[256]);
+#else
         entity = AllocEntity(&g_Entities[224], &g_Entities[256]);
+#endif
         if (entity != NULL) {
             CreateEntityFromEntity(E_INTENSE_EXPLOSION, self, entity);
             entity->params = 0x10;
