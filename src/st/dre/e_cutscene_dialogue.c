@@ -491,6 +491,17 @@ void EntityCutsceneDialogue(Entity* self) {
                     if (g_SkipCutscene) {
                         continue;
                     }
+#if defined(MOD_SATURN) // SOTN Ultimate add-on: no softlock at the fight
+                    // The last wait (box closed, before SET_FLAG 9 gives
+                    // Alucard back) is xa_play_ck: busy while a voice plays OR
+                    // any XA BGM is on. Flag 8 (0x100) has released the
+                    // Succubus, who starts her music ~205 frames later; once it
+                    // plays the wait never ends. The voice-held copies reach it
+                    // that late (Retrans + JP dub: twice softlocked).
+                    if (!self->params && (g_CutsceneFlags & 0x100)) {
+                        continue;
+                    }
+#endif
                     if (g_api.func_80131F68() != 1) {
                         continue;
                     }
