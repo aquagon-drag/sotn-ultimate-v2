@@ -75,7 +75,7 @@ SECTIONS {
     g_ModRtGlyph = g_ModRtW + $NG;
     g_ModRtEnd = g_ModRtGlyph + $NG * 12;
     . = $ADDR8;
-    .text8 : { *rtfont8.o(.text) *rtfont8.o(.rodata*) *rtfont8.o(.rdata) }
+    .text8 . : SUBALIGN(4) { *rtfont8.o(.text) *rtfont8.o(.rodata*) *rtfont8.o(.rdata) }
     g_ModRt8End = .;
     g_ModRtW8 = $END - $NC8;
     /DISCARD/ : { *(.reginfo) *(.pdr) *(.mdebug*) *(.comment) *(.gnu*) *(.MIPS*) }
