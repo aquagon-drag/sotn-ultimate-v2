@@ -132,6 +132,42 @@ void EntityLifeUpSpawn(Entity* self) {
                     MATRIX matrix;
                     SVECTOR vertex;
 
+#if defined(MOD_SATURN)
+                    // SOTN Ultimate add-on: the whole particle without the
+                    // GTE pipelines (retail: RotMatrix, TransMatrix, Set*,
+                    // RotTransPers for its centre, then an identity matrix,
+                    // ScaleMatrix and RotTransPers4 for its corners: 192
+                    // particles a frame slowed the game down). The centre is
+                    // (r, 0, 0) turned by RotMatrix = Rx * Ry * Rz (its first
+                    // column only) at z + 0x200 (TransMatrix), seen at H =
+                    // 0x200 from the entity (SetGeom* above); the corners sit
+                    // at the same depth: the centre +/- the scaled half-size,
+                    // seen again at H / z (as the retail second pass)
+                    {
+                        s32 cx = rcos(prim->next->x3), sx = rsin(prim->next->x3);
+                        s32 cy = rcos(prim->next->y3), sy = rsin(prim->next->y3);
+                        s32 cz = rcos(LOH(prim->next->tpage));
+                        s32 sz = rsin(LOH(prim->next->tpage));
+                        s32 syz = (sy * cz) >> 12;
+                        s32 px = (((cy * cz) >> 12) * XY_var) >> 12;
+                        s32 py = ((((cx * sz) >> 12) + ((sx * syz) >> 12)) * XY_var) >> 12;
+                        s32 pz = 0x200 + (((((sx * sz) >> 12) - ((cx * syz) >> 12))) * XY_var >> 12);
+                        s32 hx = (prim->next->x2 * 8) >> 12;
+                        s32 hy = (prim->next->y2 * 8) >> 12;
+                        s32 r, tx, ty;
+
+                        if (pz < 1) {
+                            pz = 1;
+                        }
+                        r = 0x2000000 / pz; // 0x200 / z in 16.16
+                        tx = (px * r) >> 16;
+                        ty = (py * r) >> 16;
+                        prim->x0 = prim->x2 = self->posX.i.hi + (((tx - hx) * r) >> 16);
+                        prim->x1 = prim->x3 = self->posX.i.hi + (((tx + hx) * r) >> 16);
+                        prim->y0 = prim->y1 = self->posY.i.hi + (((ty - hy) * r) >> 16);
+                        prim->y2 = prim->y3 = self->posY.i.hi + (((ty + hy) * r) >> 16);
+                    }
+#else
                     rotation.vx = prim->next->x3;
                     rotation.vy = prim->next->y3;
                     rotation.vz = LOH(prim->next->tpage);
@@ -150,36 +186,6 @@ void EntityLifeUpSpawn(Entity* self) {
                     vertex.vz = 0;
                     clipZ = RotTransPers(&vertex, (long*)&clipPos, &p, &flag);
 
-#if defined(MOD_SATURN)
-                    // SOTN Ultimate add-on: the corners in 2D. The retail
-                    // second pass (an identity RotMatrix, TransMatrix,
-                    // ScaleMatrix, RotTransPers4 for every one of the 192
-                    // particles, every frame) slowed the game down; its
-                    // corners are all at the particle's depth, so they are
-                    // the centre +/- the scaled half-size times H / z (H =
-                    // 0x200, offset = the entity: SetGeom* above)
-                    {
-                        s32 z = clipZ * 4;
-                        s32 tx = clipPos.x - self->posX.i.hi;
-                        s32 ty = clipPos.y - self->posY.i.hi;
-                        s32 hx = (prim->next->x2 * 8) >> 12;
-                        s32 hy = (prim->next->y2 * 8) >> 12;
-                        s32 r, x0, x1, y0, y1;
-
-                        if (z < 1) {
-                            z = 1;
-                        }
-                        r = 0x2000000 / z; // 0x200 / z in 16.16
-                        x0 = self->posX.i.hi + (((tx - hx) * r) >> 16);
-                        x1 = self->posX.i.hi + (((tx + hx) * r) >> 16);
-                        y0 = self->posY.i.hi + (((ty - hy) * r) >> 16);
-                        y1 = self->posY.i.hi + (((ty + hy) * r) >> 16);
-                        prim->x0 = prim->x2 = x0;
-                        prim->x1 = prim->x3 = x1;
-                        prim->y0 = prim->y1 = y0;
-                        prim->y2 = prim->y3 = y1;
-                    }
-#else
                     RotMatrix(&clearRotation, &matrix);
 
                     tempVec.vx = clipPos.x - self->posX.i.hi;
