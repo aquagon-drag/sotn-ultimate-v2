@@ -150,6 +150,36 @@ void EntityLifeUpSpawn(Entity* self) {
                     vertex.vz = 0;
                     clipZ = RotTransPers(&vertex, (long*)&clipPos, &p, &flag);
 
+#if defined(MOD_SATURN)
+                    // SOTN Ultimate add-on: the corners in 2D. The retail
+                    // second pass (an identity RotMatrix, TransMatrix,
+                    // ScaleMatrix, RotTransPers4 for every one of the 192
+                    // particles, every frame) slowed the game down; its
+                    // corners are all at the particle's depth, so they are
+                    // the centre +/- the scaled half-size times H / z (H =
+                    // 0x200, offset = the entity: SetGeom* above)
+                    {
+                        s32 z = clipZ * 4;
+                        s32 tx = clipPos.x - self->posX.i.hi;
+                        s32 ty = clipPos.y - self->posY.i.hi;
+                        s32 hx = (prim->next->x2 * 8) >> 12;
+                        s32 hy = (prim->next->y2 * 8) >> 12;
+                        s32 r, x0, x1, y0, y1;
+
+                        if (z < 1) {
+                            z = 1;
+                        }
+                        r = 0x2000000 / z; // 0x200 / z in 16.16
+                        x0 = self->posX.i.hi + (((tx - hx) * r) >> 16);
+                        x1 = self->posX.i.hi + (((tx + hx) * r) >> 16);
+                        y0 = self->posY.i.hi + (((ty - hy) * r) >> 16);
+                        y1 = self->posY.i.hi + (((ty + hy) * r) >> 16);
+                        prim->x0 = prim->x2 = x0;
+                        prim->x1 = prim->x3 = x1;
+                        prim->y0 = prim->y1 = y0;
+                        prim->y2 = prim->y3 = y1;
+                    }
+#else
                     RotMatrix(&clearRotation, &matrix);
 
                     tempVec.vx = clipPos.x - self->posX.i.hi;
@@ -168,6 +198,7 @@ void EntityLifeUpSpawn(Entity* self) {
                     RotTransPers4(
                         &v0, &v1, &v2, &v3, (long*)&prim->x0, (long*)&prim->x1,
                         (long*)&prim->x2, (long*)&prim->x3, &p, &flag);
+#endif
 
                     prim->next->x2 = prim->next->y2 -= 0x10;
                     LOH(prim->next->tpage) += 8;
