@@ -475,6 +475,7 @@ if [ "$MOD_PSP_DUB" = 1 ]; then
     python3 mods/sotn-ultimate/tools/check_psp_dub.py
 fi
 python3 mods/sotn-ultimate/tools/check_status_shift.py | tail -1
+python3 mods/sotn-ultimate/tools/check_bss_align.py
 (cd mods/sotn-ultimate/tools && python3 check_text_packs.py)
 # splat's absolute addresses inside moved symbols (stale = broken asm
 # cutscenes; fix: check_abs_syms.py --write, then build again)

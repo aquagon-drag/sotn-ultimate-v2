@@ -1676,12 +1676,12 @@ HDR_RT_DEFS = ("// Script = Retrans: the retranslation's text (rt_script.py), ti
                "// the JP voices, drawn in its 12 px font (cutscene_mod_rt.h) while\n"
                "// g_ModRtCutScript (the playing script is one of these)\n"
                "#define MOD_RT_CUTSCENE\n"
-               "static u8 g_ModRtCutScript;\n")
+               "static u32 g_ModRtCutScript; // (u32: maspsx packs .bss, see check_bss_align.py)\n")
 
 
 HDR_REPICK = """static u8* g_ModCutOrig;   // the script SetCutsceneScript was given
 static u8* g_ModCutPicked; // the copy it plays
-static u8 g_ModCutFirst;   // its first name tag not drawn yet
+static u32 g_ModCutFirst;  // its first name tag not drawn yet (u32: 4-aligned .bss)
 static u8* ModPspScript(u8* script) {
     g_ModCutOrig = script;
     g_ModCutFirst = 1;

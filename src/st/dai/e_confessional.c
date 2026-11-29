@@ -102,7 +102,7 @@ static void ModStopPrayer(Entity* self) {
 #define MOD_SUB_VX 2
 #define MOD_SUB_VY 0x180
 static s16 g_ModSubT;    // frames since the prayer started + 1; 0: off
-static u8 g_ModSubKey;   // what the bands hold + 1; 0: nothing
+static u32 g_ModSubKey;  // what the bands hold + 1; 0: nothing (u32: 4-aligned .bss)
 static s16 g_ModSubW[2]; // the lines' widths (0: empty)
 
 static void ModSubDraw(s32 dub, s32 box, s32 rt) {
