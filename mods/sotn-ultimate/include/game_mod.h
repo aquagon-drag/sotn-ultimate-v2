@@ -272,6 +272,19 @@
 // (generated mod_psp_script.h, mods/sotn-ultimate/tools/psp_script.py; CEN:
 // mod_psp_cen.h)
 #define MOD_FLAG_PS1_DUB 8
+// SOTN Ultimate add-on: a cutscene's SCRIPT_UNKNOWN_11 waits for the voice with DRA's
+// xa_play_ck (func_80131F68), which is also true while XA music plays, and
+// no voice ever ends that: a script that reaches the wait after an entity has
+// started music (the voice-held copies run longer than retail) waits for
+// ever (DRE's Succubus, 2026-11-30). This is busy only while a stop is in
+// progress (D_8013B61C) or a voice, not a music config, streams
+// (g_PlayingXaBgmId: a config index, music 1..0x40 and the mod's
+// 0x233..0x24B, src/dra/mod_xa_music.h)
+#define MOD_XA_IDX (*(volatile s16*)0x8013901C)
+#define MOD_XA_IS_MUSIC(i)                                                     \
+    ((u16)((i) - 1) < 0x40 || (u16)((i) - 0x233) < 0x19)
+#define MOD_CUT_VOICE_BUSY()                                                   \
+    (*(volatile s32*)0x8013B61C || (MOD_XA_IDX && !MOD_XA_IS_MUSIC(MOD_XA_IDX)))
 #define MOD_PSP_DUB_ON() (!(MOD_STATUS_FLAGS & MOD_FLAG_PS1_DUB))
 // PSP Maria game: her two subweapon slots are stored in the two-slot layout
 // (mods/sotn-ultimate/src/maria_psp/mar2.c: D_80097C40 = front, subWeapon =

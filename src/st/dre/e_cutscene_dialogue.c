@@ -502,7 +502,11 @@ void EntityCutsceneDialogue(Entity* self) {
                         continue;
                     }
 #endif
+#if defined(MOD_SATURN) // SOTN Ultimate add-on: not music (game_mod.h)
+                    if (MOD_CUT_VOICE_BUSY() != 1) {
+#else
                     if (g_api.func_80131F68() != 1) {
+#endif
                         continue;
                     }
                     *g_Dialogue.scriptCur--;

@@ -491,6 +491,16 @@ void EntityCutscene(Entity* self) {
                     if (g_SkipCutscene) {
                         continue;
                     }
+#if defined(MOD_SATURN) // SOTN Ultimate add-on
+                    // (NO3 has no room for game_mod.h's MOD_CUT_VOICE_BUSY)
+                    // flag 4 (0x10) sends Death away: ~270 frames later the
+                    // manager plays Dracula's Castle without waiting, and
+                    // xa_play_ck stays true while music plays. Only the last
+                    // waits come after it: they no longer wait.
+                    if (g_CutsceneFlags & 0x10) {
+                        continue;
+                    }
+#endif
                     if (g_api.func_80131F68() != true) {
                         continue;
                     }
