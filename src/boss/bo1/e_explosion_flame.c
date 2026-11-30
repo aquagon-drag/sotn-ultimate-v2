@@ -10,6 +10,9 @@ typedef struct {
 } EInitUnk22;
 
 extern EInit g_EInitParticle;
+#if defined(MOD_SATURN)
+extern s32 g_BossMgrState; // unk_210A8.c
+#endif
 
 static AnimateEntityFrame anim0[] = {
     POSE(3, 1, 0),  POSE(3, 2, 0),  POSE(3, 3, 0),  POSE(3, 4, 0),
@@ -192,7 +195,15 @@ void EntityExplosionFlame(Entity* self) {
         MoveEntity();
         self->velocityY += (s32)self->ext.et_801A518C.acceleration;
         self->opacity -= 1;
+#if defined(MOD_SATURN) // SOTN Ultimate add-on: Legion burn ends with the reward
+        // Each burn flame (params 6) spawns the next at pose 8, so the fire
+        // fills slots 64-255 and keeps going after the Max HP Up light
+        // starts: slowdown on POPS. Granfaloon sets g_BossMgrState idle as it
+        // spawns the reward; from then on no new flames, the last ones fade.
+        if (self->pose == 8 && !self->poseTimer && g_BossMgrState) {
+#else
         if (self->pose == 8 && !self->poseTimer) {
+#endif
             newEntity = AllocEntity(&g_Entities[64], &g_Entities[256]);
             if (newEntity != NULL) {
                 CreateEntityFromEntity(E_ID(EXPLOSION_FLAME), self, newEntity);
