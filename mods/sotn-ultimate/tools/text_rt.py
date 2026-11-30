@@ -1037,6 +1037,8 @@ LIB_ENEMIES, LIB_DESC_TAB, LIB_ENEMY_TAB = 146, 0xFB4, 0xE90  # both discs
 LIB_DESC_W = 0x6E * 2 - 2  # e_shop.c: func_us_801B0C40(.., 0x6E), ModRtText cuts there
 LIB_JP_MENU = (0x1310, 7)  # Items Tactics Bestiary Interviews Nothing Jewels Sound Test
 LIB_MENU_FROM_JP = [0, 1, 2, 6, 4, 5]  # D_us_80181310's entries
+LIB_JP_TACTICS = (0x1738, 29)  # D_us_801816C8 (itemId order), the patch's 8 px codes, 0-ended
+LIB_TACTICS_W = 144  # e_shop.c: names at x 8 (the retail longest, 18 x 8 px; prices right-aligned from 0x80)
 LIB_SOUND_W = 160  # the widest US title's room (20 characters of 8 px)
 
 
@@ -1092,10 +1094,10 @@ def lib_sound_titles():
     from mod_work import read_src
     sel = read_src("mods/sotn-ultimate/src/menu/2C048_mod_player_select.h")
     names = dict((m.group(2), m.group(1)) for m in re.finditer(
-        r'\{_S\("([^"]*)"\), (MU_\w+)\}', sel))
+        r'\{_S\("([^"]*)"\), ((?:MU|MOD_SOUND)_\w+)\}', sel))
     lib = read_src("src/st/lib/e_shop.c")
-    ids = re.findall(r"MU_\w+", re.search(r"static u16 D_us_80181978\[\] = \{(.*?)\};", lib, re.S).group(1))
-    assert len(ids) == 33, len(ids)
+    ids = re.findall(r"(?:MU|MOD_SOUND)_\w+", re.search(r"static const u16 g_ModLibSoundIds\[\] = \{(.*?)\};", lib, re.S).group(1))
+    assert len(ids) >= 33, len(ids)  # (the add-on: Sound Mode's whole list)
     return [names[i] for i in ids]
 
 
@@ -1137,6 +1139,28 @@ def lib_rt(report=None):
         # D_us_80181310: the first byte is the x (VRAM units of 4 px) in the
         # 10-character box; the US words sit 1 + the spare characters, even
         menu.append(bytes([1 + ((10 - len(word)) & ~1)]) + word.encode())
+    tac = []
+    tp = struct.unpack_from("<%dI" % LIB_JP_TACTICS[1], lib, LIB_JP_TACTICS[0])
+    for k, p in enumerate(tp):
+        o = p - LIB_BASE
+        enc8 = lib[o:lib.index(b"\0", o)]
+        # the patch's ENC8 (ligature tiles 0x60.., space 0x5F) -> text -> the
+        # US _S codes the RT 8 px tiles are laid out by (rt8_table)
+        assert all(c in ENC8_SUB or c < 0x5F for c in enc8), enc8.hex()
+        text = "".join(ENC8_SUB.get(c) or chr(c + 0x20) for c in enc8)
+        text = rt_names.rename(text).replace("Ralph", "Trevor")
+        if k == 11:
+            assert "Trevor" in text, text
+        raw = to_s(text)
+        if k == 27:
+            assert text == "Shaft", text
+        try:
+            w = rt8_width(raw)
+        except Exception:
+            w = None
+        if raw and (w is None or w > LIB_TACTICS_W):
+            over.append(("tactics", "tactics %d" % k, raw.hex(), w, LIB_TACTICS_W))
+        tac.append(raw + b"\xff\x00")
     snd = []
     for name in lib_sound_titles():
         s = to_s(name)
@@ -1153,6 +1177,8 @@ def lib_rt(report=None):
     out += ["    %s," % c_bytes(r) for r in sat]
     out += ["};", "// D_us_80181310's entries", "static const char* const g_ModLibRtMenu[] = {"]
     out += ["    %s," % c_bytes(r) for r in menu]
+    out += ["};", "// D_us_801816C8's entries (Tactics)", "static const char* const g_ModLibRtTactics[] = {"]
+    out += ["    %s," % c_bytes(r) for r in tac]
     out += ["};", "// D_us_801818F4's entries", "static const char* const g_ModLibRtSound[] = {"]
     out += ["    %s," % c_bytes(r) for r in snd]
     out += ["};", ""]

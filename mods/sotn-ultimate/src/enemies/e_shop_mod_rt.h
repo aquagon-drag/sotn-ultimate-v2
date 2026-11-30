@@ -95,3 +95,45 @@ static s32 ModLibRtText(
     MOD_LIB_RT_LINE = old;
     return ok;
 }
+
+// The main menu's word str (one line, plain letters) in the 12 px font,
+// centred on MOD_LIB_WORD_CX of the menu strip (VRAM x 0..0x54 texels,
+// tpage 0x10): the menu shows all of it, the chosen word's title box u 8..76
+// (e_shop.c: u0 = unk7C / 3). Drawn once to measure, then again only as wide
+// as the word (rounded to 4 texels: LoadTPage moves whole VRAM units), sent
+// at y. 0: the font lacks a character (the US tiles draw the word).
+#define MOD_LIB_WORD_CX 42
+#define MOD_LIB_WORD_ROW 40 // bytes: the strip's 80 texels at most
+static s32 ModLibRtWord(u8* pix, const char* str, s32 y) {
+    u8* old;
+    s32 i, w, size, x;
+
+    old = MOD_LIB_RT_LINE;
+    MOD_LIB_RT_LINE = pix;
+    for (i = 0; i < MOD_LIB_WORD_ROW * 16; i++) {
+        pix[i] = 0;
+    }
+    w = ((s32(*)(const u8*, s32))MOD_RT_FONT_ADDR)(
+        (const u8*)str, MOD_LIB_WORD_ROW);
+    if (w) {
+        w--; // its width in pixels
+        size = ((w + 3) & ~3) >> 1;
+        if (size < 2) {
+            size = 2;
+        }
+        for (i = 0; i < size * 16; i++) {
+            pix[i] = 0;
+        }
+        ((s32(*)(const u8*, s32))MOD_RT_FONT_ADDR)((const u8*)str, size);
+        x = (MOD_LIB_WORD_CX - size + 2) >> 2; // VRAM units of 4 texels
+        if (x < 0) {
+            x = 0;
+        }
+        if (x * 4 + size * 2 > 0x54) {
+            x = (0x54 - size * 2) >> 2;
+        }
+        LoadTPage((u_long*)pix, 0, 0, x, y, size * 2, 0x10);
+    }
+    MOD_LIB_RT_LINE = old;
+    return w != 0;
+}

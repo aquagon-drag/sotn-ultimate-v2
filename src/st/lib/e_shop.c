@@ -1394,6 +1394,15 @@ void func_us_801B15C0(Entity* self) {
             }
 #endif
             tempVar = *ptr++;
+#if defined(MOD_RT_FONT_ADDR) && MOD_LIB_RT_ON
+            // SOTN Ultimate add-on: Retrans draws the words in the retranslation's 12 px
+            // font, centred as the US words are (each in its own part of
+            // g_Pix[0]: the LoadImages are still queued; e_shop_mod_rt.h)
+            if (MOD_LIB_RT() && ModLibRtWord(g_Pix[0] + (i % 6) * 0x500, ptr,
+                                             0x108 + i * 16 - 4)) {
+                continue;
+            }
+#endif
             func_us_801B0FBC(ptr, tempVar, 0x108 + i * 16);
         }
         self->step++;
@@ -3866,6 +3875,28 @@ static char D_us_801817F4[] = _S("--------------");
 static char D_us_80181804[] = {
     CH('-'), CH('-'), CH('-'), CH('-'), CH('-'), CH('-'), CH('-'), CH('-')};
 
+#if defined(MOD_SATURN)
+// SOTN Ultimate add-on: the Tactics names follow Script: the PSP's two differing names
+// (its lib.bin), the retranslation's list (mod_lib_rt.h, from the patched
+// LIB.BIN, "Ralph" -> "Trevor") in its 8 px font
+static const char* ModLibTacticsName(u16 id) {
+#if defined(MOD_RT_FONT_ADDR) && MOD_LIB_RT_ON
+    if (MOD_LIB_RT()) {
+        return g_ModLibRtTactics[id];
+    }
+#endif
+    if (MOD_SCRIPT_PSP()) {
+        if (id == 11) { // Trevor&Grant&Sypha
+            return _S("Trevor Grant Sypha");
+        }
+        if (id == 28) { // Lord Dracula
+            return _S("True Dracula");
+        }
+    }
+    return D_us_801816C8[id];
+}
+#endif
+
 void func_us_801B6124(Primitive* prim, Entity* arg1) {
     s16 posX, posY;
     u16 clut;
@@ -3910,7 +3941,12 @@ void func_us_801B6124(Primitive* prim, Entity* arg1) {
             prim =
                 func_us_801B1064(prim, 8, posY, D_us_801816C8[itemIndex], clut);
 #else
+#if defined(MOD_SATURN)
+            prim = func_us_801B1064(
+                prim, 8, posY, ModLibTacticsName(itemId), clut);
+#else
             prim = func_us_801B1064(prim, 8, posY, D_us_801816C8[itemId], clut);
+#endif
 #endif
             enemyTactics->category++;
         } else {
@@ -5326,6 +5362,144 @@ static u16 D_us_80181978[] = {
     MU_STAFF_CREDITS,
 };
 
+#if defined(MOD_SATURN)
+#include "../../dra/mod_xa_music.h" // MU_MOD_* (the Saturn / PSP tracks)
+// SOTN Ultimate add-on: the title screen's Sound Mode list (2C048_mod_player_select.h
+// g_ModSoundTracks: its order and titles, the Saturn and PSP tracks too;
+// text_rt.py names g_ModLibRtSound from these ids)
+#define MOD_SOUND_NOCTURNE_JP (MU_NOCTURNE | 0x8000) // as Sound Mode's
+static const char* const g_ModLibSoundNames[] = {
+    _S("Metamorphosis I"),
+    _S("Prologue"),
+    _S("Dance of Illusions"),
+    _S("Nocturne in the Moonlight"),
+    _S("Prayer"),
+    _S("Dracula's Castle"),
+    _S("Dance of Gold"),
+    _S("Marble Gallery"),
+    _S("Tower of Evil Mist"),
+    _S("Nocturne"),
+    _S("Nocturne (JP)"),
+    _S("Wood Carving Partita"),
+    _S("Doorway of Spirits"),
+    _S("Festival of Servants"),
+    _S("Resting Place"),
+    _S("Requiem of the Gods"),
+    _S("Crystal Drops"),
+    _S("Road of the Departed"),
+    _S("Rainbow Cemetery"),
+    _S("Silence"),
+    _S("Lost Painting"),
+    _S("Dance of Pearls"),
+    _S("Cursed Sanctuary"),
+    _S("Demonic Banquet"),
+    _S("Wandering Ghosts"),
+    _S("The Tragic Prince"),
+    _S("Doorway to the Abyss"),
+    _S("Doorway to Heaven"),
+    _S("Death's Ballad"),
+    _S("Strange Bloodlines"),
+    _S("Metamorphosis II"),
+    _S("Finale Toccata"),
+    _S("Black Banquet"),
+    _S("Metamorphosis III"),
+    _S("The Old Librarian"),
+    _S("Chaconne C Moll"),
+    _S("Vampire Killer Remix 1"),
+    _S("Vampire Killer Remix 2"),
+    _S("Beginning Remix 1"),
+    _S("Beginning Remix 2"),
+    _S("Bloody Tears Remix 1"),
+    _S("Bloody Tears Remix 2"),
+    _S("Guardian"),
+    _S("I Am the Wind"),
+    _S("Mournful Serenade"),
+};
+static const u16 g_ModLibSoundIds[] = {
+    MU_METAMORPHOSIS,
+    MU_PROLOGUE,
+    MU_DANCE_OF_ILLUSIONS,
+    MU_MOONLIGHT_NOCTURNE,
+    MU_PRAYER,
+    MU_DRACULAS_CASTLE,
+    MU_DANCE_OF_GOLD,
+    MU_MARBLE_GALLERY,
+    MU_TOWER_OF_MIST,
+    MU_NOCTURNE,
+    MOD_SOUND_NOCTURNE_JP,
+    MU_WOOD_CARVING_PARTITA,
+    MU_DOOR_OF_HOLY_SPIRITS,
+    MU_FESTIVAL_OF_SERVANTS,
+    MU_LAND_OF_BENEDICTION,
+    MU_REQUIEM_FOR_THE_GODS,
+    MU_CRYSTAL_TEARDROPS,
+    MU_ABANDONED_PIT,
+    MU_RAINBOW_CEMETERY,
+    MU_SILENCE,
+    MU_LOST_PAINTING,
+    MU_DANCE_OF_PALES,
+    MU_CURSE_ZONE,
+    MU_ENCHANTED_BANQUET,
+    MU_WANDERING_GHOSTS,
+    MU_THE_TRAGIC_PRINCE,
+    MU_THE_DOOR_TO_THE_ABYSS,
+    MU_HEAVENLY_DOORWAY,
+    MU_DEATH_BALLAD,
+    MU_BLOOD_RELATIONS,
+    MU_METAMORPHOSIS_II,
+    MU_FINAL_TOCATTA,
+    MU_BLACK_BANQUET,
+    MU_METAMORPHOSIS_III,
+    MU_MOD_OLD_LIBRARIAN,
+    MU_MOD_SOUND_2D,
+    MU_MOD_UNDERGROUND_GARDEN,
+    MU_MOD_SOUL_PRISON,
+    MU_MOD_HELL_GARDEN,
+    MU_MOD_SOUND_28,
+    MU_MOD_RICHTER_ENTRANCE,
+    MU_MOD_SKELETON_LEADER,
+    MU_MOD_MARIA_BOSS,
+    MU_STAFF_CREDITS,
+    MU_MOD_ENDING_PSP,
+};
+#define LIB_SND_NAME(j) g_ModLibSoundNames[j]
+#define LIB_SND_ID(i) g_ModLibSoundIds[i]
+#define LIB_SND_TOP (LEN(g_ModLibSoundIds) - 7) // the last page's first row
+// MU_NOCTURNE plays the PSP's English recording with the PSP dub (both dub
+// bits clear) and the PS1's Japanese one otherwise (sound_mod_music.h
+// ModXaConfig, as the stream starts or loops): like Sound Mode, the two
+// Nocturne rows set the bits for the one wanted while the sound test plays
+// it; the player's bits come back before any other track and on leaving.
+static u32 g_ModLibDubKeep; // 0x100 | the player's dub bits while forced
+#define MOD_LIB_DUB_BITS (MOD_FLAG_PS1_DUB | MOD_FLAG_JP_DUB)
+static void ModLibDubRestore(void) {
+    if (g_ModLibDubKeep) {
+        MOD_STATUS_FLAGS = (MOD_STATUS_FLAGS & ~MOD_LIB_DUB_BITS) |
+                           (g_ModLibDubKeep & MOD_LIB_DUB_BITS);
+        g_ModLibDubKeep = 0;
+    }
+}
+static void ModLibSoundPlay(u16 id) {
+    ModLibDubRestore();
+    if ((id & 0x7FFF) == MU_NOCTURNE) {
+        g_ModLibDubKeep = 0x100 | (MOD_STATUS_FLAGS & MOD_LIB_DUB_BITS);
+        MOD_STATUS_FLAGS &= ~MOD_LIB_DUB_BITS;
+        if (id & 0x8000) {
+            MOD_STATUS_FLAGS |= MOD_FLAG_PS1_DUB;
+        }
+    }
+    g_api.PlaySfx(id & 0x7FFF);
+}
+#define LIB_SND_PLAY(id) ModLibSoundPlay(id)
+#define LIB_SND_RESTORE() ModLibDubRestore()
+#else
+#define LIB_SND_NAME(j) D_us_801818F4[j]
+#define LIB_SND_ID(i) D_us_80181978[i]
+#define LIB_SND_TOP 0x1A
+#define LIB_SND_PLAY(id) g_api.PlaySfx(id)
+#define LIB_SND_RESTORE()
+#endif
+
 void func_us_801B8958(Primitive* prim, Entity* self) {
     s16 posY;
     s32 i, j;
@@ -5336,7 +5510,7 @@ void func_us_801B8958(Primitive* prim, Entity* self) {
 #if defined(MOD_RT_FONT_ADDR) && MOD_LIB_RT_ON
         prim = func_us_801B1064(prim, 16, posY,
                                 MOD_LIB_RT() ? g_ModLibRtSound[j]
-                                             : D_us_801818F4[j],
+                                             : LIB_SND_NAME(j),
                                 0x196);
 #else
         prim = func_us_801B1064(prim, 16, posY, D_us_801818F4[j], 0x196);
@@ -5561,7 +5735,7 @@ void func_us_801B8A00(Entity* self) {
             if (self->ext.et_801B6F30.unk80 < 6) {
                 g_api.PlaySfx(SFX_UI_MOVE);
                 self->ext.et_801B6F30.unk80++;
-            } else if (self->ext.et_801B6F30.unk82 < 0x1A) {
+            } else if (self->ext.et_801B6F30.unk82 < LIB_SND_TOP) {
                 g_api.PlaySfx(SFX_UI_MOVE);
                 self->ext.et_801B6F30.unk82++;
             }
@@ -5578,11 +5752,11 @@ void func_us_801B8A00(Entity* self) {
             if (self->ext.et_801B6F30.unk80 < 6) {
                 g_api.PlaySfx(SFX_UI_MOVE);
                 self->ext.et_801B6F30.unk80 = 6;
-            } else if (self->ext.et_801B6F30.unk82 < 0x1A) {
+            } else if (self->ext.et_801B6F30.unk82 < LIB_SND_TOP) {
                 g_api.PlaySfx(SFX_UI_MOVE);
                 self->ext.et_801B6F30.unk82 += 7;
-                if (self->ext.et_801B6F30.unk82 > 0x1A) {
-                    self->ext.et_801B6F30.unk82 = 0x1A;
+                if (self->ext.et_801B6F30.unk82 > LIB_SND_TOP) {
+                    self->ext.et_801B6F30.unk82 = LIB_SND_TOP;
                 }
             }
         } else if (pads & (PAD_L1 | PAD_L2)) {
@@ -5638,7 +5812,7 @@ void func_us_801B8A00(Entity* self) {
             prim->drawMode = DRAW_HIDE;
         }
         prim = prim->next;
-        if (self->ext.et_801B6F30.unk82 < 0x1A) {
+        if (self->ext.et_801B6F30.unk82 < LIB_SND_TOP) {
             prim->drawMode = DRAW_DEFAULT;
         } else {
             prim->drawMode = DRAW_HIDE;
@@ -5668,7 +5842,7 @@ void func_us_801B8A00(Entity* self) {
             if (!g_api.func_80131F68() && (g_CutsceneFlags & 0x200) == 0) {
                 sfxIndex = self->ext.et_801B6F30.unk84 +
                            self->ext.et_801B6F30.unk80 * 2;
-                g_api.PlaySfx(D_us_80181978[sfxIndex]);
+                LIB_SND_PLAY(LIB_SND_ID(sfxIndex));
                 SetStep(3);
             }
             break;
@@ -5693,7 +5867,7 @@ void func_us_801B8A00(Entity* self) {
             if (!g_api.func_80131F68() && (g_CutsceneFlags & 0x200) == 0) {
                 sfxIndex =
                     self->ext.et_801B6F30.unk80 + self->ext.et_801B6F30.unk82;
-                g_api.PlaySfx(D_us_80181978[sfxIndex]);
+                LIB_SND_PLAY(LIB_SND_ID(sfxIndex));
                 SetStep(3);
             }
             break;
@@ -5702,6 +5876,7 @@ void func_us_801B8A00(Entity* self) {
 #endif
 
     case 6:
+        LIB_SND_RESTORE();
         if (g_api.func_80131F68()) {
             g_api.PlaySfx(SET_STOP_MUSIC);
         }
