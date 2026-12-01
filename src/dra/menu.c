@@ -77,7 +77,7 @@ const char* D_800A2D48[] = {
     // MOD_MENU_STR) where it was (two more went for the teleport
     // MOD_TP_NO3_TO_GDN, src/dra/5087C.c)
     (const char*)MOD_SYSOPT_BAR_TEXT,
-    (const char*)MOD_SYSOPT_BAR_TEXT,
+    (const char*)MOD_SYSOPT_QUIT_TEXT, // row 7: Quit (sysopt.c)
 #endif
 #elif defined(VERSION_HD)
     "？？？？？",

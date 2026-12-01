@@ -90,6 +90,8 @@ __asm__(".text\n"
         ".word ModBestInput\n"
         ".word ModBestDraw\n"
         ".asciz \"Boss versions\\201\\103balance\\201\\103dub\\201\\103ending\\201\\103text\"\n"
+        // the Quit row's (MOD_SYSOPT_QUIT_TEXT: the bar text's 42 bytes on)
+        ".asciz \"X twice\"\n"
         ".align 2\n");
 
 #define ROW 6     // the row, after the retail six (16 px apart: y 0x90)
@@ -439,9 +441,13 @@ static void PopInput(MenuContext* pop) {
 // re-renders it with the BIOS font each frame: with the box's text on top
 // that ran past one frame, 30 fps), so the bar keeps its text as during
 // Sound. The box's own input is handled here
+#include "mod_quit.h" // the Quit row (row 7)
+
 void ModSysOptBox(MenuContext* ctx, s32 cursorIdx, s32 x, s32 y, s32 w, s32 h,
                   s32 yGap, s32 bColorMode) {
     MenuContext* pop = &g_Menus[MENU_DG_CFG_SOUND];
+
+    QuitPoll();
 
     SysOptText(); // (first: the bank loads wait for it)
     if (g_MenuStep == MOD_STEP_BOX) {
@@ -469,6 +475,7 @@ void ModSysOptBox(MenuContext* ctx, s32 cursorIdx, s32 x, s32 y, s32 w, s32 h,
             s = SYSOPT_NAME();
         }
         MenuDrawStr(s, 0x20, 0x30 + ROW * 0x10, ctx);
+        MenuDrawStr(QUIT_LABEL(), 0x20, 0x30 + (ROW + 1) * 0x10, ctx);
     }
 }
 
@@ -510,10 +517,8 @@ void ModSysOptSound(MenuContext* ctx) {
 void ModSysOptInput(s32* nav, u8 nOptions, u32 type) {
     MenuContext* pop = &g_Menus[MENU_DG_CFG_SOUND];
 
-    if (*nav > ROW) {
-        *nav = ROW; // (a save from the build with four rows here)
-    }
-    MenuHandleCursorInput(nav, ROW + 1, type);
+    MenuHandleCursorInput(nav, ROW + 2, type); // (+ Quit: rows 0..7, all)
+    QuitRow(*nav == ROW + 1);
     if (*nav == ROW && (g_pads[0].tapped & PAD_CROSS)) {
         pop->cursorX = POP_X;
         pop->cursorY = POP_Y;

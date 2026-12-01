@@ -464,8 +464,9 @@ void CmBtnStep(void) {
 // (locked there, as Alucard's).
 // ---------------------------------------------------------------------------
 #define MOD_STEP_BOX 0x10F
-#define SYS_ROWS 4 // Button set-up, Window color, Sound, Extra settings
+#define SYS_ROWS 5 // Button set-up, Window color, Sound, Extra settings, Quit
 #define SYS_EXTRA 3
+#define SYS_QUIT 4
 // (16 px left of Alucard's popup and 16 wider: the Balance row's
 // "Ultimate" ends 64 px after VALUE_DX; user report 2026-11-17)
 #define POP_X 156
@@ -898,8 +899,14 @@ static void CharBanks(void) {
 
 // MenuSystemDraw (every frame the System window is drawn: the list, the
 // popup's life, and after it closes the voice banks)
+#include "mod_quit.h" // the Quit row (row 4)
+static const char g_QuitInfo[] = "X twice";
 void CmSysDraw(MenuContext* ctx) {
     MenuContext* pop = &g_Menus[MENU_DG_CFG_SOUND];
+    QuitPoll();
+    if (g_MenuStep != MENU_STEP_SYSTEM && g_QuitArm == 1) {
+        g_QuitArm = 0; // (the list left: the question goes)
+    }
 
     CmText(); // (first: the bank loads wait for the CD)
 
@@ -929,6 +936,7 @@ void CmSysDraw(MenuContext* ctx) {
     MenuDrawStr(g_MenuStr[35], 0x20, 0x40, ctx); // Window color
     MenuDrawStr(g_MenuStr[32], 0x20, 0x50, ctx); // Sound
     MenuDrawStr(PT(g_LExtra, g_ModPtbrSysOptName), 0x20, 0x60, ctx);
+    MenuDrawStr(QUIT_LABEL(), 0x20, 0x70, ctx);
 }
 
 // MENU_STEP_SYSTEM
@@ -941,9 +949,14 @@ void CmSysStep(void) {
         *nav = 0;
     }
     MenuHandleCursorInput(nav, SYS_ROWS, 0);
+    QuitRow(*nav == SYS_QUIT);
+    if (g_GameState != Game_Play) {
+        return; // (quit)
+    }
     func_800F9808(2);
-    ShowText(*nav == SYS_EXTRA ? PT(g_ExtraInfo, g_Pt_voices)
-                               : D_800A2D48[g_SysInfo[*nav]]);
+    ShowText(*nav == SYS_QUIT    ? g_QuitInfo
+             : *nav == SYS_EXTRA ? PT(g_ExtraInfo, g_Pt_voices)
+                                 : D_800A2D48[g_SysInfo[*nav]]);
     if (g_pads[0].tapped & PAD_MENU_BACK) {
         MenuShow(MENU_DG_MAIN);
         MenuShow(MENU_DG_BG);
@@ -975,6 +988,8 @@ void CmSysStep(void) {
         MenuShow(MENU_DG_CFG_SOUND);
         g_MenuStep = MENU_STEP_SYSTEM_SOUND;
         break;
+    case SYS_QUIT:
+        break; // (QuitRow)
     default:
         // Extra settings: the popup, in the Sound box's window with our
         // size (as Alucard's, src/menu/sysopt.c ModSysOptInput)

@@ -404,6 +404,9 @@ typedef struct {
 #define MOD_SYSOPT_MAGIC 0x80170000
 #define MOD_SYSOPT_MAGIC_STR "0x80170000"
 #define MOD_SYSOPT_BAR_TEXT (MOD_SYSOPT_ADDR + 28)
+// the Quit row's (sysopt.c's header, after the bar text's 42 bytes;
+// menu.c D_800A2D48[8])
+#define MOD_SYSOPT_QUIT_TEXT (MOD_SYSOPT_BAR_TEXT + 42)
 // the third hand's code there too (src/items/holder_code.c): its table in the
 // file's last 16 bytes (tools/build_sysopt.sh): magic, use, food entity
 #define MOD_HOLDER_TBL ((u32*)(0x80170000 - 16))
