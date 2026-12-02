@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #include "rwrp.h"
 
+// SOTN Ultimate add-on: no door opening for a cross-castle warp's
+// arrival (src/castle/warp_picker.h)
+#define MOD_RED_DOOR_WARP 1
 #include "../e_red_door.h"
 
 #if defined(MOD_SATURN)

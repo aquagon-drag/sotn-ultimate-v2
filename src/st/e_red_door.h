@@ -15,6 +15,15 @@ static u8 g_eRedDoorUV[][8] = {
     {0xA8, 0x88, 0xA8, 0x88, 0x21, 0x21, 0x5F, 0x5F},
 };
 
+#if defined(MOD_SATURN) && defined(MOD_RED_DOOR_WARP)
+// SOTN Ultimate add-on: a cross-castle warp lands at a warp room's door
+// (src/castle/warp_picker.h, MOD_DUB_STATE->warpTo until he has landed):
+// not an arrival through it
+#define RED_DOOR_ARRIVAL_NEAR(self) (EntityIsNearPlayer(self) && !MOD_DUB_STATE->warpTo)
+#else
+#define RED_DOOR_ARRIVAL_NEAR(self) EntityIsNearPlayer(self)
+#endif
+
 static int EntityIsNearPlayer(Entity* self) {
     s16 distanceX;
     s16 diffX;
@@ -112,7 +121,7 @@ void EntityRedDoor(Entity* self) {
             uv += 8;
             prim = prim->next;
         }
-        if (EntityIsNearPlayer(self)) {
+        if (RED_DOOR_ARRIVAL_NEAR(self)) {
             if (!(self->params & 0x100)) {
                 g_api.PlaySfxVolPan(SFX_DOOR_OPEN, 0x60, -6);
                 self->ext.redDoor.angle = ROT(360);

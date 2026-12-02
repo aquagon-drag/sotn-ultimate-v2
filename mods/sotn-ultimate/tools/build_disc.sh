@@ -470,6 +470,12 @@ while read -r s _ a; do
     fi
 done < build/us/mod/bestiary/syms.txt
 echo "OK   bestiary DRA symbols ($(wc -l < build/us/mod/bestiary/syms.txt))"
+# and the warp picker's (src/castle/warp_picker.h: build/us/mod/warp_dra.h)
+if ! python3 mods/sotn-ultimate/tools/gen_warp_names.py --check-dra; then
+    echo "FAIL warp picker linked against an older DRA (warp_dra.h): run build_disc.sh again"
+    exit 1
+fi
+echo "OK   warp picker DRA symbols"
 bash mods/sotn-ultimate/tools/check_no_dirt.sh
 python3 mods/sotn-ultimate/tools/check_stage_data.py
 python3 mods/sotn-ultimate/tools/check_credits_roll.py --build

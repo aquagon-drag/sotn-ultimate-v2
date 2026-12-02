@@ -159,6 +159,12 @@ void EntityWarpRoom(Entity* self) {
         g_CastleFlags[WRP_UNLOCKS] |= 1;
         g_CastleFlags[WRP_UNLOCKS] |= 1 << self->params;
         D_80180648 = false;
+#if defined(MOD_SATURN)
+        if (WarpPickArrive(self)) { // after a cross warp (warp_picker.h)
+            D_80180648 = true; // (the rocks float, then drop: retail)
+            break;
+        }
+#endif
         entity = &PLAYER;
         moveX = entity->posX.i.hi + g_Tilemap.scrollX.i.hi;
         if (moveX > 0x60 && moveX < 0xA0) {
@@ -240,6 +246,10 @@ void EntityWarpRoom(Entity* self) {
         if (g_WpDest >= 0) { // the picker's room (warp_picker.h)
             move_room = g_WpDest;
         }
+        if (WarpPickCross()) { // the other castle: a stage change
+            self->step = WP_CROSS;
+            break;
+        }
 #endif
         DestinationWarpRoom = move_room;
         warpCoords = &WARP_ROOM_COORDS[move_room];
@@ -296,6 +306,15 @@ void EntityWarpRoom(Entity* self) {
 #if defined(MOD_SATURN)
     case WP_STEP:
         WarpPick(self);
+        break;
+    case WP_CROSS:
+        WarpPickCrossRun(self);
+        break;
+    case WP_ARRIVE: // (step 0's centred arrival, once DRA tracks the move)
+        if (WarpPickArrived(self)) {
+            self->step = 5;
+            D_80180648 = true;
+        }
         break;
 #endif
     default:

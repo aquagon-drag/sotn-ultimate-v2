@@ -634,7 +634,10 @@ typedef struct {
     // screen's file or a picture): src/dra/menu.c's Start waits, so the
     // menu's exit (which reads the familiar over its file) cannot cut in
     u8 bestBusy;
-    u8 pad[3];
+    // a cross-castle warp's room + 1 until the other warp stage's entity
+    // takes it (src/castle/warp_picker.h)
+    u8 warpTo;
+    u8 pad[2];
     // (the text packs' room C left for these: MOD_TEXT_OVF_C_ADDR)
     u8 unused[4096 - 16 - sizeof(ModJpDubTable) - 4 - MOD_TEXT_OVF_B_LEN -
               MOD_TEXT_OVF_A_LEN - sizeof(void*) - 12 - 8 -

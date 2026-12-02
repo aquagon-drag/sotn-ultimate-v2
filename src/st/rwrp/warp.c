@@ -184,6 +184,12 @@ void EntityRWarpRoom(Entity* self) {
         WarpBackgroundAmplitiude = 0x100;
         g_CastleFlags[RWRP_UNLOCKS] |= 1 << self->params;
         D_80180648 = 0;
+#if defined(MOD_SATURN)
+        if (WarpPickArrive(self)) { // after a cross warp (warp_picker.h)
+            D_80180648 = 1; // (the rocks float, then drop: retail)
+            break;
+        }
+#endif
         player = &PLAYER;
         moveX = player->posX.i.hi + g_Tilemap.scrollX.i.hi;
         if (moveX > 0x60 && moveX < 0xA0) {
@@ -279,6 +285,10 @@ void EntityRWarpRoom(Entity* self) {
         if (g_WpDest >= 0) { // the picker's room (warp_picker.h)
             temp = g_WpDest;
         }
+        if (WarpPickCross()) { // the other castle: a stage change
+            self->step = WP_CROSS;
+            break;
+        }
 #endif
         DestinationWarpRoom = temp;
         warpCoords = &WARP_ROOM_COORDS[temp];
@@ -343,13 +353,19 @@ void EntityRWarpRoom(Entity* self) {
             player->posY.i.hi += 1;
             g_unkGraphicsStruct.shoveY.i.hi += 1;
 
-            if (g_pads[0].pressed & PAD_UP &&
+            // (the picker too while the platform lowers: a cancel goes
+            // back to lowering it, warp_picker.h g_WpBack)
+            if (WP_UP_OK() && g_pads[0].pressed & PAD_UP &&
                 ImplicitGetDistanceToPlayerX() < 8 &&
                 !(g_Player.status & PLAYER_STATUS_READY_MASK)) {
                 g_Player.padSim = 0;
                 g_Player.demo_timer = 128;
                 g_PauseAllowed = false;
+#if defined(MOD_SATURN)
+                WP_GO(self);
+#else
                 self->step = 2;
+#endif
             }
         }
 
@@ -362,6 +378,16 @@ void EntityRWarpRoom(Entity* self) {
 #if defined(MOD_SATURN)
     case WP_STEP:
         WarpPick(self);
+        break;
+    case WP_CROSS:
+        WarpPickCrossRun(self);
+        break;
+    case WP_ARRIVE: // (step 0's centred arrival, once DRA tracks the move)
+        if (WarpPickArrived(self)) {
+            self->posY.i.hi = 0x90 - g_Tilemap.scrollY.i.hi;
+            self->step = 6;
+            D_80180648 = 1;
+        }
         break;
 #endif
     default:
