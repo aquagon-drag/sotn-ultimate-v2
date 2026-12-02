@@ -500,6 +500,8 @@ typedef struct {
 #define MOD_SEL_PSP_COPY 0x8018998C
 #define MOD_SEL_PSP_COPY_LEN 0x880 // (to MOD_SEL_RT_PLACES)
 #define MOD_SEL_STAGE_RT 0x100
+// and one made with Script = PSP (its name where the PSP's differs)
+#define MOD_SEL_STAGE_PSP 0x200
 #define MOD_TEXT_CHUNK_LEN 0x2000
 #define MOD_TEXT_DEMOKEY_LBA 0x7415
 #define MOD_TEXT_BLOB_FIRST 6 // (0x25FC + MOD_CREDITS_PSP_AREA + 0x7FF) / 0x800

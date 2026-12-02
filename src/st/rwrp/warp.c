@@ -46,6 +46,18 @@ static const Point16 ModWarpRoomCoords[] = {
 #define WARP_ROOM_COORDS WarpRoomCoords
 #endif
 
+#if defined(MOD_SATURN)
+// SOTN Ultimate add-on: the destination picker (warp_picker.h)
+#define WP_CASTLE 1
+#define WP_UNLOCKS RWRP_UNLOCKS
+#include "../../../mods/sotn-ultimate/src/castle/warp_picker.h"
+#define WP_UP_OK() WarpPickUpOk()
+#define WP_GO(self) WarpPickOpen(self)
+#else
+#define WP_UP_OK() 1
+#define WP_GO(self) ((self)->step++)
+#endif
+
 // the room the player will be warping to
 s32 DestinationWarpRoom;
 // the amplitude of the current background phase
@@ -186,7 +198,7 @@ void EntityRWarpRoom(Entity* self) {
         // fallthrough
     case 1:
         // Wait for player to press the UP button
-        if (collision & 0x4 && g_pads[0].pressed & PAD_UP &&
+        if (WP_UP_OK() && collision & 0x4 && g_pads[0].pressed & PAD_UP &&
             ImplicitGetDistanceToPlayerX() < 8 &&
             !(g_Player.status & PLAYER_STATUS_READY_MASK)) {
             g_Player.padSim = 0;
@@ -196,7 +208,7 @@ void EntityRWarpRoom(Entity* self) {
             PLAYER.velocityX = 0;
             PLAYER.velocityY = 0;
 #endif
-            self->step++;
+            WP_GO(self);
         }
         break;
     case 2:
@@ -263,6 +275,11 @@ void EntityRWarpRoom(Entity* self) {
                 break;
             }
         }
+#if defined(MOD_SATURN)
+        if (g_WpDest >= 0) { // the picker's room (warp_picker.h)
+            temp = g_WpDest;
+        }
+#endif
         DestinationWarpRoom = temp;
         warpCoords = &WARP_ROOM_COORDS[temp];
         moveX = warpCoords->x - g_Tilemap.left;
@@ -342,6 +359,11 @@ void EntityRWarpRoom(Entity* self) {
             self->step = 1;
         }
         break;
+#if defined(MOD_SATURN)
+    case WP_STEP:
+        WarpPick(self);
+        break;
+#endif
     default:
         warpCoords = &WARP_ROOM_COORDS[DestinationWarpRoom];
         moveX = warpCoords->x - g_Tilemap.left;

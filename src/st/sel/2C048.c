@@ -608,6 +608,36 @@ void func_801ACFBC(s32 port, s32 slot, s32 textId) {
     }
 }
 
+#if defined(MOD_SATURN)
+#include "../../../build/us/mod/sel_font_w.h"
+void func_801B2A9C(s32 img, s32 x, s32 y, s32 tge);
+// a line longer than the US names' 12 letters (the PSP's "Abandoned Pit /
+// to the Catacomb"; Gerardo, 2026-12-02): each letter only as wide as its
+// glyph (g_ModSelFontW: blank left columns << 4 | advance, from
+// tools/gen_warp_names.py), 1 px apart; shorter ones as retail
+static void ModSelPlaceLine(u8* s, s32 x, s32 y) {
+    s32 n;
+
+    for (n = 0; s[n] != 0xFF; n++) {
+    }
+    if (n <= 12) {
+        DrawImages8x8(s, x, y, 1);
+        return;
+    }
+    for (; *s != 0xFF; s++) {
+        n = g_ModSelFontW[*s];
+        func_801B2A9C(*s, x - (n >> 4), y, 1);
+        x += n & 15;
+    }
+}
+// the PSP's names that differ from the PS1's (by stage id)
+static const char g_ModSelPspPit1[] = _S("Abandoned Pit");
+static const char g_ModSelPspPit2[] = _S("to the Catacomb");
+#define SEL_PLACE_LINE(s, x, y) ModSelPlaceLine((u8*)(s), x, y)
+#else
+#define SEL_PLACE_LINE(s, x, y) DrawImages8x8(s, x, y, 1)
+#endif
+
 void PrintFileSelectPlaceName(s32 port, s32 slot, s32 y) {
     volatile u32 pad; // !FAKE:
 
@@ -618,21 +648,29 @@ void PrintFileSelectPlaceName(s32 port, s32 slot, s32 y) {
     u8* rt = (u8*)MOD_SEL_RT_PLACES;
     u16 off;
 
+    if (stage & MOD_SEL_STAGE_PSP) {
+        stage &= 0xFF;
+        if (stage == STAGE_CHI) {
+            SEL_PLACE_LINE(g_ModSelPspPit1, 0xA0, y);
+            SEL_PLACE_LINE(g_ModSelPspPit2, 0xA0, y + 8);
+            return;
+        }
+    }
     if (stage & MOD_SEL_STAGE_RT) {
         stage &= 0xFF;
         off = ((u16*)(rt + 4))[stage];
         if (*(u32*)rt == MOD_SEL_RT_PLACES_MAGIC && off) {
             rt += off;
-            DrawImages8x8(rt, 0xA0, y, 1);
+            SEL_PLACE_LINE(rt, 0xA0, y);
             while (*rt++ != 0xFF) {
             }
-            DrawImages8x8(rt + 1, 0xA0, y + 8, 1);
+            SEL_PLACE_LINE(rt + 1, 0xA0, y + 8);
             return;
         }
     }
 #endif
-    DrawImages8x8(D_80180128[stage].line1, 0xA0, y, 1);
-    DrawImages8x8(D_80180128[stage].line2, 0xA0, y + 8, 1);
+    SEL_PLACE_LINE(D_80180128[stage].line1, 0xA0, y);
+    SEL_PLACE_LINE(D_80180128[stage].line2, 0xA0, y + 8);
 }
 
 void func_801AD1D0(void) {

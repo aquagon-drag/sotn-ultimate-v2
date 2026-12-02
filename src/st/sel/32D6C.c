@@ -100,6 +100,9 @@ void HydrateSaveSummaryEntry(s32 port, s32 slot, s32 slotValue) {
     if (save->info.name[9] & MOD_FLAG2_SCRIPT_RETRANS) {
         g_SaveSummary[port].stage[slot] |= MOD_SEL_STAGE_RT;
     }
+    if (save->info.name[9] & MOD_FLAG2_SCRIPT_PSP) {
+        g_SaveSummary[port].stage[slot] |= MOD_SEL_STAGE_PSP;
+    }
 #endif
     g_SaveSummary[port].roomX[slot] = save->info.roomX;
     g_SaveSummary[port].roomY[slot] = save->info.roomY;
