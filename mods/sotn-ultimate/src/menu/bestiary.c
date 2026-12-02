@@ -318,10 +318,20 @@ static void BestElems(u16 m, s32 y, MenuContext* ctx) {
     }
 }
 
+// the prizes a drop can be (ids below 0x80): the Librarian's names
+// (src/st/lib/e_shop.c D_us_8018181C) for the ones the enemies drop
+// (money bags 2-11; 15, the Axe, dropped by the Axe Armors); others "None"
+static const char* const g_BestPrize[] = {
+    _S("$1"),   _S("$25"),   _S("$50"),   _S("$100"),  _S("$250"),
+    _S("$400"), _S("$700"),  _S("$1000"), _S("$2000"), _S("$5000")};
+
 // a drop's name (src/st/lib/e_shop.c func_us_801B7C94)
 static const char* BestItem(u16 id) {
     if (id < 0x80) {
-        return BestLabel(8); // None (no other kind is listed)
+        if (id >= 2 && id < 2 + LEN(g_BestPrize)) {
+            return g_BestPrize[id - 2];
+        }
+        return id == 15 ? _S("Axe") : BestLabel(8); // None
     }
     id -= 0x80;
     if (id >= MOD_DROP_HAND_BASE) {
