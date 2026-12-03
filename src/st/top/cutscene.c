@@ -44,6 +44,7 @@ static const char* actor_names[] = {_S("Alucard"), _S("Maria"), _S("Richter")};
 #include "../cutscene_scale_avatar.h"
 
 #include "../cutscene_mod_rt.h"
+#include "mod_top_talk.h" // the Castle Keep talk (add-on)
 
 void EntityCutscene(Entity* self) {
     RECT rect;
@@ -73,12 +74,26 @@ void EntityCutscene(Entity* self) {
 
     switch (self->step) {
     case 0:
+#if defined(MOD_TOP_TALK)
+        // (the talk: a script set by ModTopTalkCtl, played by this entity)
+        if (!g_ModTopTalk) {
+#endif
         if (g_CastleFlags[INVERTED_CASTLE_UNLOCKED] ||
             g_PlayableCharacter != PLAYER_ALUCARD) {
+#if defined(MOD_TOP_TALK)
+            if (ModTopTalkStart(self)) {
+                return;
+            }
+#endif
             DestroyEntity(self);
             return;
         }
+#if defined(MOD_TOP_TALK)
+        }
+        if (SetCutsceneScript(g_ModTopTalk ? (u8*)g_ModTopTalk : cutscene_data)) {
+#else
         if (SetCutsceneScript(cutscene_data)) {
+#endif
             g_CutsceneHasControl = true;
             g_CutsceneFlags = 0;
             g_IsCutsceneDone = 0;
@@ -515,6 +530,14 @@ void EntityCutscene(Entity* self) {
         break;
 
     case 7:
+#if defined(MOD_TOP_TALK)
+        if (g_ModTopTalk) { // (the talk ends: the controller takes over)
+            g_ModTopTalk = 0;
+            g_CutsceneHasControl = 0;
+            DestroyEntity(self);
+            break;
+        }
+#endif
         g_CastleFlags[INVERTED_CASTLE_UNLOCKED] = 1;
         g_CutsceneHasControl = 0;
         g_Settings.D_8003CB04 |= 0x800000;

@@ -141,7 +141,12 @@ OVERLAYS = {
                                          "split": [0x49D]}]),
     "lib": ("ST/LIB/LIB.BIN", "stlib", [{"yaml": "assets/st/lib/cutscene_data.yaml"}]),
     "nz0": ("ST/NZ0/NZ0.BIN", "stnz0", [{"yaml": "assets/st/nz0/cutscene_data.yaml"}]),
-    "top": ("ST/TOP/TOP.BIN", "sttop", [{"yaml": "assets/st/top/cutscene_data.yaml"}]),
+    # C arrays: the retail script and the Castle Keep talk's two (the JP PS1 /
+    # PSP talk with Richter and Maria; src/st/top/mod_top_talk.h)
+    "top": ("ST/TOP/TOP.BIN", "sttop", [
+        {"yaml": "assets/st/top/cutscene_data.yaml", "sym": "cutscene_data"},
+        {"c": "src/st/top/mod_top_talk.h", "sym": "g_ModTopTalkRic"},
+        {"c": "src/st/top/mod_top_talk.h", "sym": "g_ModTopTalkMar"}]),
     # C arrays (no jumps): the retail script and the Saturn fight's two
     # (mods/sotn-ultimate/src/maria_saturn/mod_maria_boss_data.h; CENP.BIN compiles cutscene.c too)
     "cen": ("ST/CEN/CEN.BIN", "stcen", [
@@ -185,7 +190,7 @@ SPILL_C = {
     "rbo6": "src/boss/rbo6/e_cutscene_dialogue.c",
 }
 # overlays whose copies are plain C arrays (no jumps; scripts found by symbol)
-C_ARRAYS = {"cen"}
+C_ARRAYS = {"cen", "top"}
 # lines the PSP copies leave out (PS1 dub only). The Saturn Maria fight's
 # lines (Japanese recordings 0x3C1-0x3C4, g_MbScriptPre/Post) take the PSP
 # fight's English ones by the usual PS1 = PSP + 2: 0x3C0/0x3C1 (one box)

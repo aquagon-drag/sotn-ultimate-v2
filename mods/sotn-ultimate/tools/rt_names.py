@@ -7,6 +7,7 @@ cutscene lines (text_rt.py Jp, rt_script.py) and tools/retrans/*.json
 
 RENAME = (
     ("Val Manwë", "Valmanway"),  # the sword (US / PSP spelling)
+    ("Ralph C. Belmont", "Trevor Belmont"),  # the prologue scroll (Gerardo, 2026-12-03)
     ("Ralph", "Trevor"),         # Trevor C. Belmont, as in the US and PSP releases
 )
 

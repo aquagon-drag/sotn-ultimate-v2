@@ -213,7 +213,9 @@ void func_us_801AD400(Entity* self) {
     }
 }
 
-#ifdef VERSION_PSP
+#if defined(VERSION_PSP) || (defined(MOD_SATURN) && defined(VERSION_US))
+// (SOTN Ultimate add-on: also the Castle Keep talk's Richter and Maria,
+// src/st/top/mod_top_talk.h)
 
 void func_pspeu_092496C8(Entity* self) {
     Entity* player = &PLAYER;
@@ -232,6 +234,9 @@ void func_pspeu_092496C8(Entity* self) {
         self->animCurFrame = 0x11;
         self->unk5A = 0xF;
         self->palette = PAL_FLAG(0x230);
+#if defined(MOD_SATURN) && defined(VERSION_US)
+        ModTopRic2Apply();
+#endif
         // fallthrough
     case 1:
         break;
@@ -261,6 +266,9 @@ void func_pspeu_092497B0(Entity* self) {
     }
 }
 
+#endif
+
+#ifdef VERSION_PSP
 void func_pspeu_09249898(Entity* self) {
     Entity* player;
     s16 offsetX;
