@@ -118,6 +118,9 @@ static s32 BestSeen(s32 e) {
     if (g_ModLibEnemy[bit] == 0xFFFF) {
         return 0;
     }
+    if (bit == 0) { // the Prologue's Dracula: shown from the start (the
+        return 2;   // retail sets its bit when the Librarian's list opens;
+    }               // Gerardo, 2026-12-04)
     return (g_CastleFlags[(bit >> 3) + ENEMY_LIST_190] >> (bit & 7) & 1) + 1;
 }
 

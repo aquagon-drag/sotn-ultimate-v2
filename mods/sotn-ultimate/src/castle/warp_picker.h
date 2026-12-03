@@ -312,6 +312,14 @@ static void WarpPickOpen(Entity* self) {
 
     g_WpBack = self->step; // (1; the reverse room's 8: its platform lowering)
     g_WpSel = self->params;
+#if WP_CASTLE == 0
+    // while this is the only normal warp room found, start on the
+    // Entrance's, so the first map shows a destination (Gerardo, 2026-12-04)
+    if (g_WpSel != 0 &&
+        !(g_CastleFlags[WRP_UNLOCKS] & ((1 << WP_ROOMS) - 1) & ~(1 << g_WpSel) & ~1)) {
+        g_WpSel = 0;
+    }
+#endif
     g_WpView = WP_CASTLE;
     g_WpCross = 0;
     g_WpFade = 0;
