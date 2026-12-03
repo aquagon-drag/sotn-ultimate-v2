@@ -1515,6 +1515,9 @@ void Update(void) {
 #else
         if (func_801ACEC0()) {
 #endif
+#if defined(MOD_MAP_NOTE)
+            ModMapNames(); // (the Select map's names: Build C)
+#endif
             func_801B18F4();
             func_801B19F4();
             func_801B1DA8();
@@ -2189,6 +2192,9 @@ void Update(void) {
         if (func_801ACEC0() && ModTextReady()) {
 #else
         if (func_801ACEC0()) {
+#endif
+#if defined(MOD_MAP_NOTE)
+            ModMapNames(); // (the Select map's names: Build C)
 #endif
             g_GameStep++;
         }

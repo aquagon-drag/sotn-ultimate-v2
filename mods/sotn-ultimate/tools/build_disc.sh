@@ -341,6 +341,9 @@ bash mods/sotn-ultimate/tools/build_charmenu.sh
 # the add-on's pause menu Bestiary screen: 12 sectors after charmenu's,
 # read into the familiar's code area when it opens (src/menu/bestiary.c)
 bash mods/sotn-ultimate/tools/build_bestiary.sh
+# the Select map's note and L1 / R1 (add-on, Build C): code over main.exe's
+# FntFlush (src/castle/map_note.c), against DRA's addresses (again below)
+bash mods/sotn-ultimate/tools/build_map_note.sh
 # Richter in the coat in the endings: build/us/SELRIC2.BIN (SEL.BIN + the
 # RIC2 art); made again below from the final SEL
 (cd mods/sotn-ultimate/tools && python3 build_selric2.py)
@@ -377,6 +380,12 @@ fi
 # font from disks/jpre; against the final DRA (make disk relinked it with
 # the new MOD_DRA_PAD)
 bash mods/sotn-ultimate/tools/build_rtfont.sh
+# the Select map's frame against the final DRA (Build C)
+out=$(bash mods/sotn-ultimate/tools/build_map_note.sh)
+echo "$out"
+if echo "$out" | grep -q "main.exe changed"; then
+    remake=1
+fi
 out=$(cd mods/sotn-ultimate/tools && python3 text_packs.py --apply)
 echo "$out"
 if echo "$out" | grep -qE "\((SEL|TXT_RT)\.BIN"; then
@@ -476,6 +485,10 @@ if ! python3 mods/sotn-ultimate/tools/gen_warp_names.py --check-dra; then
     exit 1
 fi
 echo "OK   warp picker DRA symbols"
+if ! bash mods/sotn-ultimate/tools/build_map_note.sh --check; then
+    echo "FAIL map note linked against an older DRA: run build_disc.sh again"
+    exit 1
+fi
 bash mods/sotn-ultimate/tools/check_no_dirt.sh
 python3 mods/sotn-ultimate/tools/check_stage_data.py
 python3 mods/sotn-ultimate/tools/check_credits_roll.py --build

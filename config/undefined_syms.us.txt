@@ -33,6 +33,7 @@ D_us_801CC998 = 0x801CC998;
 D_us_801DDBD4 = 0x801DDBD4;
 ModRtText = 0x8013B6A0; /* SOTN Ultimate: include/game_mod.h MOD_RT_FONT_ADDR (mods/sotn-ultimate/src/menu/rt_font.c) */
 ModRt8Char = 0x8013BF3C; /* SOTN Ultimate: include/game_mod.h MOD_RT8_ADDR (mods/sotn-ultimate/src/menu/rt_font8.c) */
+ModMapFrame = 0x80011710; /* SOTN Ultimate add-on: mods/sotn-ultimate/include/map_note.h MOD_MAP_ADDR (src/castle/map_note.c, over main.exe's FntFlush) */
 /* SOTN Ultimate add-on: libgte for the Retrans drum banner (src/st/mod_stage_name_drum.h) */
 SetLightMatrix = 0x80017E6C;
 SetColorMatrix = 0x80017E9C;

@@ -18,6 +18,7 @@
 // once any of its warp rooms was found; the normal Entrance is always on.
 // Names: build/us/mod/warp_names.h (tools/gen_warp_names.py), by Script.
 #include "../../../../build/us/mod/warp_names.h"
+#include "../../include/map_note.h" // (the Select map's note)
 #define WP_ROOMS_N 6
 #include "../../../../build/us/mod/warp_dra.h"
 // (main RAM the stage links have no symbols for: warp_dra.h)

@@ -4,6 +4,7 @@
 #include "dra_bss.h"
 #include "menu.h"
 #include "servant.h" // for InitializeMode enum
+#include "../../mods/sotn-ultimate/include/map_note.h" // (add-on, Build C)
 
 // fake struct for D_801375BC
 typedef struct {
@@ -1865,9 +1866,15 @@ void RunMainEngine(void) {
         UpdateFade(true);
         break;
     case Engine_Map:
+#if defined(MOD_MAP_NOTE)
+        // SOTN Ultimate add-on: the dot, L1 / R1 and the area note
+        // (main.exe: mods/sotn-ultimate/src/castle/map_note.c)
+        ModMapFrame();
+#else
         if (g_canRevealMap) {
             DrawMapCursor();
         }
+#endif
         if (g_pads[0].tapped & (PAD_START | PAD_SELECT)) {
             SetFadeMode(FADE_HIDE_MAP);
             D_800974A4 = 0;

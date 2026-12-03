@@ -85,6 +85,7 @@ void EntityWarpRoom(Entity* self) {
     s32 primIndex;
 
     FntPrint("step %x\n", self->step);
+    MOD_MAP->warpRoom = self->params + 1; // (the Select map's note: Build C)
     switch (self->step) {
     case 0:
         // Initialize all the objects in the warp room

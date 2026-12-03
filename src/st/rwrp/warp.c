@@ -119,6 +119,7 @@ void EntityRWarpRoom(Entity* self) {
     FntPrint("step %x\n", self->step);
     collision = GetPlayerCollisionWith(self, 16, 8, 4);
 
+    MOD_MAP->warpRoom = self->params + 1; // (the Select map's note: Build C)
     switch (self->step) {
     case 0:
         // Initialize all the objects in the warp room

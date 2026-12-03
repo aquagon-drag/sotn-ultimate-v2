@@ -1258,3 +1258,14 @@ static void ModSoundUpdate(void) {
     }
     ModSoundDraw();
 }
+
+// SOTN Ultimate add-on (Build C): the Select map's names into main.exe's
+// RAM at every game start: ModMapFill (main.exe, src/castle/map_note3.c,
+// include/map_note.h) with SEL's name lists (D_80180128, the patched
+// disc's MOD_SEL_RT_PLACES)
+#include "../../include/map_note.h"
+#if defined(MOD_MAP_NOTE)
+#define ModMapNames()                                                          \
+    ((void (*)(const StageName*, const u8*))MOD_MAP_ADDR3)(                    \
+        D_80180128, (const u8*)MOD_SEL_RT_PLACES)
+#endif
