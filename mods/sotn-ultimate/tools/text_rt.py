@@ -1116,7 +1116,8 @@ def lib_rt(report=None):
           for i in range(LIB_ENEMIES)]
     rows, over = [], []
     for b, e in enumerate(ue):
-        text = jd[je.index(e)]
+        # (rt_names: the patch's "Ralph" in Fake Trevor's; Gerardo, 2026-12-07)
+        text = rt_names.rename(jd[je.index(e)])
         lines = text.split("\n")
         assert len(lines) <= 2, (hex(e), text)
         for ln in lines:
