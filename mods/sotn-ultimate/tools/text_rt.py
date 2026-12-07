@@ -1120,6 +1120,12 @@ def lib_rt(report=None):
         text = rt_names.rename(jd[je.index(e)])
         lines = text.split("\n")
         assert len(lines) <= 2, (hex(e), text)
+        # a renamed first line too wide ("...guise of Trevor"): its last
+        # word starts the second line
+        w = rt_width(to_bios(lines[0]))
+        if len(lines) == 2 and (w is None or w > LIB_DESC_W) and " " in lines[0]:
+            a, z = lines[0].rsplit(" ", 1)
+            lines = [a, z + " " + lines[1]]
         for ln in lines:
             w = rt_width(to_bios(ln))
             if w is None or w > LIB_DESC_W:
