@@ -409,6 +409,16 @@ void EntityCutscene(Entity* self) {
                     nextChar = *g_Dialogue.scriptCur++;
                     nextChar <<= 4;
                     nextChar |= *g_Dialogue.scriptCur++;
+#if defined(MOD_MARIA_BOSS)
+                    // the first script skipped (before her fight): not its
+                    // last SET_XA_PLAYBACK (0x11), which played the area's
+                    // music again after the skip's stop until hers
+                    // (Gerardo, 2026-12-07)
+                    if (g_SkipCutscene && nextChar == 0x11 &&
+                        MOD_MARIA_BOSS_ON() && self->params != 1) {
+                        continue;
+                    }
+#endif
                     g_api.PlaySfx(nextChar);
                     continue;
                 case CSOP_SCRIPT_UNKNOWN_21:
