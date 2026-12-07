@@ -89,70 +89,61 @@ static void ModStopPrayer(Entity* self) {
 // SOTN Ultimate add-on (step 14): subtitles for the priest's prayer
 // (UNK_4E7: each dub has its own clip), with Player Select / System
 // "Subtitles" on (MOD_SUBTITLES_ON). The Dub picks the line, the Script the
-// font: the RT pack's 12 px ModRtText under Retrans (MOD_TEXT_PACK_RT), else
-// the 8x8 font's glyphs (VRAM 0x380, 0xF0; the US cutscene's MoveImage).
-// Two text bands in the cutscene text texture (tpage 0x10, VRAM y 0x180,
-// x 2..61: no cutscene in this room), drawn by the priest's own two extra
-// GT4s and a G4 band (freed with him). The counter starts with the stream; a box shows
+// font: glyph sprites of the resident font page (tpage 0x1E), the patch's
+// 8 px font under Retrans (MOD_TEXT_PACK_RT), else the 8x8 font; nothing
+// written to VRAM. The priest's own prims: his, the band, 60 glyphs
+// (freed with him). The counter starts with the stream; a box shows
 // while the stream plays and Alucard stays seated; the priest stays (at
 // opacity 1) until it ends, as the PS1 clip outlasts his fade.
 #include "mod_confess_sub.h"
-#define MOD_SUB_BUF ((u8*)0x801E8000) // DEMO_KEY_PTR, as cutscene_mod_rt.h
-#define MOD_SUB_ROW 120               // bytes a row: 240 px
-#define MOD_SUB_VX 2
-#define MOD_SUB_VY 0x180
-static s32 g_ModSubT;    // frames since the prayer started + 1; 0: off (s32: 4-aligned .bss)
-static u32 g_ModSubKey;  // what the bands hold + 1; 0: nothing (u32: 4-aligned .bss)
-static s16 g_ModSubW[2]; // the lines' widths (0: empty)
+#define MOD_SUB_GLYPHS 60 // two lines of 30
+#define MOD_SUB_W8 ((const u8*)(MOD_RT_FONT_END - MOD_RT8_CHARS))
+static s32 g_ModSubT;   // frames since the prayer started + 1; 0: off (s32: 4-aligned .bss)
+static u32 g_ModSubKey; // what the glyphs show + 1; 0: hidden (u32: 4-aligned .bss)
 
-static void ModSubDraw(s32 dub, s32 box, s32 rt) {
-    RECT rect;
-    RECT src;
-    const char* s;
-    u8* old;
-    s32 i, n, line;
+// One line as glyph sprites from p on, centred on x 128 at y: the 8x8
+// font's tiles, or under Retrans the patch's 8 px font's (tile c + 0x60,
+// its advance; rt_font8.c). Its width in *w; returns the next unused
+// sprite (NULL: none left, the rest not drawn).
+static Primitive* ModSubGlyphs(
+    Primitive* p, const char* s, s32 y, s32 rt, s32* w) {
+    const char* t;
+    s32 c, x, a;
 
-    for (line = 0; line < 2; line++) {
-        for (i = 0; i < MOD_SUB_ROW * 15; i++) {
-            MOD_SUB_BUF[i] = 0;
-        }
-        rect.x = MOD_SUB_VX;
-        rect.y = MOD_SUB_VY + line * 12;
-        rect.w = MOD_SUB_ROW / 2;
-        rect.h = 12;
-        n = 0;
-        s = g_ModSubRt[dub][box][line];
-        if (rt && s[0]) {
-            old = *(u8**)0x8013794C; // DRA menu.c D_8013794C: ModRtText's line
-            *(u8**)0x8013794C = MOD_SUB_BUF;
-            n = ((s32(*)(const u8*, s32))MOD_RT_FONT_ADDR)(
-                (const u8*)s, MOD_SUB_ROW);
-            *(u8**)0x8013794C = old;
-        }
-        LoadImage(&rect, (u_long*)(MOD_SUB_BUF + 2 * MOD_SUB_ROW));
-        ((int (*)(int))0x8001290C)(0); // DrawSync (main's)
-        if (n) {
-            g_ModSubW[line] = n - 1;
-            continue;
-        }
-        // the 8x8 font (also when ModRtText lacks a glyph)
-        s = g_ModSubUs[dub][box][line];
-        for (i = 0; s[i]; i++) {
-            if (s[i] != ' ') {
-                src.x = ((s[i] & 0xF) * 2) + 0x380;
-                src.y = ((s[i] & 0xF0) >> 1) + 0xF0;
-                src.w = 2;
-                src.h = 8;
-                MoveImage(&src, MOD_SUB_VX + i * 2, rect.y + 2);
+    x = 0;
+    for (t = s; *t; t++) {
+        c = *t - 0x20;
+        x += (rt && (u32)c < MOD_RT8_CHARS) ? MOD_SUB_W8[c] : 8;
+    }
+    *w = x;
+    x = 128 - x / 2;
+    for (t = s; *t; t++) {
+        c = *t - 0x20;
+        a = 8;
+        if (rt && (u32)c < MOD_RT8_CHARS) {
+            a = MOD_SUB_W8[c];
+            if (c) {
+                c += MOD_RT8_TILE0;
             }
         }
-        g_ModSubW[line] = i * 8;
+        if (c && p) {
+            p->x0 = x;
+            p->y0 = y;
+            p->u0 = (c & 0xF) * 8;
+            p->v0 = (c & 0xF0) >> 1;
+            p->drawMode = DRAW_DEFAULT;
+            p = p->next;
+        }
+        x += a;
     }
+    return p;
 }
 
 static void ModSubUpdate(Entity* self) {
+    Primitive* band;
     Primitive* prim;
-    s32 dub, box, rt, line, show, y, w;
+    const char* const* s;
+    s32 dub, box, rt, show, key, y, w0, w1;
 
     if (self->step == CONFESSIONAL_INIT ||
         (self->params & CONFESSIONAL_GHOST_PARISHIONER)) {
@@ -173,53 +164,39 @@ static void ModSubUpdate(Entity* self) {
           : g_ModSubT > g_ModSubAt[dub][1] ? 1
                                            : 0;
     rt = *(u8*)&MOD_DUB_STATE->textPack == MOD_TEXT_PACK_RT;
-    if (show && g_ModSubKey != (box | rt << 2 | dub << 3) + 1) {
-        ModSubDraw(dub, box, rt);
-        g_ModSubKey = (box | rt << 2 | dub << 3) + 1;
+    key = show ? (box | rt << 2 | dub << 3) + 1 : 0;
+    if (key == g_ModSubKey) {
+        return; // as laid out
     }
-    prim = self->ext.confessionalGhost.prim->next;
-    for (line = 0; line < 2; line++, prim = prim->next) {
-        w = g_ModSubW[line];
-        if (!show || !w) {
-            prim->drawMode = DRAW_HIDE;
-            continue;
-        }
-        y = (line || !g_ModSubW[1]) ? 208 : 196;
-        prim->x0 = prim->x2 = 128 - w / 2;
-        prim->x1 = prim->x3 = 128 - w / 2 + w;
-        prim->y0 = prim->y1 = y;
-        prim->y2 = prim->y3 = y + 12;
-        prim->u0 = prim->u2 = MOD_SUB_VX * 4;
-        prim->u1 = prim->u3 = MOD_SUB_VX * 4 + w;
-        prim->v0 = prim->v1 = 128 + line * 12;
-        prim->v2 = prim->v3 = 128 + line * 12 + 12;
-        prim->tpage = 0x10;
-        prim->clut = 0x1A1; // PAL_UNK_1A1: the cutscene text's
-        prim->priority = 0x1FE;
-        prim->drawMode = DRAW_DEFAULT;
-    }
-    // the band behind the text: popup.h's (black to a colour, 50/50), in
-    // gray
-    w = g_ModSubW[0] > g_ModSubW[1] ? g_ModSubW[0] : g_ModSubW[1];
-    if (!show || !w) {
+    g_ModSubKey = key;
+    band = self->ext.confessionalGhost.prim->next;
+    for (prim = band; prim; prim = prim->next) {
         prim->drawMode = DRAW_HIDE;
-    } else {
-        y = g_ModSubW[1] ? 196 : 208;
-        prim->x0 = prim->x2 = 128 - w / 2 - 8;
-        prim->x1 = prim->x3 = 128 - w / 2 + w + 8;
-        prim->y0 = prim->y1 = y - 2;
-        prim->y2 = prim->y3 = 222;
-        prim->r0 = prim->g0 = prim->b0 = 0;
-        prim->r1 = prim->g1 = prim->b1 = 0;
-        prim->r2 = prim->g2 = prim->b2 = 0x5F;
-        prim->r3 = prim->g3 = prim->b3 = 0x5F;
-        prim->tpage = 0;
-        prim->priority = 0x1FD;
-        prim->drawMode = DRAW_TPAGE | DRAW_TRANSP;
     }
-    if (!show) {
-        g_ModSubKey = 0;
+    if (!key) {
+        return;
     }
+    s = g_ModSubUs[dub][box];
+    y = s[1][0] ? 196 : 208;
+    w1 = 0;
+    prim = ModSubGlyphs(band->next, s[0], y + 2, rt, &w0);
+    if (s[1][0]) {
+        ModSubGlyphs(prim, s[1], y + 14, rt, &w1);
+    }
+    if (w1 > w0) {
+        w0 = w1;
+    }
+    band->x0 = band->x2 = 128 - w0 / 2 - 8;
+    band->x1 = band->x3 = 128 - w0 / 2 + w0 + 8;
+    band->y0 = band->y1 = y - 2;
+    band->y2 = band->y3 = 222;
+    band->r0 = band->g0 = band->b0 = 0;
+    band->r1 = band->g1 = band->b1 = 0;
+    band->r2 = band->g2 = band->b2 = 0x5F;
+    band->r3 = band->g3 = band->b3 = 0x5F;
+    band->tpage = 0;
+    band->priority = 0x1FD;
+    band->drawMode = DRAW_TPAGE | DRAW_TRANSP;
 }
 #endif
 
@@ -291,7 +268,9 @@ void EntityConfessionalGhost(Entity* self) {
 #if defined(MOD_SATURN_CASTLE) && !defined(VERSION_PSP)
         // the priest: + two subtitle lines and their band (ModSubUpdate)
         primIndex = g_api.AllocPrimitives(
-            PRIM_GT4, (self->params & CONFESSIONAL_GHOST_PARISHIONER) ? 1 : 4);
+            PRIM_GT4,
+            (self->params & CONFESSIONAL_GHOST_PARISHIONER) ? 1
+                                                            : 2 + MOD_SUB_GLYPHS);
 #else
         primIndex = g_api.AllocPrimitives(PRIM_GT4, 1);
 #endif
@@ -305,10 +284,19 @@ void EntityConfessionalGhost(Entity* self) {
         self->ext.confessionalGhost.prim = prim;
 #if defined(MOD_SATURN_CASTLE) && !defined(VERSION_PSP)
         if (!(self->params & CONFESSIONAL_GHOST_PARISHIONER)) {
+            Primitive* q;
+
+            prim->next->type = PRIM_G4; // the band (as popup.h)
             prim->next->drawMode = DRAW_HIDE;
-            prim->next->next->drawMode = DRAW_HIDE;
-            prim->next->next->next->type = PRIM_G4; // (as popup.h)
-            prim->next->next->next->drawMode = DRAW_HIDE;
+            // the glyphs: 8x8 sprites of the font page (ModSubGlyphs)
+            for (q = prim->next->next; q; q = q->next) {
+                q->type = PRIM_SPRT;
+                q->u1 = q->v1 = 8;
+                q->tpage = 0x1E;
+                q->clut = 0x1A1; // PAL_UNK_1A1: the cutscene text's
+                q->priority = 0x1FE;
+                q->drawMode = DRAW_HIDE;
+            }
             g_ModSubT = 0;
             g_ModSubKey = 0;
         }

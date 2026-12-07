@@ -2,7 +2,7 @@
 // SOTN Ultimate add-on (step 15): the familiars' subtitles, as the Royal
 // Chapel priest's (src/st/dai/e_confessional.c ModSub*): with Subtitles on
 // (MOD_SUBTITLES_ON) the Dub picks the line, the Script the font (the RT
-// pack's 12 px ModRtText under Retrans, the 8x8 font's glyphs otherwise),
+// patch's 8 px font under Retrans, else the 8x8 font: glyph sprites),
 // over popup.h's band in gray.
 //
 // Every sound a familiar plays goes through ModPlaySfx: the decompiled ones
@@ -21,13 +21,12 @@
 //   shown for the clip's length.
 // One subtitle at a time (g_ModSubOwner); both kinds are familiar entities
 // (id 0xD0-0xDF), cleared with the familiar, their primitives with them.
-// Text bands: the cutscene text texture (VRAM y 0x180, tpage 0x10), as the
-// priest's: a familiar's lines never play during a cutscene
-// (ProcessSfxState drops them while g_CutsceneHasControl).
+// The text: one 8x8 sprite per glyph, read from the resident font page
+// (tpage 0x1E); nothing is written to VRAM (2026-12-07: the old text bands
+// at VRAM 2, 0x180 were stage / boss graphics in places).
 #include <servant.h>
 
 #if defined(MOD_SATURN)
-#include "mod_sub_punct.h"
 
 typedef struct {
     u8 str;   // g_ModSubStr index (0xFF: no subtitle for this dub)
@@ -105,11 +104,15 @@ MS_CHECK(ms_c4, PRIM_SPRT == 6 && PRIM_G4 == 3 && DRAW_HIDE == 8 &&
                     DRAW_TPAGE == 0x10 && DRAW_TRANSP == 1 &&
                     FLAG_HAS_PRIMS == 0x800000 &&
                     FLAG_KEEP_ALIVE_OFFCAMERA == 0x04000000 &&
-                    MOD_TEXT_PACK_RT == 2 && MOD_RT_FONT_ADDR == 0x8013B6A0);
+                    MOD_TEXT_PACK_RT == 2 && MOD_RT_FONT_ADDR == 0x8013B6A0 &&
+                    MOD_RT8_CHARS == 0x60 && MOD_RT8_TILE0 == 0x60);
 // for mod_sub.s: g_ModDub.textPack's low byte (the pack applied)
 const u8* const g_ModSubTextPack = (const u8*)&MOD_DUB_STATE->textPack;
 // mod_sub.s's g_ModSubLines scan
 const s32 g_ModSubLinesEnd = sizeof(g_ModSubLines);
+// mod_sub.s's ModSubGlyphs: the patch's 8 px advances (the RT font room's
+// last MOD_RT8_CHARS bytes, as rt_font8.c's g_ModRtW8)
+const u8* const g_ModSubW8 = (const u8*)(MOD_RT_FONT_END - MOD_RT8_CHARS);
 
 void ModSubShow(Entity* e, s32 show); // mod_sub.s
 void ModPlaySfx(s32 id);              // mod_sub.s
@@ -171,7 +174,7 @@ void ModSubUpdate(Entity* e) {
 #endif
 }
 
-// ModPlaySfx, ModSubShow, ModSubLineDraw
+// ModPlaySfx, ModSubShow, ModSubGlyphs
 #if defined(MOD_SUB_NOCALL)
 __asm__(".set MOD_SUB_NOCALL, 1"); // mod_sub.s: .ifdef
 #endif

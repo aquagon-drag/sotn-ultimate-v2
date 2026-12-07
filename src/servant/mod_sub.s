@@ -1,8 +1,13 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # SOTN Ultimate add-on (step 15): the familiars' subtitles, hand-written
-# (included by mod_sub.h; GCC's code for these three was ~1 KB too big for
-# the Faerie's slot). The layouts it uses are checked by mod_sub.h's
+# (included by mod_sub.h; GCC's code for these was ~1 KB too big for the
+# Faerie's slot). The layouts it uses are checked by mod_sub.h's
 # MS_CHECKs. .set reorder: as fills the branch / load delay slots.
+# 2026-12-07: each glyph is its own 8x8 sprite read straight from the
+# resident font page (tpage 0x1E, VRAM 0x380, 0x100: the 8x8 font, and
+# under Retrans the patch's 8 px font in its tiles 0x60..); nothing is
+# written to VRAM (the old text bands at VRAM 2, 0x180 were stage and boss
+# graphics in places: the Outer Wall's elevator, the Saturn Maria fight).
     .pushsection .text
     .set push
     .set mips1
@@ -12,8 +17,9 @@
 # ModPlaySfx(id): every sound a familiar plays. A line with a subtitle:
 # an XA line (id < 0x600) hooks the sound event entity playing it
 # (g_CurrentEntity); a call-out gets a subtitle entity in a free event
-# slot (g_Entities[5..7], params 0xFFFF). Both get 3 primitives (two text
-# sprites, the band) and ModSubUpdate; the line becomes g_ModSub's.
+# slot (g_Entities[5..7], params 0xFFFF). Both get 61 primitives (the
+# band, then 60 glyph sprites) and ModSubUpdate; the line becomes
+# g_ModSub's.
     .align 2
     .globl ModPlaySfx
     .ent ModPlaySfx
@@ -84,7 +90,7 @@ mps_prims:
     and     $t2, $t0, $t1
     bnez    $t2, mps_hook
     li      $a0, 6                  # PRIM_SPRT
-    li      $a1, 3
+    li      $a1, 61                 # the band + 60 glyphs (2 lines of 30)
     li      $t9, 0x8003C7B8         # g_api.AllocPrimitives
     lw      $t9, 0($t9)
     jalr    $t9
@@ -103,29 +109,8 @@ mps_prims:
     addu    $t1, $t1, $t2
     la      $t0, g_PrimBuf
     addu    $t0, $t0, $t1
-    li      $t3, 128                # the text bands' v
-mps_sprt:
-    li      $t5, 8                  # u: VRAM x 2
-    sb      $t5, 0xC($t0)
-    sb      $t3, 0xD($t0)
-    li      $t5, 240                # sprite w
-    sb      $t5, 0x18($t0)
-    li      $t5, 12                 # sprite h
-    sb      $t5, 0x19($t0)
-    li      $t5, 0x10               # tpage: the cutscene text texture
-    sh      $t5, 0x1A($t0)
-    li      $t5, 0x1A1              # PAL_UNK_1A1: the cutscene text's
-    sh      $t5, 0xE($t0)
-    li      $t5, 0x1FE
-    sh      $t5, 0x26($t0)          # priority
-    li      $t5, 8                  # DRAW_HIDE
-    sh      $t5, 0x32($t0)
-    lw      $t0, 0($t0)             # next
-    addiu   $t3, $t3, 12
-    li      $t5, 152
-    bne     $t3, $t5, mps_sprt
-    li      $t5, 0x03000000         # r0 g0 b0 0, type PRIM_G4 (popup.h)
-    sw      $t5, 4($t0)
+    li      $t5, 0x03000000         # the band: r0 g0 b0 0, type PRIM_G4
+    sw      $t5, 4($t0)             # (popup.h's)
     sw      $zero, 0x10($t0)        # r1 g1 b1 0
     li      $t5, 0x005F5F5F         # r2 / r3 ... gray
     sw      $t5, 0x1C($t0)
@@ -133,8 +118,22 @@ mps_sprt:
     sh      $zero, 0x1A($t0)        # tpage 0: 50/50
     li      $t5, 0x1FD
     sh      $t5, 0x26($t0)
-    li      $t5, 8
+    li      $t5, 8                  # DRAW_HIDE
     sh      $t5, 0x32($t0)
+    lw      $t0, 0($t0)
+mps_sprt:                           # the glyphs: 8x8 sprites of the font page
+    li      $t5, 8
+    sb      $t5, 0x18($t0)          # w
+    sb      $t5, 0x19($t0)          # h
+    sh      $t5, 0x32($t0)          # DRAW_HIDE
+    li      $t5, 0x1E               # tpage: the font page (VRAM 0x380, 0x100)
+    sh      $t5, 0x1A($t0)
+    li      $t5, 0x1A1              # PAL_UNK_1A1: the cutscene text's
+    sh      $t5, 0xE($t0)
+    li      $t5, 0x1FE
+    sh      $t5, 0x26($t0)          # priority
+    lw      $t0, 0($t0)             # next
+    bnez    $t0, mps_sprt
     b       mps_hook
 mps_nomem:
 .ifndef MOD_SUB_NOCALL
@@ -167,10 +166,10 @@ mps_ret:
     jr      $ra
     .end ModPlaySfx
 
-# ModSubShow(e, show): the subtitle's primitives (the entity's): the box
-# due at g_ModSub.t, its lines drawn into the text bands when the box,
-# Dub or font changed; the sprites drawn whole (240 px, the rest colour
-# 0, clear), centred; the band (popup.h's, gray) under them.
+# ModSubShow(e, show): the subtitle's primitives (the entity's: the band,
+# then the glyphs). Not the owner: all hidden. Else the box due at
+# g_ModSub.t; when the box, Dub or font changed (g_ModSub.key) the glyphs
+# are laid out again, centred, the band (popup.h's, gray) under them.
     .align 2
     .globl ModSubShow
     .ent ModSubShow
@@ -194,14 +193,14 @@ ModSubShow:
     sll     $t2, $t0, 2
     addu    $t1, $t1, $t2
     la      $s1, g_PrimBuf
-    addu    $s1, $s1, $t1           # p
+    addu    $s1, $s1, $t1           # the band
     move    $s2, $zero              # key (0: hidden)
-    beqz    $s3, mss_place
     la      $t0, g_ModSub
     lw      $t1, 0($t0)
-    bne     $t1, $s0, mss_place     # not the owner
+    bne     $t1, $s0, mss_hide      # not the owner (g_ModSub.key is the owner's)
+    beqz    $s3, mss_new
     jal     ModSubLang
-    bltz    $v0, mss_place          # Subtitles off
+    bltz    $v0, mss_new            # Subtitles off
     la      $t0, g_ModSub
     lw      $t1, 4($t0)             # line
     sll     $t2, $v0, 2
@@ -210,7 +209,7 @@ ModSubShow:
     addiu   $t1, $t1, 2             # d
     lbu     $t3, 0($t1)             # d->str
     li      $t4, 0xFF
-    beq     $t3, $t4, mss_place
+    beq     $t3, $t4, mss_new
     lh      $t5, 12($t0)            # t
     move    $t6, $zero              # box
 mss_box:
@@ -232,12 +231,21 @@ mss_key:
     lw      $t7, 0($t7)
     lbu     $t7, 0($t7)
     li      $t8, 2                  # MOD_TEXT_PACK_RT
-    bne     $t7, $t8, mss_rt
+    bne     $t7, $t8, mss_new
     ori     $s2, $s2, 0x10          # | Retrans << 4
-mss_rt:
+mss_new:
+    la      $t0, g_ModSub
     lh      $t7, 14($t0)            # key
-    beq     $t7, $s2, mss_place
+    beq     $t7, $s2, mss_ret       # as laid out
     sh      $s2, 14($t0)
+mss_hide:
+    move    $t0, $s1                # all hidden (the band too)
+    li      $t5, 8                  # DRAW_HIDE
+mss_h:
+    sh      $t5, 0x32($t0)
+    lw      $t0, 0($t0)
+    bnez    $t0, mss_h
+    beqz    $s2, mss_ret
     la      $t7, g_ModSubStr
     sll     $t3, $t3, 2
     addu    $t7, $t7, $t3
@@ -251,68 +259,39 @@ mss_skip:
     addiu   $t6, $t6, -1
     b       mss_skip
 mss_draw:
+    move    $t0, $s3                # two lines? (a \n before \f / the end)
+    li      $a2, 210                # the glyphs' y: one line (208 + 2)
+mss_scan:
+    lbu     $t7, 0($t0)
+    beqz    $t7, mss_lay
+    beq     $t7, 12, mss_lay
+    addiu   $t0, $t0, 1
+    bne     $t7, 10, mss_scan
+    li      $a2, 198                # two lines (196 + 2)
+mss_lay:
+    addiu   $s0, $a2, -4            # the band's top
     move    $a0, $s3
-    move    $a1, $zero
-    andi    $a2, $s2, 0x10
-    jal     ModSubLineDraw
+    lw      $a1, 0($s1)             # the first glyph
+    andi    $a3, $s2, 0x10          # Retrans
+    jal     ModSubGlyphs
     la      $t0, g_ModSub
-    sh      $v0, 16($t0)            # w[0]
-mss_eol:
-    lbu     $t7, 0($s3)
-    beqz    $t7, mss_one
-    beq     $t7, 10, mss_two        # \n
-    beq     $t7, 12, mss_one        # \f
-    addiu   $s3, $s3, 1
-    b       mss_eol
-mss_one:
-    move    $v0, $zero
-    b       mss_w1
-mss_two:
-    addiu   $a0, $s3, 1
-    li      $a1, 1
-    andi    $a2, $s2, 0x10
-    jal     ModSubLineDraw
-mss_w1:
+    sh      $v1, 16($t0)            # w[0]
+    sh      $zero, 18($t0)          # w[1]
+    move    $s3, $v1                # the widest
+    lbu     $t7, 0($a0)             # (a0: where the line ended)
+    bne     $t7, 10, mss_band
+    addiu   $a0, $a0, 1
+    move    $a1, $v0
+    addiu   $a2, $a2, 12
+    jal     ModSubGlyphs
     la      $t0, g_ModSub
-    sh      $v0, 18($t0)            # w[1]
-mss_place:
-    la      $t0, g_ModSub
-    lh      $t1, 16($t0)            # w[0]
-    lh      $t2, 18($t0)            # w[1]
-    li      $t3, 208                # y: one line
-    beqz    $t2, mss_y
-    li      $t3, 196                # two lines
-mss_y:
-    li      $t5, 128
-    sra     $t4, $t1, 1
-    subu    $t4, $t5, $t4
-    sh      $t4, 8($s1)             # x0
-    sh      $t3, 0xA($s1)           # y0
-    li      $t6, 8                  # DRAW_HIDE
-    beqz    $s2, mss_d0
-    beqz    $t1, mss_d0
-    move    $t6, $zero              # DRAW_DEFAULT
-mss_d0:
-    sh      $t6, 0x32($s1)
-    lw      $s1, 0($s1)             # the second line's sprite
-    sra     $t4, $t2, 1
-    subu    $t4, $t5, $t4
-    sh      $t4, 8($s1)
-    addiu   $t7, $t3, 12
-    sh      $t7, 0xA($s1)
-    li      $t6, 8
-    beqz    $s2, mss_d1
-    beqz    $t2, mss_d1
-    move    $t6, $zero
-mss_d1:
-    sh      $t6, 0x32($s1)
-    lw      $s1, 0($s1)             # the band
-    move    $t4, $t1                # max(w[0], w[1])
-    slt     $t6, $t1, $t2
-    beqz    $t6, mss_w
-    move    $t4, $t2
-mss_w:
-    sra     $t4, $t4, 1
+    sh      $v1, 18($t0)            # w[1]
+    slt     $t6, $s3, $v1
+    beqz    $t6, mss_band
+    move    $s3, $v1
+mss_band:
+    beqz    $s3, mss_ret            # (no text: no band)
+    sra     $t4, $s3, 1
     li      $t6, 120
     subu    $t6, $t6, $t4           # 128 - w / 2 - 8
     sh      $t6, 8($s1)
@@ -320,16 +299,12 @@ mss_w:
     addiu   $t6, $t4, 136           # 128 + w / 2 + 8
     sh      $t6, 0x14($s1)
     sh      $t6, 0x2C($s1)
-    addiu   $t6, $t3, -2
-    sh      $t6, 0xA($s1)
-    sh      $t6, 0x16($s1)
+    sh      $s0, 0xA($s1)
+    sh      $s0, 0x16($s1)
     li      $t6, 222
     sh      $t6, 0x22($s1)
     sh      $t6, 0x2E($s1)
-    li      $t6, 8                  # DRAW_HIDE
-    beqz    $s2, mss_d2
     li      $t6, 0x11               # DRAW_TPAGE | DRAW_TRANSP
-mss_d2:
     sh      $t6, 0x32($s1)
 mss_ret:
     lw      $ra, 36($sp)
@@ -341,125 +316,75 @@ mss_ret:
     jr      $ra
     .end ModSubShow
 
-# ModSubLineDraw(s, line, rt): one line of s (up to \n, \f or the end)
-# into text band `line` (VRAM 2, 0x180 + 12 * line); returns its width.
-# rt: the RT pack's ModRtText (12 px; ASCII letters / spaces, Shift-JIS
-# punctuation via g_ModSubPunct / g_ModSubSjis) into the strip at
-# 0x801E8000, uploaded; else (or if a glyph is missing) the 8x8 font's
-# glyphs copied from VRAM 0x380, 0xF0 (as the US cutscenes).
+# ModSubGlyphs(s, p, y, rt): one line of s (up to \n, \f or the end) as
+# glyph sprites from p on, centred on x 128 at y. rt: the patch's 8 px
+# font (tile c + 0x60, advance g_ModRtW8[c], c = the character - 0x20),
+# else the 8x8 font (tile c, 8 px). Returns v0 = the next unused sprite
+# (NULL: none left, the rest of the line not drawn), v1 = the width,
+# a0 = the line's end; a2 / a3 kept. A leaf: t registers only.
     .align 2
-    .globl ModSubLineDraw
-    .ent ModSubLineDraw
-ModSubLineDraw:
-    addiu   $sp, $sp, -112          # 16 rect, 24 buf[72], 96 saves
-    sw      $ra, 108($sp)
-    sw      $s2, 104($sp)
-    sw      $s1, 100($sp)
-    sw      $s0, 96($sp)
-    move    $s0, $a0                # s
-    sll     $s1, $a1, 1
-    addu    $s1, $s1, $a1
-    sll     $s1, $s1, 2
-    addiu   $s1, $s1, 0x180         # the band's VRAM y
-    li      $t0, 0x801E8000         # the strip (DEMO_KEY_PTR)
-    addiu   $t1, $t0, 1800          # 120 B x 15 rows
-mld_clr:
-    sw      $zero, 0($t0)
-    addiu   $t0, $t0, 4
-    bne     $t0, $t1, mld_clr
-    move    $s2, $zero              # ModRtText's 1 + width
-    beqz    $a2, mld_up
-    addiu   $t2, $sp, 24            # buf
-    move    $t3, $s0
-mld_cvt:
-    lbu     $t4, 0($t3)
-    addiu   $t3, $t3, 1
-    beqz    $t4, mld_rt
-    beq     $t4, 10, mld_rt
-    beq     $t4, 12, mld_rt
-    la      $t5, g_ModSubPunct
-    la      $t6, g_ModSubSjis
-mld_pun:
-    lbu     $t7, 0($t5)
-    beqz    $t7, mld_put
-    beq     $t7, $t4, mld_sj
-    addiu   $t5, $t5, 1
-    addiu   $t6, $t6, 2
-    b       mld_pun
-mld_sj:
-    lhu     $t7, 0($t6)
-    srl     $t8, $t7, 8
-    sb      $t8, 0($t2)
-    addiu   $t2, $t2, 1
-    move    $t4, $t7
-mld_put:
-    sb      $t4, 0($t2)
-    addiu   $t2, $t2, 1
-    b       mld_cvt
-mld_rt:
-    sb      $zero, 0($t2)
-    li      $t0, 0x8013794C         # DRA menu.c D_8013794C: its line
-    lw      $s2, 0($t0)
-    li      $t1, 0x801E8000
-    sw      $t1, 0($t0)
-    addiu   $a0, $sp, 24
-    li      $a1, 120
-    li      $t9, 0x8013B6A0         # MOD_RT_FONT_ADDR: ModRtText
-    jalr    $t9
-    li      $t0, 0x8013794C
-    sw      $s2, 0($t0)
-    move    $s2, $v0
-mld_up:
-    li      $t0, 2
-    sh      $t0, 16($sp)            # rect.x
-    sh      $s1, 18($sp)            # rect.y
-    li      $t0, 60
-    sh      $t0, 20($sp)            # rect.w
-    li      $t0, 12
-    sh      $t0, 22($sp)            # rect.h
-    addiu   $a0, $sp, 16
-    li      $a1, 0x801E8000 + 2 * 120   # its rows 2..13
-    jal     LoadImage
-    move    $a0, $zero
-    jal     DrawSync
-    addiu   $v0, $s2, -1
-    bnez    $s2, mld_ret            # ModRtText drew it
-    li      $t0, 2
-    sh      $t0, 20($sp)
-    li      $t0, 8
-    sh      $t0, 22($sp)
-    move    $s2, $zero              # i
-mld_ch:
-    addu    $t0, $s0, $s2
+    .globl ModSubGlyphs
+    .ent ModSubGlyphs
+ModSubGlyphs:
+    la      $t8, g_ModSubW8
+    lw      $t8, 0($t8)             # the RT 8 px advances
+    move    $t0, $a0
+    move    $v1, $zero
+msg_m:                              # the width
     lbu     $t1, 0($t0)
-    beqz    $t1, mld_w8
-    beq     $t1, 10, mld_w8
-    beq     $t1, 12, mld_w8
-    andi    $t2, $t1, 0xF
-    sll     $t2, $t2, 1
-    addiu   $t2, $t2, 0x380
-    sh      $t2, 16($sp)            # the glyph's VRAM x
-    andi    $t2, $t1, 0xF0
-    srl     $t2, $t2, 1
-    addiu   $t2, $t2, 0xF0
-    sh      $t2, 18($sp)            # its y
-    addiu   $a0, $sp, 16
-    sll     $a1, $s2, 1
-    addiu   $a1, $a1, 2
-    addiu   $a2, $s1, 2
-    jal     MoveImage
-    addiu   $s2, $s2, 1
-    b       mld_ch
-mld_w8:
-    sll     $v0, $s2, 3
-mld_ret:
-    lw      $ra, 108($sp)
-    lw      $s2, 104($sp)
-    lw      $s1, 100($sp)
-    lw      $s0, 96($sp)
-    addiu   $sp, $sp, 112
+    beqz    $t1, msg_x
+    beq     $t1, 10, msg_x
+    beq     $t1, 12, msg_x
+    addiu   $t1, $t1, -0x20
+    li      $t2, 8
+    beqz    $a3, msg_ma
+    sltiu   $t3, $t1, 0x60          # MOD_RT8_CHARS
+    beqz    $t3, msg_ma
+    addu    $t3, $t8, $t1
+    lbu     $t2, 0($t3)
+msg_ma:
+    addu    $v1, $v1, $t2
+    addiu   $t0, $t0, 1
+    b       msg_m
+msg_x:
+    sra     $t4, $v1, 1
+    li      $t5, 128
+    subu    $t5, $t5, $t4           # x
+    move    $v0, $a1
+msg_p:                              # the glyphs
+    lbu     $t1, 0($a0)
+    beqz    $t1, msg_ret
+    beq     $t1, 10, msg_ret
+    beq     $t1, 12, msg_ret
+    addiu   $t1, $t1, -0x20
+    li      $t2, 8
+    move    $t6, $t1                # the tile
+    beqz    $a3, msg_pa
+    sltiu   $t3, $t1, 0x60          # MOD_RT8_CHARS
+    beqz    $t3, msg_pa
+    addu    $t3, $t8, $t1
+    lbu     $t2, 0($t3)
+    addiu   $t6, $t1, 0x60          # MOD_RT8_TILE0
+msg_pa:
+    beqz    $t1, msg_adv            # a space: no sprite
+    beqz    $v0, msg_adv            # no sprite left
+    sh      $t5, 8($v0)             # x0
+    sh      $a2, 0xA($v0)           # y0
+    andi    $t7, $t6, 0xF
+    sll     $t7, $t7, 3
+    sb      $t7, 0xC($v0)           # u0
+    andi    $t7, $t6, 0xF0
+    srl     $t7, $t7, 1
+    sb      $t7, 0xD($v0)           # v0
+    sh      $zero, 0x32($v0)        # DRAW_DEFAULT
+    lw      $v0, 0($v0)
+msg_adv:
+    addu    $t5, $t5, $t2
+    addiu   $a0, $a0, 1
+    b       msg_p
+msg_ret:
     jr      $ra
-    .end ModSubLineDraw
+    .end ModSubGlyphs
 
     .set pop
     .popsection
