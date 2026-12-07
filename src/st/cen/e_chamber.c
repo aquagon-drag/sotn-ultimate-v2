@@ -571,7 +571,10 @@ void EntityPlatform(Entity* self) {
         CutsceneCameraPan(0x200);
         g_Player.padSim = PAD_NONE;
         g_Player.demo_timer = 1;
-        if (g_CutsceneFlags & 2) {
+        // and the camera's pan done: a skipped script ends before it, and
+        // step 11's y 0x100 with a short height kept the camera below the
+        // arena (Gerardo, 2026-12-07)
+        if ((g_CutsceneFlags & 2) && g_Tilemap.height == 0x200) {
             g_PauseAllowed = true;
             g_unkGraphicsStruct.pauseEnemies = 0;
             g_ModMariaFight = 1;
@@ -593,6 +596,7 @@ void EntityPlatform(Entity* self) {
         g_Tilemap.y = 0x100;
         g_Tilemap.x = 0x100;
         g_Tilemap.width = 0x200;
+        g_Tilemap.height = 0x200; // (as the PSP's SetTilemap)
         break;
     case 12:
         // 060DE1D8: Alucard walks to the room's middle

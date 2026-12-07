@@ -418,6 +418,9 @@ static void WarpPick(Entity* self) {
         WarpPickClose();
         g_WpHoldUp = 1;
         g_PauseAllowed = true;
+        // the picker's frames left 128 here: Alucard was held ~2 s after
+        // a cancel (Gerardo, 2026-12-07)
+        g_Player.demo_timer = 0;
         self->step = g_WpBack;
         return;
     }
