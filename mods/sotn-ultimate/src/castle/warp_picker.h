@@ -65,6 +65,7 @@ static s32 g_WpDest;   // the chosen room (the warp step), -1 = the cycle
 static s32 g_WpFade;   // 0..WP_OPEN
 static s32 g_WpTick;   // the dot's pulse
 static s32 g_WpHoldUp; // after a cancel: Up must be released first
+static s32 g_WpRelease; // after a cancel: held until its button is let go
 static s32 g_WpShown;  // the band's room + 1 (0: none)
 static s32 g_WpView;   // the castle shown (0 normal, 1 reverse)
 static s32 g_WpCross;  // the chosen room is in the other castle
@@ -311,6 +312,7 @@ static void WarpPickOpen(Entity* self) {
     Primitive* prim;
 
     g_WpBack = self->step; // (1; the reverse room's 8: its platform lowering)
+    g_WpRelease = 0;
     g_WpSel = self->params;
 #if WP_CASTLE == 0
     // while this is the only normal warp room found, start on the
@@ -374,6 +376,18 @@ static void WarpPick(Entity* self) {
     g_Player.padSim = 0;
     g_Player.demo_timer = 128;
     g_PauseAllowed = false;
+    if (g_WpRelease) {
+        // a cancel: Alucard held until the button is let go, else DRA
+        // reads it as tapped once he is free (Triangle backdashed, X
+        // jumped; Gerardo, 2026-12-07)
+        if (!(g_pads[0].pressed & (PAD_CIRCLE | PAD_TRIANGLE | PAD_CROSS))) {
+            g_WpRelease = 0;
+            g_Player.demo_timer = 1; // (DRA's own countdown ends it)
+            g_PauseAllowed = true;
+            self->step = g_WpBack;
+        }
+        return;
+    }
     if (!g_WpHave) {
         self->step = 1;
         return;
@@ -417,11 +431,7 @@ static void WarpPick(Entity* self) {
          g_WpView == WP_CASTLE)) {
         WarpPickClose();
         g_WpHoldUp = 1;
-        g_PauseAllowed = true;
-        // the picker's frames left 128 here: Alucard was held ~2 s after
-        // a cancel (Gerardo, 2026-12-07)
-        g_Player.demo_timer = 0;
-        self->step = g_WpBack;
+        g_WpRelease = 1; // (then the steps above until it is let go)
         return;
     }
     if (pad & PAD_CROSS) {
