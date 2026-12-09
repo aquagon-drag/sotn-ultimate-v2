@@ -49,7 +49,7 @@ import { buildMaria2Sd } from "./mar2_sounds.ts";
 import { buildStageBank, STAGE_BANKS } from "./stage_sounds.ts";
 import { buildNo3Bank, rideBank, rideInputs } from "./no3_sounds.ts";
 import { pspTextBytes, writeText, type TextRun } from "./psp_text.ts";
-import { TXT_RT_FILES, txtRtBytes, type TxtRtRecipe } from "./txt_rt.ts";
+import { txtRtBytes, txtRtFiles, type TxtRtRecipe } from "./txt_rt.ts";
 import { buildSfxBank, buildSfxJp, buildSfxPsp, type SfxManifest } from "./psp_sfx.ts";
 import { encodeSaturnTrack, type MusicTrack } from "./saturn_music.ts";
 import { writeFile } from "./sector.ts";
@@ -131,7 +131,7 @@ export interface Manifest {
     dub: DubStream[]; // the PSP / JP dub lines (mods/sotn-ultimate/tools/psp_dub.py)
     // Gerardo's Retrans wording (disks/jpre/rt_overrides.tsv): ["table\tindex\tfield", action, text]
     rtOverrides?: [string, string, string | null][];
-    txtRt?: Record<string, TxtRtRecipe>; // per disc file, its Retrans bytes' sources (src/txt_rt.ts)
+    txtRt?: TxtRtRecipe; // the Retrans text's sources on the patched JP disc (src/txt_rt.ts)
     songs: SongStream[]; // gen_saturn_music.py ONESHOTS
     gruntNotes: Record<string, number[]>; // sfx_config.yaml vab 1: "prog,tone" -> notes
     sfx: SfxManifest; // the PSP stage / familiar banks (mods/sotn-ultimate/tools/builder/node/sfx_manifest.py)
@@ -432,16 +432,16 @@ export const CONVERTERS: Record<string, [string, Converter]> = {
         buildBanners((p) => d.jp.readFile(p), (p) => d.psp.readFile("PSP_GAME/USRDIR/res/ps/" + p))],
     // the Retrans area names: the warp picker's (WRP / RWRP warp_names.h),
     // the file select's and the Select map's (MOD_SEL_RT_PLACES in SEL): src/rt_names.ts
-    // the Retrans text pack's bytes in SD/TXT_RT.BIN, the Librarian's in LIB.BIN (src/txt_rt.ts)
+    // the Retrans text: SD/TXT_RT.BIN's pack, the Librarian's, the cutscenes' copies (src/txt_rt.ts)
     txt_rt: ["Retranslation text", async (d, m) => {
         const files = new Map<string, Uint8Array>();
-        for (const f of TXT_RT_FILES) {
+        for (const f of txtRtFiles(m.txtRt!)) {
             files.set(f, await d.jp.readFile(f));
         }
         const out = new Map<string, Uint8Array>();
         for (const s of m.spans) {
             if (s.kind === "text" && s.gen === "txt_rt") {
-                out.set(s.key ?? s.path, txtRtBytes(files, m.txtRt![s.path], s.runs));
+                out.set(s.key ?? s.path, txtRtBytes(files, m.txtRt!, s.path, s.runs));
             }
         }
         return out;

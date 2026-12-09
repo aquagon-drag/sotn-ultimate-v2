@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // SOTN Ultimate Alternate: the retranslation's bytes in SD/TXT_RT.BIN (the
 // RT text pack, mods/sotn-ultimate/tools/text_packs.py: the strings, the save
-// messages, the 12 px font and the 8 px advances, the endings' copy) and in
-// ST/LIB/LIB.BIN (text_rt.lib_rt's mod_lib_rt.h), made from the player's
-// patched Japanese disc. node/txt_rt_recipe.py lists, for
+// messages, the 12 px font and the 8 px advances, the endings' copy), in
+// ST/LIB/LIB.BIN (text_rt.lib_rt's mod_lib_rt.h) and in the cutscenes' RT
+// copies (psp_script.py), made from the player's patched Japanese disc. node/txt_rt_recipe.py lists, for
 // the release, where each one comes from: a source is a run of a JP file's
 // bytes, as they are or decoded and encoded again as the pack has it (src/
 // text_rt.ts); a run puts a stretch of a source at a file offset. The chunks'
@@ -16,13 +16,18 @@ import { decodeRun, encodeLenient, Jp } from "./text_rt.ts";
 export type TxtRtSrc = [string, string, number, number, string];
 export interface TxtRtRecipe {
     srcs: TxtRtSrc[];
-    csums: [number, number, number][]; // per chunk: start, size, the sum of its other words
+    // per disc file: TXT_RT.BIN's chunks [start, size, the sum of their other words]
+    files: Record<string, { csums: [number, number, number][] }>;
 }
 
-export const TXT_RT_FILES = ["DRA.BIN", "ST/SEL/SEL.BIN", "ST/LIB/LIB.BIN"];
+// the patched JP disc's files the sources read
+export function txtRtFiles(r: TxtRtRecipe): string[] {
+    return [...new Set(["DRA.BIN", ...r.srcs.map((s) => s[0])])];
+}
 
 // the span's bytes, run after run (a run [dst, -1, chunk, 2]: that chunk's checksum)
-export function txtRtBytes(files: Map<string, Uint8Array>, r: TxtRtRecipe, runs: TextRun[]): Uint8Array {
+export function txtRtBytes(files: Map<string, Uint8Array>, r: TxtRtRecipe, path: string, runs: TextRun[]): Uint8Array {
+    const csums = r.files[path].csums;
     const jp = new Jp(files.get("DRA.BIN")!);
     const made = new Map<number, Uint8Array>();
     const src = (k: number): Uint8Array => {
@@ -38,7 +43,7 @@ export function txtRtBytes(files: Map<string, Uint8Array>, r: TxtRtRecipe, runs:
         return b;
     };
     const out = new Uint8Array(runs.reduce((s, x) => s + x[3], 0));
-    const sums = r.csums.map(([, , base]) => base);
+    const sums = csums.map(([, , base]) => base);
     const csumAt: [number, number][] = [];
     let at = 0;
     for (const [dst, k, o, n] of runs) {
@@ -49,7 +54,7 @@ export function txtRtBytes(files: Map<string, Uint8Array>, r: TxtRtRecipe, runs:
             if (o + n > b.length) {
                 throw new Error("SD/TXT_RT.BIN: source " + k + " is shorter than the release's");
             }
-            const c = r.csums.findIndex(([s, size]) => dst >= s + 8 && dst + n <= s + size);
+            const c = csums.findIndex(([s, size]) => dst >= s + 8 && dst + n <= s + size);
             for (let j = 0; j < n; j++) {
                 out[at + j] = b[o + j];
                 if (c >= 0) {

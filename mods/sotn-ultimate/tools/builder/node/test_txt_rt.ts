@@ -6,22 +6,24 @@ import { execFileSync } from "node:child_process";
 import * as fs from "node:fs";
 import * as path from "node:path";
 import { md5 } from "../src/md5.ts";
-import { TXT_RT_FILES, txtRtBytes } from "../src/txt_rt.ts";
+import { txtRtBytes, txtRtFiles } from "../src/txt_rt.ts";
 
 const ROOT = path.resolve(import.meta.dirname, "../../../../..");
 const r = JSON.parse(execFileSync(path.join(ROOT, ".venv/bin/python"),
     [path.join(ROOT, "mods/sotn-ultimate/tools/builder/node/txt_rt_recipe.py")],
     { cwd: ROOT, encoding: "utf8", maxBuffer: 64 << 20 }));
 const jpre = process.env.MOD_JPRE_DIR || path.join(ROOT, "disks/jpre");
-const files = new Map(TXT_RT_FILES.map((f) => [f, new Uint8Array(fs.readFileSync(path.join(jpre, f)))]));
+const files = new Map(txtRtFiles(r).map((f) => [f, new Uint8Array(fs.readFileSync(path.join(jpre, f)))]));
 let bad = 0;
-for (const [disc, built] of [["SD/TXT_RT.BIN", "TXT_RT.BIN"], ["ST/LIB/LIB.BIN", "LIB.BIN"]]) {
+const BUILT: Record<string, string> = { "SD/TXT_RT.BIN": "TXT_RT.BIN", "BIN/CENP.BIN": "CENP.BIN" };
+for (const disc of Object.keys(r.files)) {
+    const built = BUILT[disc] ?? path.basename(disc);
     const rec = r.files[disc];
     const file = new Uint8Array(fs.readFileSync(path.join(ROOT, "build/us", built)));
     if (md5(file) !== rec.md5) {
         throw new Error(disc + ": recipe md5");
     }
-    const text = txtRtBytes(files, rec, rec.runs);
+    const text = txtRtBytes(files, r, disc, rec.runs);
     const blank = file.slice();
     for (const [dst, , , n] of rec.runs) {
         blank.fill(0, dst, dst + n);

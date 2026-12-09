@@ -527,23 +527,23 @@ async function main(): Promise<void> {
         console.log("hollow: %s, %d arrays, %d bytes", gen, spansOf.length, bytes);
     }
 
-    // the Retrans text pack, SD/TXT_RT.BIN, and the Librarian's Retrans text
-    // in ST/LIB/LIB.BIN (src/txt_rt.ts): only their bytes from the patched JP
+    // the Retrans text: SD/TXT_RT.BIN's pack, the Librarian's in LIB.BIN, the
+    // cutscenes' RT copies (src/txt_rt.ts): only its bytes from the patched JP
     // disc are blank (node/txt_rt_recipe.py says where each comes from), and
     // their sectors' EDC/ECC
     {
         const r = JSON.parse(execFileSync(path.join(ROOT, ".venv/bin/python"),
             [path.join(ROOT, "mods/sotn-ultimate/tools/builder/node/txt_rt_recipe.py")],
             { cwd: ROOT, encoding: "utf8", maxBuffer: 64 << 20 }));
-        partial.txtRt = {};
+        partial.txtRt = { srcs: r.srcs, files: {} };
         const txtSpans = [];
-        for (const [p, rec] of Object.entries(r.files) as [string, { md5: string; runs: [number, number, number, number][]; srcs: never; csums: never }][]) {
+        for (const [p, rec] of Object.entries(r.files) as [string, { md5: string; runs: [number, number, number, number][]; csums: [number, number, number][] }][]) {
             const e = await iso.lookup(p);
             const file = await iso.readFile(p);
             if (md5(file) !== rec.md5) {
                 throw new Error(p + ": txt_rt_recipe.py describes another build of it");
             }
-            partial.txtRt[p] = { srcs: rec.srcs, csums: rec.csums };
+            partial.txtRt.files[p] = { csums: rec.csums };
             const runs = rec.runs;
             const text = new Uint8Array(runs.reduce((s, x) => s + x[3], 0));
             let o = 0;
