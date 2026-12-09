@@ -36,6 +36,23 @@ import { satconvModule } from "./satconv.ts";
 import { buildPrsLinks } from "../src/prs_links.ts";
 import { DRA_GFX_EQUIP_ICON, DRA_PAL_EQUIP_ICON, ICON_BYTES, ICONS, PAL_BYTES, PALETTES } from "../src/saturn_icons.ts";
 import { pspTextBytes, runSectors } from "../src/psp_text.ts";
+import { BANNER_STAGES } from "../src/banner_rt.ts";
+import { SEL_FILES } from "../src/rt_names.ts";
+import { SEL_PLACES_OFF } from "../src/text_rt.ts";
+
+// disks/jpre/rt_overrides.tsv (Gerardo's Retrans wording) for the manifest
+function rtOverrides(): [string, string, string | null][] {
+    const p = path.join(ROOT, "disks/jpre/rt_overrides.tsv");
+    const out: [string, string, string | null][] = [];
+    for (const line of fs.existsSync(p) ? fs.readFileSync(p, "utf8").split("\n") : []) {
+        if (!line.trim() || line.startsWith("#")) {
+            continue;
+        }
+        const f = line.replace(/\r$/, "").split("\t");
+        out.push([f[0] + "\t" + Number(f[1]) + "\t" + f[2], f[3], f.length >= 5 ? f[4] : null]);
+    }
+    return out;
+}
 
 const FILE_SPANS: [string, string][] = [
     // NO3's bank first: psp_sfx builds the PSP dub's NO3 bank on top of it
@@ -85,6 +102,13 @@ const SELF_MAPS: Record<string, [string, number]> = {
 // generated C data compiled into disc files (node/array_spans.ts); a source
 // is used once its gen has a converter in src/build.ts
 const ARRAY_SOURCES: ArraySource[] = [
+    // the Retrans and PSP banners, ST0's title card (src/banner_rt.ts)
+    ...BANNER_STAGES.map((s): ArraySource => ({ gen: "banner_rt", disc: "ST/" + s.toUpperCase() + "/" + s.toUpperCase() + ".BIN",
+        files: ["src/st/" + s + "/mod_banner_rt.h"], map: "build/us/st" + s + ".map", base: 0x80180000 })),
+    { gen: "banner_rt", disc: "ST/ST0/ST0.BIN", files: ["src/st/st0/mod_title_card.h"], map: "build/us/stst0.map", base: 0x80180000 },
+    // the warp picker's names, Retrans ones among them (src/rt_names.ts)
+    { gen: "rt_names", disc: "ST/WRP/WRP.BIN", files: ["build/us/mod/warp_names.h"], map: "build/us/stwrp.map", base: 0x80180000 },
+    { gen: "rt_names", disc: "ST/RWRP/RWRP.BIN", files: ["build/us/mod/warp_names.h"], map: "build/us/strwrp.map", base: 0x80180000 },
     { gen: "mod_rooms", disc: "ST/NP3/NP3.BIN", files: ["src/st/np3/mod_rooms.h"], map: "build/us/stnp3.map", base: 0x80180000 },
     { gen: "mod_rooms", disc: "ST/NO3/NO3.BIN", files: ["src/st/no3/mod_rooms.h"], map: "build/us/stno3.map", base: 0x80180000 },
     { gen: "mod_rooms", disc: "ST/RNO3/RNO3.BIN", files: ["src/st/rno3/mod_rooms.h"], map: "build/us/strno3.map", base: 0x80180000 },
@@ -250,7 +274,8 @@ async function main(): Promise<void> {
         [path.join(ROOT, "mods/sotn-ultimate/tools/builder/node/sfx_manifest.py")], { cwd: ROOT, encoding: "utf8" }));
     const sfxCfg = sfxConfig([...new Set([...marCfgIds(), ...cenCfgIds(), ...cenpCfgIds(), ...stageCfgIds(), 0x719, 0x7D1, 0x79E, 0x7A0, 0x7A1])]);
     const ric2Syms = ric2SymsOf();
-    const partial = { bestiaryBits: bestiaryBits(), gruntNotes: gruntNotes(), sfx, sfxCfg, ric2Syms } as unknown as Manifest;
+    const partial = { bestiaryBits: bestiaryBits(), gruntNotes: gruntNotes(), sfx, sfxCfg, ric2Syms,
+                      rtOverrides: rtOverrides() } as unknown as Manifest;
     const made = new Map<string, Uint8Array>();
     for (const gen of new Set([...FILE_SPANS.map(([, g]) => g), ...PART_SPANS.map(([, , g]) => g)])) {
         const [, conv] = CONVERTERS[gen];
@@ -430,6 +455,17 @@ async function main(): Promise<void> {
             const bytes = file.slice(ed.offset, ed.offset + size);
             arraySpans.push({ kind: "array", path: ed.overlay, name: ed.name, lba: e.lba, offset: ed.offset, size,
                               md5: md5(bytes), gen: "prs_links", bytes });
+        }
+    }
+    // ... and the Retrans places blob at SEL's fixed MOD_SEL_RT_PLACES (src/rt_names.ts)
+    {
+        const names = await CONVERTERS.rt_names[1](discs, partial, { audio: audioModule, satconv: satconvModule }, () => {});
+        for (const p of SEL_FILES) {
+            const size = names.get(p + "@sel_rt_places")!.length; // (the blob; the room's rest is retail data)
+            const e = await iso.lookup(p);
+            const bytes = (await iso.readFile(p)).slice(SEL_PLACES_OFF, SEL_PLACES_OFF + size);
+            arraySpans.push({ kind: "array", path: p, name: "sel_rt_places", lba: e.lba, offset: SEL_PLACES_OFF,
+                              size, md5: md5(bytes), gen: "rt_names", bytes });
         }
     }
     for (const src of ARRAY_SOURCES.filter((s) => s.gen in CONVERTERS)) {
@@ -680,6 +716,7 @@ async function main(): Promise<void> {
         name,
         source: { size: usSize, md5: md5(new Uint8Array(fs.readFileSync(us))) },
         hollow: { md5: md5(img) },
+        rtOverrides: partial.rtOverrides,
         target: { size: img.length, md5: md5(new Uint8Array(fs.readFileSync(full))) },
         xaLba: xa.lba,
         spans,

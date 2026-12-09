@@ -22,6 +22,9 @@ import { buildPrsLinks } from "./prs_links.ts";
 import { buildFmap } from "./fmap.ts";
 import { buildMarHud } from "./mar_hud.ts";
 import { rtFont8 } from "./rt_font8.ts";
+import { buildBanners } from "./banner_rt.ts";
+import { buildRtNames } from "./rt_names.ts";
+import { overridesOf } from "./text_rt.ts";
 
 // gen_rt_font8.py, every build: the US "・" (font tile 0x65) also on tile
 // MOD_US_DOT_TILE (0xCC) of the font page (file 0x30000, 64 bytes a row),
@@ -125,6 +128,8 @@ export interface Manifest {
     bestiaryBits: number[];
     music: { tracks: MusicTrack[]; minSeconds: number };
     dub: DubStream[]; // the PSP / JP dub lines (mods/sotn-ultimate/tools/psp_dub.py)
+    // Gerardo's Retrans wording (disks/jpre/rt_overrides.tsv): ["table\tindex\tfield", action, text]
+    rtOverrides?: [string, string, string | null][];
     songs: SongStream[]; // gen_saturn_music.py ONESHOTS
     gruntNotes: Record<string, number[]>; // sfx_config.yaml vab 1: "prog,tone" -> notes
     sfx: SfxManifest; // the PSP stage / familiar banks (mods/sotn-ultimate/tools/builder/node/sfx_manifest.py)
@@ -418,6 +423,15 @@ export const CONVERTERS: Record<string, [string, Converter]> = {
     // with the Saturn's Garden cells (src/fmap.ts)
     mar_hud: ["Saturn Maria HUD", async (d) => new Map([
         ["BIN/F_GAME2.BIN", await rtFont8Of(d, usDotTile(await buildMarHud((p) => d.saturn.readFile(p), (p) => d.ps1Fs.readFile(p))))]])],
+    // the area banners and ST0's title card under Script = Retrans (the
+    // patched Japanese disc's art) and Script = PSP (the UMD's, resampled):
+    // src/banner_rt.ts, src/st/<s>/mod_banner_rt.h, src/st/st0/mod_title_card.h
+    banner_rt: ["Retranslation and PSP area banners", async (d) =>
+        buildBanners((p) => d.jp.readFile(p), (p) => d.psp.readFile("PSP_GAME/USRDIR/res/ps/" + p))],
+    // the Retrans area names: the warp picker's (WRP / RWRP warp_names.h),
+    // the file select's and the Select map's (MOD_SEL_RT_PLACES in SEL): src/rt_names.ts
+    rt_names: ["Retranslation area names", async (d, m) => buildRtNames(await d.jp.readFile("DRA.BIN"),
+        await d.jp.readFile("ST/SEL/SEL.BIN"), await d.ps1Fs.readFile("BIN/F_GAME.BIN"), overridesOf(m.rtOverrides))],
     // Script = Retrans: the patch's 8 px glyphs in F_GAME's font page too (src/rt_font8.ts)
     rt_font8: ["Retranslation 8 px font", async (d) => new Map([
         ["BIN/F_GAME.BIN", await rtFont8Of(d, (await d.ps1Fs.readFile("BIN/F_GAME.BIN")).slice())]])],
