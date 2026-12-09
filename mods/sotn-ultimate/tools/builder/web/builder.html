@@ -10,7 +10,7 @@
 
   The short version: the Sega Saturn's exclusive content and the PSP's
   English dub, running on a PlayStation, on one CD, built in your browser
-  from your own three discs. Below is the longer one.
+  from your own four discs. Below is the longer one.
 
 ------------------------------------------------------------------------------
 1. Standing on the decompilation
@@ -370,7 +370,7 @@ footer { text-align: center; color: var(--faint); font-size: 13px; margin-top: 8
     <h1>SOTN Ultimate</h1>
     <div class="edition" id="edition">PS1 Version</div>
     <div class="rule">&#x2766;</div>
-    <p class="lede">Builds the patched disc from your own three discs. Everything runs in this page,
+    <p class="lede">Builds the patched disc from your own four discs. Everything runs in this page,
       on your device; nothing is uploaded. Works best on a PC with Chrome, Edge or Firefox. On a phone,
       add the discs one at a time with their choose buttons; the build holds the whole disc in memory,
       so it needs a phone with plenty of free memory.</p>
@@ -424,7 +424,7 @@ const patchBytes = () => Uint8Array.from(atob(PATCH_B64), (c) => c.charCodeAt(0)
 const found = {};
 let result = null, building = false;
 
-const SLOTS = { ps1: ["PS1", "PlayStation"], saturn: ["SAT", "Sega Saturn"], psp: ["PSP", "PSP"] };
+const SLOTS = { ps1: ["PS1", "PlayStation"], saturn: ["SAT", "Sega Saturn"], psp: ["PSP", "PSP"], jp: ["JP", "PlayStation"] };
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 const edition = MANIFEST.name.match(/\(([^)]*)\)\s*(.*)$/);
 if (edition) {
@@ -443,7 +443,7 @@ const slot = (cls, tag, name, meta, state) =>
 
 function render() {
   const rows = [];
-  for (const kind of ["ps1", "saturn", "psp"]) {
+  for (const kind of ["ps1", "saturn", "psp", "jp"]) {
     const d = found[kind];
     const [tag, system] = SLOTS[kind];
     const btn = building ? "" : `<button class="pick1">${d ? "change" : "choose"}</button>`;
@@ -451,12 +451,12 @@ function render() {
       : slot(d.ok ? "ready" : "bad", tag, esc(d.note), esc(d.file + " · " + d.serial), (d.ok ? "ready" : "wrong disc") + btn));
   }
   $("items").innerHTML = rows.join("");
-  const missing = ["ps1", "saturn", "psp"].filter((k) => !(found[k] && found[k].ok)).length;
+  const missing = ["ps1", "saturn", "psp", "jp"].filter((k) => !(found[k] && found[k].ok)).length;
   $("build").disabled = building || missing > 0;
   $("buildSub").textContent = building ? "working…" : missing ? `waiting for ${missing} more` : "all set";
 }
 
-const ROW = { ps1: "PS1", saturn: "Saturn", psp: "PSP" };
+const ROW = { ps1: "PS1", saturn: "Saturn", psp: "PSP", jp: "JP PS1" };
 
 // files: a copy (the input's live list changes with the next pick)
 async function add(files) {
@@ -528,7 +528,7 @@ $("build").onclick = async () => {
     const tools = { audio: () => AudioCore({ print: () => {}, printErr: () => {} }),
                     satconv: () => SaturnAssets({ print: () => {}, printErr: () => {},
                                                   preRun: [(m) => { m.ENV.SOTN_MOD_UNCAPPED = "1"; }] }) };
-    result = await buildDisc({ ps1: found.ps1.source, ps1Fs: found.ps1.fs, saturn: found.saturn.fs, psp: found.psp.fs },
+    result = await buildDisc({ ps1: found.ps1.source, ps1Fs: found.ps1.fs, saturn: found.saturn.fs, psp: found.psp.fs, jp: found.jp.fs },
                              patch, MANIFEST, tools, log);
     lines.push("Done");
     show();

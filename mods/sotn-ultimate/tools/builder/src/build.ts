@@ -21,10 +21,17 @@ import { buildModRooms, type GenResult } from "./mod_rooms.ts";
 import { buildPrsLinks } from "./prs_links.ts";
 import { buildFmap } from "./fmap.ts";
 import { buildMarHud } from "./mar_hud.ts";
+import { rtFont8 } from "./rt_font8.ts";
 
 // gen_rt_font8.py, every build: the US "・" (font tile 0x65) also on tile
 // MOD_US_DOT_TILE (0xCC) of the font page (file 0x30000, 64 bytes a row),
 // for the System screen's locked rows (SOTN Ultimate Alternate add-on)
+// gen_rt_font8.py on one file, from the PS1 and the patched Japanese discs
+async function rtFont8Of(d: Discs, buf: Uint8Array): Promise<Uint8Array> {
+    const us = await d.ps1Fs.readFile("BIN/F_GAME.BIN");
+    return rtFont8(buf, us.slice(0x30000, 0x32000), await d.jp.readFile("DRA.BIN"), await d.jp.readFile("BIN/F_GAME.BIN"));
+}
+
 export function usDotTile(f: Uint8Array): Uint8Array {
     const at = (t: number, y: number): number => 0x30000 + ((t >> 4) * 8 + y) * 64 + (t & 15) * 4;
     for (let y = 0; y < 8; y++) {
@@ -147,6 +154,7 @@ export interface Discs {
     ps1Fs: IsoFs;
     saturn: IsoFs;
     psp: IsoFs;
+    jp: IsoFs; // the patched Japanese PS1 disc (Script = Retrans: the retranslation's text and fonts)
     out?: IsoFs; // the disc being built (buildDisc sets it): a mod tool's file a converter starts from
 }
 
@@ -409,7 +417,10 @@ export const CONVERTERS: Record<string, [string, Converter]> = {
     // the Saturn Maria's HUD art in F_GAME2 (src/mar_hud.ts), the castle map
     // with the Saturn's Garden cells (src/fmap.ts)
     mar_hud: ["Saturn Maria HUD", async (d) => new Map([
-        ["BIN/F_GAME2.BIN", usDotTile(await buildMarHud((p) => d.saturn.readFile(p), (p) => d.ps1Fs.readFile(p)))]])],
+        ["BIN/F_GAME2.BIN", await rtFont8Of(d, usDotTile(await buildMarHud((p) => d.saturn.readFile(p), (p) => d.ps1Fs.readFile(p))))]])],
+    // Script = Retrans: the patch's 8 px glyphs in F_GAME's font page too (src/rt_font8.ts)
+    rt_font8: ["Retranslation 8 px font", async (d) => new Map([
+        ["BIN/F_GAME.BIN", await rtFont8Of(d, (await d.ps1Fs.readFile("BIN/F_GAME.BIN")).slice())]])],
     fmap: ["castle map", async (d) => new Map([
         ["F_MAP.BIN", await buildFmap((p) => d.saturn.readFile(p), (p) => d.ps1Fs.readFile(p))]])],
     // the Saturn rooms grafted into PS1 stages (src/mod_rooms.ts: NP3, NO3,

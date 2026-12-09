@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// node mods/sotn-ultimate/tools/builder/node/test_builder_bundle.cjs PATCHDIR PS1.bin SATURN.bin PSP.iso
+// node mods/sotn-ultimate/tools/builder/node/test_builder_bundle.cjs PATCHDIR PS1.bin SATURN.bin PSP.iso JP.bin
 // dist/builder_core.js run as the builder page runs it (a classic script):
 // identify the discs, build, print the result's md5.
 const vm = require("vm");
@@ -32,7 +32,7 @@ const src = (p) => {
     const patch = new Uint8Array(fs.readFileSync(path.join(dir, m.name + ".builder.xdelta")));
     let last = "";
     const img = await S.build.buildDisc({ ps1: found.ps1.source, ps1Fs: found.ps1.fs, saturn: found.saturn.fs,
-                                          psp: found.psp.fs }, patch, m, { audio: () => require(path.join(MOD_WORK, "builder/audio/audio_core.js"))({ print() {}, printErr() {} }),
+                                          psp: found.psp.fs, jp: found.jp.fs }, patch, m, { audio: () => require(path.join(MOD_WORK, "builder/audio/audio_core.js"))({ print() {}, printErr() {} }),
                                           satconv: () => require(path.join(MOD_WORK, "builder/satconv/saturn_assets.js"))({ print() {}, printErr() {}, preRun: [(mod) => { mod.ENV.SOTN_MOD_UNCAPPED = "1"; }] }) }, (s) => { if (s !== last) console.log(" ", s); last = s; });
     console.log("result md5", S.md5.md5(img), "expected", m.target.md5);
 })().catch((e) => { console.error("FAILED:", e.message); process.exit(1); });

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// node mods/sotn-ultimate/tools/builder/node/make_hollow.ts FULL.bin US_TRACK1.bin SATURN_TRACK1.bin PSP.iso OUTDIR
+// node mods/sotn-ultimate/tools/builder/node/make_hollow.ts FULL.bin US_TRACK1.bin SATURN_TRACK1.bin PSP.iso JP_TRACK1.bin OUTDIR
 // The release side of the builder: blanks every Saturn/PSP span of the full
 // image, writes the xdelta3 patch US Track 1 -> hollow image (-S none: the
 // page's decoder reads no secondary compression) and manifest.json.
@@ -54,6 +54,7 @@ const FILE_SPANS: [string, string][] = [
     ["ST/CEN/SD_ZKCEN.VH", "cen_sounds"],
     ["ST/CEN/SD_ZKCEN.VB", "cen_sounds"],
     ["BIN/F_GAME2.BIN", "mar_hud"],
+    ["BIN/F_GAME.BIN", "rt_font8"],
     ["F_MAP.BIN", "fmap"],
     ["ST/TE1/F_TE1.BIN", "stage_gdn"],
     ["ST/TE2/F_TE2.BIN", "stage_prs"],
@@ -234,7 +235,7 @@ function dubStreams(): { streams: DubStream[]; built: Map<string, string> } {
 }
 
 async function main(): Promise<void> {
-    const [full, us, sat, psp, out] = process.argv.slice(2);
+    const [full, us, sat, psp, jp, out] = process.argv.slice(2);
     fs.mkdirSync(out, { recursive: true });
     const img = new Uint8Array(fs.readFileSync(full));
     const iso = await IsoFs.open(fileSource(full));
@@ -243,7 +244,8 @@ async function main(): Promise<void> {
     // them: each file must come out as the build made it
     const usSrc = fileSource(us);
     const discs = { ps1: usSrc, ps1Fs: await IsoFs.open(usSrc), saturn: await IsoFs.open(fileSource(sat)),
-                    psp: await IsoFs.open(fileSource(psp)), out: iso };
+                    psp: await IsoFs.open(fileSource(psp)),
+                    jp: await IsoFs.open(fileSource(jp)), out: iso };
     const sfx = JSON.parse(execFileSync(path.join(ROOT, ".venv/bin/python"),
         [path.join(ROOT, "mods/sotn-ultimate/tools/builder/node/sfx_manifest.py")], { cwd: ROOT, encoding: "utf8" }));
     const sfxCfg = sfxConfig([...new Set([...marCfgIds(), ...cenCfgIds(), ...cenpCfgIds(), ...stageCfgIds(), 0x719, 0x7D1, 0x79E, 0x7A0, 0x7A1])]);
@@ -692,7 +694,9 @@ async function main(): Promise<void> {
         songs: music.songs,
     };
     fs.writeFileSync(path.join(out, "manifest.json"), JSON.stringify(manifest));
-    fs.rmSync(hollow);
+    if (!process.env.KEEP_HOLLOW) { // (KEEP_HOLLOW=1: for node/leftover_*.ts)
+        fs.rmSync(hollow);
+    }
     console.log("patch: %s (%d bytes)", patch, fs.statSync(patch).size);
     console.log("target md5 %s, hollow md5 %s", manifest.target.md5, manifest.hollow.md5);
 }
