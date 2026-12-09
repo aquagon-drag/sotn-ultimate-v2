@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // SOTN Ultimate Alternate: the retranslation's bytes in SD/TXT_RT.BIN (the
 // RT text pack, mods/sotn-ultimate/tools/text_packs.py: the strings, the save
-// messages, the 12 px font and the 8 px advances, the endings' copy), made
-// from the player's patched Japanese disc. node/txt_rt_recipe.py lists, for
+// messages, the 12 px font and the 8 px advances, the endings' copy) and in
+// ST/LIB/LIB.BIN (text_rt.lib_rt's mod_lib_rt.h), made from the player's
+// patched Japanese disc. node/txt_rt_recipe.py lists, for
 // the release, where each one comes from: a source is a run of a JP file's
 // bytes, as they are or decoded and encoded again as the pack has it (src/
 // text_rt.ts); a run puts a stretch of a source at a file offset. The chunks'
@@ -11,14 +12,14 @@ import { rt8Table } from "./rt_font8.ts";
 import type { TextRun } from "./psp_text.ts";
 import { decodeRun, encodeLenient, Jp } from "./text_rt.ts";
 
-// [JP file, "8" | "12" | "raw" | "adv", offset, bytes, "s" | "b" | ""]
+// [JP file, "8" | "12" | "12l" | "raw" | "adv", offset, bytes, "s" | "b" | ""]
 export type TxtRtSrc = [string, string, number, number, string];
 export interface TxtRtRecipe {
     srcs: TxtRtSrc[];
     csums: [number, number, number][]; // per chunk: start, size, the sum of its other words
 }
 
-export const TXT_RT_FILES = ["DRA.BIN", "ST/SEL/SEL.BIN"];
+export const TXT_RT_FILES = ["DRA.BIN", "ST/SEL/SEL.BIN", "ST/LIB/LIB.BIN"];
 
 // the span's bytes, run after run (a run [dst, -1, chunk, 2]: that chunk's checksum)
 export function txtRtBytes(files: Map<string, Uint8Array>, r: TxtRtRecipe, runs: TextRun[]): Uint8Array {
@@ -31,7 +32,7 @@ export function txtRtBytes(files: Map<string, Uint8Array>, r: TxtRtRecipe, runs:
             const data = files.get(f)!;
             b = enc === "raw" ? data.slice(o, o + n)
                 : enc === "adv" ? Uint8Array.from(rt8Table(data).map(([, a]) => a))
-                : Uint8Array.from(encodeLenient(decodeRun(jp, data, o, n, Number(enc)), to));
+                : Uint8Array.from(encodeLenient(decodeRun(jp, data, o, n, enc), to));
             made.set(k, b);
         }
         return b;
@@ -51,7 +52,9 @@ export function txtRtBytes(files: Map<string, Uint8Array>, r: TxtRtRecipe, runs:
             const c = r.csums.findIndex(([s, size]) => dst >= s + 8 && dst + n <= s + size);
             for (let j = 0; j < n; j++) {
                 out[at + j] = b[o + j];
-                sums[c] += ((dst + j) & 1) ? b[o + j] << 8 : b[o + j];
+                if (c >= 0) {
+                    sums[c] += ((dst + j) & 1) ? b[o + j] << 8 : b[o + j];
+                }
             }
         }
         at += n;
