@@ -236,3 +236,42 @@ export function selPlacesBlob(places: Map<number, [string, string]>): Uint8Array
     out.set(body, head.length);
     return out;
 }
+
+// node/txt_rt_recipe.py's sources: n patch bytes at data[o] decoded (8:
+// ENC8; 12: ENC12, 0x01 a new line), renamed
+export function decodeRun(jp: Jp, data: Uint8Array, o: number, n: number, enc: number): string {
+    let out = "";
+    for (let k = o; k < o + n; k++) {
+        const c = data[k];
+        if (enc === 8) {
+            if (c in ENC8_SUB) {
+                out += ENC8_SUB[c];
+            } else if (c < 0x5F) {
+                out += String.fromCharCode(c + 0x20);
+            } else {
+                throw new Error("ENC8 0x" + c.toString(16) + " at 0x" + k.toString(16));
+            }
+        } else if (c === 1) {
+            out += "\n";
+        } else if (c >= 0x80) {
+            const [a, b] = jp.dte[c - 0x80];
+            out += jp.g12(a) + jp.g12(b);
+        } else {
+            out += jp.g12(c);
+        }
+    }
+    return rename(out);
+}
+
+// the text in a US encoding ("s": toS, "b": toBios), the characters it lacks left out
+export function encodeLenient(text: string, to: string): number[] {
+    const out: number[] = [];
+    for (const c of text) {
+        try {
+            out.push(...(to === "s" ? toS(c) : toBios(c)));
+        } catch {
+            // (no code for it)
+        }
+    }
+    return out;
+}

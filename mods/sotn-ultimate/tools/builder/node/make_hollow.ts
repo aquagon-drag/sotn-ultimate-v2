@@ -527,6 +527,49 @@ async function main(): Promise<void> {
         console.log("hollow: %s, %d arrays, %d bytes", gen, spansOf.length, bytes);
     }
 
+    // the Retrans text pack, SD/TXT_RT.BIN (src/txt_rt.ts): only its bytes
+    // from the patched JP disc are blank (node/txt_rt_recipe.py says where
+    // each comes from), and their sectors' EDC/ECC
+    {
+        const r = JSON.parse(execFileSync(path.join(ROOT, ".venv/bin/python"),
+            [path.join(ROOT, "mods/sotn-ultimate/tools/builder/node/txt_rt_recipe.py")],
+            { cwd: ROOT, encoding: "utf8", maxBuffer: 64 << 20 }));
+        const p = "SD/TXT_RT.BIN";
+        const e = await iso.lookup(p);
+        const file = await iso.readFile(p);
+        if (md5(file) !== r.md5) {
+            throw new Error(p + ": txt_rt_recipe.py describes another build of it");
+        }
+        partial.txtRt = { srcs: r.srcs, csums: r.csums };
+        const runs: [number, number, number, number][] = r.runs;
+        const text = new Uint8Array(runs.reduce((s, x) => s + x[3], 0));
+        let o = 0;
+        for (const [dst, , , n] of runs) {
+            text.set(file.subarray(dst, dst + n), o);
+            o += n;
+        }
+        const span = { kind: "text" as const, path: p, key: p + "#rt", lba: e.lba, size: text.length, md5: md5(text),
+                       gen: "txt_rt", runs };
+        const got = await CONVERTERS.txt_rt[1](discs, { ...partial, spans: [span] } as unknown as Manifest,
+                                               { audio: audioModule, satconv: satconvModule }, () => {});
+        if (md5(got.get(span.key) ?? new Uint8Array(0)) !== span.md5) {
+            throw new Error(p + ": the converter txt_rt makes other bytes than the build");
+        }
+        const touched = new Set<number>();
+        for (const [dst, , , n] of runs) {
+            for (let k = 0; k < n; k++) {
+                const at = dst + k;
+                img[(e.lba + Math.floor(at / 2048)) * 2352 + 24 + (at % 2048)] = 0;
+                touched.add(Math.floor(at / 2048));
+            }
+        }
+        for (const t of touched) {
+            img.fill(0, (e.lba + t) * 2352 + 24 + 2048, (e.lba + t + 1) * 2352);
+        }
+        spans.push(span);
+        console.log("hollow: %s, %d bytes from the patched JP disc in %d runs", p, text.length, runs.length);
+    }
+
     const xa = await iso.lookup("SD/XA_STR1.");
     const fd = fs.openSync(full, "r");
     const index = new XaIndex(fd, xa.lba, Math.ceil(xa.size / 2048));
@@ -717,6 +760,7 @@ async function main(): Promise<void> {
         source: { size: usSize, md5: md5(new Uint8Array(fs.readFileSync(us))) },
         hollow: { md5: md5(img) },
         rtOverrides: partial.rtOverrides,
+        txtRt: partial.txtRt,
         target: { size: img.length, md5: md5(new Uint8Array(fs.readFileSync(full))) },
         xaLba: xa.lba,
         spans,
