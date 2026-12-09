@@ -15,7 +15,7 @@ import * as path from "node:path";
 import { execFileSync } from "node:child_process";
 import { IsoFs } from "../src/disc.ts";
 import { md5 } from "../src/md5.ts";
-import { encodeSong, encodeVoice, makeWav, saturnClip, SATURN_VOICE_RATE } from "../src/audio.ts";
+import { encodeSong, encodeVoice, joinXa, makeWav, saturnClip, SATURN_VOICE_RATE } from "../src/audio.ts";
 import { CONVERTERS, VOICES_PER_MODULE, type DubStream, type Manifest, type SongStream } from "../src/build.ts";
 import { encodeSaturnTrack, type MusicTrack } from "../src/saturn_music.ts";
 import { audioModule } from "./audio_cli.ts";
@@ -201,18 +201,32 @@ function dubStreams(): { streams: DubStream[]; built: Map<string, string> } {
                 continue;
             }
             seen.add(e.xa);
-            const meta = JSON.parse(fs.readFileSync(e.xa.replace(/\.xa$/, ".json"), "utf8"));
-            let src: DubStream["src"];
-            const sat = /sat_([0-9A-F]+)\.src\.wav$/.exec(meta.src);
-            if (sat) {
-                src = { saturn: parseInt(sat[1], 16) };
-            } else if (meta.src.startsWith("disks/psp/")) {
-                src = { psp: PSP_RES + meta.src.slice("disks/psp/".length) };
-            } else {
+            const srcOf = (meta: { src: string }): DubStream["src"] => {
+                const sat = /sat_([0-9A-F]+)\.src\.wav$/.exec(meta.src);
+                if (sat) {
+                    return { saturn: parseInt(sat[1], 16) };
+                }
+                if (meta.src.startsWith("disks/psp/")) {
+                    return { psp: PSP_RES + meta.src.slice("disks/psp/".length) };
+                }
                 throw new Error("dub source not on a disc: " + meta.src);
+            };
+            const metaOf = (n: string) => JSON.parse(fs.readFileSync(path.join(path.dirname(e.xa), n + ".json"), "utf8"));
+            const name = path.basename(e.xa, ".xa");
+            let stream: string;
+            if (name.includes("+")) {
+                // psp_dub.py JP_JOIN: its parts' sources, joined (joinXa)
+                const parts = name.split("+").map((n) => {
+                    const pm = metaOf(n);
+                    return { src: srcOf(pm), gain: pm.gain as string };
+                });
+                stream = set + "/" + name;
+                streams.push({ stream, src: parts[0].src, gain: parts[0].gain, parts });
+            } else {
+                const meta = metaOf(name);
+                stream = set + "/" + meta.name;
+                streams.push({ stream, src: srcOf(meta), gain: meta.gain });
             }
-            const stream = set + "/" + meta.name;
-            streams.push({ stream, src, gain: meta.gain });
             built.set(stream, e.xa);
         }
     }
@@ -539,13 +553,24 @@ async function main(): Promise<void> {
         if (lines > 0 && lines % VOICES_PER_MODULE === 0) {
             av = await audioModule(); // as the builder (src/build.ts)
         }
-        const src = "psp" in s.src ? await pspFs.readFile(s.src.psp)
-            : makeWav(saturnClip(zero, sdf0, s.src.saturn), SATURN_VOICE_RATE);
+        const one = async (src0: DubStream["src"], gain: string): Promise<Uint8Array> => {
+            const src = "psp" in src0 ? await pspFs.readFile(src0.psp)
+                : makeWav(saturnClip(zero, sdf0, src0.saturn), SATURN_VOICE_RATE);
+            try {
+                return encodeVoice(av, src, Number(gain)).xa;
+            } catch (e) {
+                throw new Error(s.stream + " (" + JSON.stringify(src0) + ", " + src.length + " bytes): " + e);
+            }
+        };
         let stream: Uint8Array;
-        try {
-            stream = encodeVoice(av, src, Number(s.gain)).xa;
-        } catch (e) {
-            throw new Error(s.stream + " (" + JSON.stringify(s.src) + ", " + src.length + " bytes): " + e);
+        if (s.parts) {
+            const xs: Uint8Array[] = [];
+            for (const p of s.parts) {
+                xs.push(await one(p.src, p.gain));
+            }
+            stream = joinXa(xs);
+        } else {
+            stream = await one(s.src, s.gain);
         }
         // the build's encode (psp_dub.py through node/audio_cli.ts) from disks/
         if (md5(stream) !== md5(new Uint8Array(fs.readFileSync(dub.built.get(s.stream)!)))) {
@@ -645,7 +670,7 @@ async function main(): Promise<void> {
 
     const hollow = path.join(out, "hollow.bin");
     fs.writeFileSync(hollow, img);
-    const name = "SOTN Ultimate (PS1 Version) v1.5";
+    const name = "SOTN Ultimate (Alternate) v1.0"; // (page: "Alternate · v1.0" under the title)
     const patch = path.join(out, name + ".builder.xdelta");
     const usSize = fs.statSync(us).size;
     execFileSync("xdelta3", ["-e", "-f", "-9", "-S", "none", "-B", String(usSize), "-s", us, hollow, patch]);

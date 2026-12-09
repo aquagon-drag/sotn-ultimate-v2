@@ -5,7 +5,7 @@
 import { IsoFs, type ByteSource } from "./disc.ts";
 import { md5, Md5 } from "./md5.ts";
 import { buildMonster2 } from "./monster2.ts";
-import { encodeSong, encodeVoice, makeWav, saturnClip, SATURN_VOICE_RATE, type AudioModule } from "./audio.ts";
+import { encodeSong, encodeVoice, joinXa, makeWav, saturnClip, SATURN_VOICE_RATE, type AudioModule } from "./audio.ts";
 import { Dsp } from "./dsp.ts";
 import { buildGrunts } from "./grunts.ts";
 import { buildCen } from "./cen_sounds.ts";
@@ -21,6 +21,17 @@ import { buildModRooms, type GenResult } from "./mod_rooms.ts";
 import { buildPrsLinks } from "./prs_links.ts";
 import { buildFmap } from "./fmap.ts";
 import { buildMarHud } from "./mar_hud.ts";
+
+// gen_rt_font8.py, every build: the US "・" (font tile 0x65) also on tile
+// MOD_US_DOT_TILE (0xCC) of the font page (file 0x30000, 64 bytes a row),
+// for the System screen's locked rows (SOTN Ultimate Alternate add-on)
+export function usDotTile(f: Uint8Array): Uint8Array {
+    const at = (t: number, y: number): number => 0x30000 + ((t >> 4) * 8 + y) * 64 + (t & 15) * 4;
+    for (let y = 0; y < 8; y++) {
+        f.copyWithin(at(0xCC, y), at(0x65, y), at(0x65, y) + 4);
+    }
+    return f;
+}
 import { buildSaturnIcons } from "./saturn_icons.ts";
 import { buildTitlePortraits } from "./title_portraits.ts";
 import { buildMariaSd, type SfxCfg } from "./mar_sounds.ts";
@@ -120,6 +131,8 @@ export interface DubStream {
     stream: string; // "en/011a", "jp/sat_3BA"...
     src: { psp: string } | { saturn: number }; // a PSP disc path, or a Saturn voice id
     gain: string; // as the build passed it (repr of a double)
+    // psp_dub.py JP_JOIN: lines encoded one by one, then joined (joinXa)
+    parts?: { src: { psp: string } | { saturn: number }; gain: string }[];
 }
 
 export interface SongStream {
@@ -396,7 +409,7 @@ export const CONVERTERS: Record<string, [string, Converter]> = {
     // the Saturn Maria's HUD art in F_GAME2 (src/mar_hud.ts), the castle map
     // with the Saturn's Garden cells (src/fmap.ts)
     mar_hud: ["Saturn Maria HUD", async (d) => new Map([
-        ["BIN/F_GAME2.BIN", await buildMarHud((p) => d.saturn.readFile(p), (p) => d.ps1Fs.readFile(p))]])],
+        ["BIN/F_GAME2.BIN", usDotTile(await buildMarHud((p) => d.saturn.readFile(p), (p) => d.ps1Fs.readFile(p)))]])],
     fmap: ["castle map", async (d) => new Map([
         ["F_MAP.BIN", await buildFmap((p) => d.saturn.readFile(p), (p) => d.ps1Fs.readFile(p))]])],
     // the Saturn rooms grafted into PS1 stages (src/mod_rooms.ts: NP3, NO3,
@@ -576,15 +589,26 @@ export const CONVERTERS: Record<string, [string, Converter]> = {
                 a = await t.audio();
             }
             const s = m.dub[i];
-            let src: Uint8Array;
-            if ("psp" in s.src) {
-                src = await d.psp.readFile(s.src.psp);
+            const one = async (src0: DubStream["src"], gain: string): Promise<Uint8Array> => {
+                let src: Uint8Array;
+                if ("psp" in src0) {
+                    src = await d.psp.readFile(src0.psp);
+                } else {
+                    zero ??= await d.saturn.readFile("0.BIN");
+                    sdf0 ??= await d.saturn.readFile("SD/SDF0.PCM");
+                    src = makeWav(saturnClip(zero, sdf0, src0.saturn), SATURN_VOICE_RATE);
+                }
+                return encodeVoice(a, src, Number(gain)).xa;
+            };
+            if (s.parts) {
+                const xs: Uint8Array[] = [];
+                for (const p of s.parts) {
+                    xs.push(await one(p.src, p.gain));
+                }
+                out.set(s.stream, joinXa(xs));
             } else {
-                zero ??= await d.saturn.readFile("0.BIN");
-                sdf0 ??= await d.saturn.readFile("SD/SDF0.PCM");
-                src = makeWav(saturnClip(zero, sdf0, s.src.saturn), SATURN_VOICE_RATE);
+                out.set(s.stream, await one(s.src, s.gain));
             }
-            out.set(s.stream, encodeVoice(a, src, Number(s.gain)).xa);
             if (i % 8 === 0) {
                 log("Converting the PSP and Japanese voices", i, m.dub.length);
                 await new Promise((res) => setTimeout(res, 0));

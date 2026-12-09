@@ -90,6 +90,27 @@ export interface VoiceResult {
 
 // psp_dub.py encode(): one voice line (an .at3, or a WAV such as a Saturn
 // take) -> trimmed, scaled 37.8 kHz mono XA
+// psp_dub.py join_xa: streams back to back, the end-of-record / end-of-file
+// bits (submode bytes 18 and 22 of each 2352-byte sector) kept on the last
+// sector only (SOTN Ultimate Alternate add-on: the JP dub's joined lines)
+export function joinXa(parts: Uint8Array[]): Uint8Array {
+    let n = 0;
+    for (const p of parts) {
+        n += p.length;
+    }
+    const out = new Uint8Array(n);
+    let o = 0;
+    for (const p of parts) {
+        out.set(p, o);
+        o += p.length;
+    }
+    for (let k = 0; k < n / 2352 - 1; k++) {
+        out[k * 2352 + 18] &= ~0x81 & 0xFF;
+        out[k * 2352 + 22] &= ~0x81 & 0xFF;
+    }
+    return out;
+}
+
 export function encodeVoice(a: AudioModule, src: Uint8Array, gain: number): VoiceResult {
     const raw = decode(a, src, VOICE_CHAIN);
     const x = new Float64Array(raw.length);
