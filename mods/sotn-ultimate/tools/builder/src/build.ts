@@ -559,7 +559,7 @@ export const CONVERTERS: Record<string, [string, Converter]> = {
         // the UMD's res/ps beside PSPBIN ("res:")
         const used = new Set<number>();
         for (const s of m.spans) {
-            if (s.kind === "text") {
+            if (s.kind === "text" && s.gen === "psp_text") {
                 for (const r of s.runs) {
                     used.add(r[1]);
                 }
@@ -574,7 +574,7 @@ export const CONVERTERS: Record<string, [string, Converter]> = {
         }
         const out = new Map<string, Uint8Array>();
         for (const s of m.spans) {
-            if (s.kind === "text") {
+            if (s.kind === "text" && s.gen === "psp_text") {
                 out.set(s.key ?? s.path, pspTextBytes(s.runs, corpus));
             }
         }

@@ -14,6 +14,8 @@
 # 5. builder/node/test_builder_bundle.cjs: the same through the page's own
 #    bundle (dist/builder_core.js, run as the page runs it), so a page that
 #    fails to load or builds something else can't be released
+# 6. builder/node/rt_leak_scan.py: the leak gate, no retranslation text in
+#    the patch (the hollow disc, every file)
 # Discs: the PS1 US Track 1, the Saturn JP Track 1 and the PSP US .iso the
 # builder page takes (mods/sotn-ultimate/README.md); build_disc.sh reads the extracted discs in
 # disks/. NODE: node 22 or later (default node).
@@ -52,8 +54,7 @@ fi
 want=$(md5sum "$DISC" | cut -d" " -f1)
 echo "disc: $DISC md5 $want"
 # 2. + 3.
-$NODE --no-warnings mods/sotn-ultimate/tools/builder/node/make_hollow.ts "$DISC" "$P1" "$SAT" "$PSP" "$JP" "$OUT"
-rm -f "$OUT/hollow.bin"
+KEEP_HOLLOW=1 $NODE --no-warnings mods/sotn-ultimate/tools/builder/node/make_hollow.ts "$DISC" "$P1" "$SAT" "$PSP" "$JP" "$OUT"
 $NODE --no-warnings mods/sotn-ultimate/tools/builder/node/make_builder_page.ts "$OUT" "$OUT/builder.html"
 # 4.
 proof=$(mktemp --suffix=.bin)
@@ -70,4 +71,11 @@ if [ "$page" != "result md5 $want expected $want" ]; then
     echo "FAIL the page's bundle: $page" >&2
     exit 1
 fi
+# 6.
+if ! .venv/bin/python mods/sotn-ultimate/tools/builder/node/rt_leak_scan.py "$OUT/hollow.bin" "$DISC" > "$OUT/leak_scan.txt"; then
+    tail -40 "$OUT/leak_scan.txt" >&2
+    echo "FAIL the patch carries retranslation text ($OUT/leak_scan.txt; $OUT/hollow.bin kept)" >&2
+    exit 1
+fi
+rm -f "$OUT/hollow.bin" "$OUT/leak_scan.txt"
 echo "OK   the builder (and its page bundle) makes the release disc ($want): $OUT/builder.html"

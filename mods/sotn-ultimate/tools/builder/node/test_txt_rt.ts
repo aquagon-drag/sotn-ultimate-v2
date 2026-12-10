@@ -15,7 +15,7 @@ const r = JSON.parse(execFileSync(path.join(ROOT, ".venv/bin/python"),
 const jpre = process.env.MOD_JPRE_DIR || path.join(ROOT, "disks/jpre");
 const files = new Map(txtRtFiles(r).map((f) => [f, new Uint8Array(fs.readFileSync(path.join(jpre, f)))]));
 let bad = 0;
-const BUILT: Record<string, string> = { "SD/TXT_RT.BIN": "TXT_RT.BIN", "BIN/CENP.BIN": "CENP.BIN" };
+const BUILT: Record<string, string> = { "SD/TXT_RT.BIN": "TXT_RT.BIN" };
 for (const disc of Object.keys(r.files)) {
     const built = BUILT[disc] ?? path.basename(disc);
     const rec = r.files[disc];

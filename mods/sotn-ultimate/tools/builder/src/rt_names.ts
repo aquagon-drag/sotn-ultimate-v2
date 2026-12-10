@@ -66,4 +66,3 @@ export function buildRtNames(jpDra: Uint8Array, jpSel: Uint8Array, usFgame: Uint
     return out;
 }
 
-export { SEL_PLACES_OFF };

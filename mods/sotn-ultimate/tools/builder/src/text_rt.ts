@@ -238,6 +238,7 @@ export function selPlacesBlob(places: Map<number, [string, string]>): Uint8Array
 }
 
 
+
 // node/txt_rt_recipe.py's sources: n patch bytes at data[o] decoded ("8":
 // ENC8; "12": ENC12, 0x01 a new line; "12l": lib_enc12, codes 2-0x1F left
 // out), renamed
@@ -267,10 +268,18 @@ export function decodeRun(jp: Jp, data: Uint8Array, o: number, n: number, enc: s
     return rename(out);
 }
 
-// the text in a US encoding ("s": toS, "b": toBios), the characters it lacks left out
+// the text in a US encoding ("s": toS, "b": toBios, "a": ASCII with PLAIN's
+// letters), the characters it lacks left out
 export function encodeLenient(text: string, to: string): number[] {
     const out: number[] = [];
     for (const c of text) {
+        if (to === "a") {
+            const p = PLAIN[c] ?? c;
+            if (p >= " " && p <= "~") {
+                out.push(p.charCodeAt(0));
+            }
+            continue;
+        }
         try {
             out.push(...(to === "s" ? toS(c) : toBios(c)));
         } catch {

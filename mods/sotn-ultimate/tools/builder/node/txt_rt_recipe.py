@@ -5,13 +5,15 @@ each byte of the build that carries the retranslation's text comes from on
 the player's patched Japanese disc, so the patch carries none of them:
 SD/TXT_RT.BIN (text_packs.py's RT pack), LIB.BIN's mod_lib_rt.h strings
 (text_rt.lib_rt) and the cutscenes' RT copies (psp_script.py: the
-overlays' spills, TOP's / CEN's g_ModRtCopy arrays, also in CENP.BIN).
+overlays' spills, TOP's / CEN's g_ModRtCopy arrays, also in CENP.BIN) and
+ST0's prologue scroll for the JP dub (prologue_scroll.py).
 
 Prints JSON (the rest goes to stderr):
   srcs:  [JP file, enc, off, n, to]: n bytes at off in the patched JP disc's
          file; enc "8" / "12" / "12l": that run decoded (text_rt.Jp's ENC8 /
          ENC12, 0x01 a new line; "12l": lib_enc12, codes 2-0x1F left out),
-         renamed (rt_names), then encoded to "s" (to_s) or "b" (to_bios), the
+         renamed (rt_names), then encoded to "s" (to_s), "b" (to_bios) or "a"
+         (ASCII, text_rt.PLAIN's letters), the
          characters an encoding lacks left out; "raw": the bytes as they
          are; "adv": rt_font8's advances (text_rt.rt8_table)
   files: {disc path: {md5, runs, csums}}
@@ -66,8 +68,14 @@ def decode(jd, data, o, n, enc):
     return rt_names.rename(out)
 
 
+def to_ascii(c):
+    c = T.PLAIN.get(c, c)
+    assert " " <= c <= "~", c
+    return c.encode()
+
+
 def lenient(text, to):
-    f = T.to_s if to == "s" else T.to_bios
+    f = T.to_s if to == "s" else T.to_bios if to == "b" else to_ascii
     out = b""
     for ch in text:
         try:
@@ -112,20 +120,25 @@ class Srcs:
         return self.idx[key]
 
 
-LETTERS = {"b": rb"[A-Za-z]{3}", "s": rb"[\x21-\x3A\x41-\x5A]{3}"}
+LETTERS = {"b": rb"[A-Za-z]{3}", "a": rb"[A-Za-z]{3}", "s": rb"[\x21-\x3A\x41-\x5A]{3}"}
 LIT = []  # (what, retranslation text bytes no source gave)
+UNITS = []  # (what, [(offset, src, src offset, n)]): each put's pieces, for copies()
 
 
-def put(srcs, pv, off, data, specs, what, to=None, strict=False):
+def put(srcs, pv, off, data, specs, what, to=None, strict=False, unit=True):
     """data, at off (pv: offset -> (src, offset)), from specs' bytes where
     they have them: the count of bytes given"""
     corpus = [srcs.bytes_of(s) for s in specs]
     cov = bytearray(len(data))
+    pieces = []
     for p, k, o, n in align(data, corpus):
         sk = srcs.add(specs[k])
         for j in range(n):
             pv.setdefault(off + p + j, (sk, o + j))
         cov[p:p + n] = bytes([1]) * n
+        pieces.append((off + p, sk, o, n))
+    if unit and pieces:
+        UNITS.append((what, pieces))
     miss = bytes(c for c, v in zip(data, cov) if not v)
     if (strict and miss.strip(b"\x00 ")) or (to and re.search(LETTERS[to], miss)):
         LIT.append((what, miss))
@@ -311,22 +324,23 @@ def txt_rt(srcs, stat):
             continue
         off, enc = so
         spec = [DRA, enc, off, str_len(dra, off, enc), "s" if e.kind == "s" else "b"]
-        mark("strings", slot[e.slot], e.new, [spec], strict=not e.action.startswith("override text"))
+        mark("strings", slot[e.slot], e.new, [spec], strict=not e.action.startswith("override text"), unit=False)
     for i, r in enumerate(info["saves"]):
         if r[3] is None:
             continue
         off = jd.u32(T.JP_SAVEMSG[0] + 4 * T.SAVEMSG[i][1]) - T.DRA_BASE
-        mark("save messages", r[0], r[3].rstrip(b"\x00"), [[DRA, "12", off, str_len(dra, off, "12"), "b"]], to="b")
+        mark("save messages", r[0], r[3].rstrip(b"\x00"), [[DRA, "12", off, str_len(dra, off, "12"), "b"]], to="b",
+             unit=False)
     fs = TP.dra_symbols(os.path.join(TP.RTFONT, "rtfont.elf"))
     widths, glyphs = T.rt_font()
     for addr, spec in ((fs["g_ModRtW"], [DRA, "raw", T.JP_FONT_W, len(widths), ""]),
                        (fs["g_ModRtGlyph"], [DRA, "raw", T.JP_FONT, len(glyphs), ""]),
                        (fs["g_ModRtW8"], [DRA, "adv", 0, 0, ""])):
-        mark("font", addr, srcs.bytes_of(spec), [spec])
+        mark("font", addr, srcs.bytes_of(spec), [spec], unit=False)
     if info["ext"]:
         a, blob = info["ext"]
         c = d["MOD_RT_EXT_COPY"]
-        mark("endings", c + 8, blob[c - a + 8:], script_runs(PS.OVERLAYS["sel"][0], jd), to="b")
+        mark("endings", c + 8, blob[c - a + 8:], script_runs(PS.OVERLAYS["sel"][0], jd), to="b", unit=False)
     return F, {where[a]: v for a, v in pv.items()}, chunks
 
 
@@ -407,6 +421,92 @@ def cutscenes(srcs, out):
     return built, n
 
 
+def prologue(srcs, out):
+    """ST0's g_ModScrollJp (prologue_scroll.py: the JP dub's scroll, the
+    retranslation's lines in ASCII), from the patched ST0's ENC12 lines"""
+    import prologue_scroll as PSc
+    rel = "ST/ST0/ST0.BIN"
+    jp = PSc.script(PSc.jp_paragraphs(), "retranslation")
+    data = open(os.path.join(TP.BUILD, "ST0.BIN"), "rb").read()
+    at = [m.start() for m in re.finditer(re.escape(jp), data)]
+    assert len(at) == 1, ("ST0.BIN: g_ModScrollJp", len(at))
+    b = srcs.file(rel)
+    specs = []
+    for m in re.finditer(rb"[\x20-\xff]{4,}", b):
+        try:
+            t = lenient(decode(srcs.jd, b, m.start(), m.end() - m.start(), "12"), "a")
+        except ValueError:
+            continue
+        if any(t[i:i + 8] in jp for i in range(len(t) - 7)):
+            specs.append([rel, "12", m.start(), m.end() - m.start(), "a"])
+    n = put(srcs, out.setdefault(rel, {}), at[0], jp, specs, "prologue scroll", to="a")
+    return {rel: data}, n
+
+
+def iso_files(img):
+    """{path: (lba, size)} of a MODE2/2352 disc image's ISO 9660 files"""
+    sec = lambda lba: img[lba * 2352 + 24:lba * 2352 + 24 + 2048]  # noqa: E731
+    out = {}
+
+    def walk(lba, size, pre):
+        for k in range((size + 2047) // 2048):
+            d = sec(lba + k)
+            o = 0
+            while o < 2048 and d[o]:
+                ext, sz = struct.unpack_from("<I", d, o + 2)[0], struct.unpack_from("<I", d, o + 10)[0]
+                name = d[o + 33:o + 33 + d[o + 32]]
+                if name not in (b"\0", b"\1"):
+                    nm = name.decode("latin1").split(";")[0]
+                    if d[o + 25] & 2:
+                        walk(ext, sz, pre + nm + "/")
+                    else:
+                        out[pre + nm] = (ext, sz)
+                o += d[o]
+    root = sec(16)[156:156 + 34]
+    walk(struct.unpack_from("<I", root, 2)[0], struct.unpack_from("<I", root, 10)[0], "")
+    return out
+
+
+def copies(srcs, out, built):
+    """the same retranslation text elsewhere in the build (BO6RIC2's
+    copy of BO6's, the Bestiary's descriptions in ARC_F2 and LIB, ...): a
+    put's piece of 8 bytes or more found again, with the put's other pieces
+    that line up with it there"""
+    with open(os.path.join(PS.ROOT, "build/sotn_ultimate.bin"), "rb") as f:
+        disc = iso_files(f.read(65536 * 2352))
+    by_name = {}
+    for p in disc:
+        by_name.setdefault(os.path.basename(p), []).append(p)
+    files = {}
+    for p in sorted(os.listdir(TP.BUILD)):
+        if p.endswith(".BIN") and p != "TXT_RT.BIN" and len(by_name.get(p, [])) == 1:
+            files[by_name[p][0]] = open(os.path.join(TP.BUILD, p), "rb").read()
+    got = {}
+    for what, pieces in UNITS:
+        for x0, s0, o0, n0 in pieces:
+            if n0 < 8:
+                continue
+            anchor = srcs.data[s0][o0:o0 + n0]
+            for path, data in files.items():
+                pv = out.setdefault(path, {})
+                at = data.find(anchor)
+                while at >= 0:
+                    d = at - x0
+                    if at not in pv:
+                        # the anchor, and the unit's other pieces where they line up with it
+                        ok = [q for q in pieces if 0 <= q[0] + d and q[0] + d not in pv and
+                              data[q[0] + d:q[0] + d + q[3]] == srcs.data[q[1]][q[2]:q[2] + q[3]]]
+                        for x, sk, o, n in ok:
+                            for j in range(n):
+                                pv.setdefault(x + d + j, (sk, o + j))
+                        got[path] = got.get(path, 0) + sum(q[3] for q in ok)
+                        built.setdefault(path, data)
+                    at = data.find(anchor, at + 1)
+    for path in [p for p, v in out.items() if not v]:
+        del out[path]
+    return sum(got.values()), got
+
+
 def make():
     files = {}
     jd = T.Jp(open(T.JP_DRA, "rb").read())
@@ -419,6 +519,10 @@ def make():
     built[LIB] = lib
     more, stat["cutscenes"] = cutscenes(srcs, out)
     built.update(more)
+    more, stat["prologue scroll"] = prologue(srcs, out)
+    built.update(more)
+    stat["copies"], got = copies(srcs, out, built)
+    print("txt_rt: copies: %s" % ", ".join("%s %d" % kv for kv in sorted(got.items())), file=sys.stderr)
     for disc, pv in out.items():
         data = built[disc]
         assert all(data[x] == srcs.data[s][o] for x, (s, o) in pv.items()), disc
