@@ -62,7 +62,7 @@ typedef struct {
     ConfessionalGhostAnimSet* animations;
 } ConfessionalGhost;
 
-#ifdef VERSION_PSP
+#if TARGET == TARGET_PSP
 extern s32 E_ID(CONFESSIONAL_BLADES);
 extern s32 E_ID(CONFESSIONAL_BLADE_DEBRIS);
 #endif
@@ -71,7 +71,7 @@ extern EInit g_EInitConfessionalGhost;
 extern EInit g_EInitConfessionalBlades;
 extern bool g_confessionalChimeActive;
 
-#if defined(MOD_SATURN_CASTLE) && !defined(VERSION_PSP)
+#if defined(MOD_ULTIMATE_CASTLE) && TARGET != TARGET_PSP
 // SOTN Ultimate: the PSP's stop of the priest's prayer (UNK_4E7), but sent
 // once: the PSP sends it every frame while the stream still plays, and here
 // the stops piled up in DRA's CD queue while it faded out, then ran after
@@ -82,121 +82,6 @@ static void ModStopPrayer(Entity* self) {
         g_api.PlaySfx(SET_UNK_90);
         self->ext.confessionalGhost.activateChime = true;
     }
-}
-#endif
-
-#if defined(MOD_SATURN_CASTLE) && !defined(VERSION_PSP)
-// SOTN Ultimate add-on (step 14): subtitles for the priest's prayer
-// (UNK_4E7: each dub has its own clip), with Player Select / System
-// "Subtitles" on (MOD_SUBTITLES_ON). The Dub picks the line, the Script the
-// font: glyph sprites of the resident font page (tpage 0x1E), the patch's
-// 8 px font under Retrans (MOD_TEXT_PACK_RT), else the 8x8 font; nothing
-// written to VRAM. The priest's own prims: his, the band, 60 glyphs
-// (freed with him). The counter starts with the stream; a box shows
-// while the stream plays and Alucard stays seated; the priest stays (at
-// opacity 1) until it ends, as the PS1 clip outlasts his fade.
-#include "mod_confess_sub.h"
-#define MOD_SUB_GLYPHS 60 // two lines of 30
-#define MOD_SUB_W8 ((const u8*)(MOD_RT_FONT_END - MOD_RT8_CHARS))
-static s32 g_ModSubT;   // frames since the prayer started + 1; 0: off (s32: 4-aligned .bss)
-static u32 g_ModSubKey; // what the glyphs show + 1; 0: hidden (u32: 4-aligned .bss)
-
-// One line as glyph sprites from p on, centred on x 128 at y: the 8x8
-// font's tiles, or under Retrans the patch's 8 px font's (tile c + 0x60,
-// its advance; rt_font8.c). Its width in *w; returns the next unused
-// sprite (NULL: none left, the rest not drawn).
-static Primitive* ModSubGlyphs(
-    Primitive* p, const char* s, s32 y, s32 rt, s32* w) {
-    const char* t;
-    s32 c, x, a;
-
-    x = 0;
-    for (t = s; *t; t++) {
-        c = *t - 0x20;
-        x += (rt && (u32)c < MOD_RT8_CHARS) ? MOD_SUB_W8[c] : 8;
-    }
-    *w = x;
-    x = 128 - x / 2;
-    for (t = s; *t; t++) {
-        c = *t - 0x20;
-        a = 8;
-        if (rt && (u32)c < MOD_RT8_CHARS) {
-            a = MOD_SUB_W8[c];
-            if (c) {
-                c += MOD_RT8_TILE0;
-            }
-        }
-        if (c && p) {
-            p->x0 = x;
-            p->y0 = y;
-            p->u0 = (c & 0xF) * 8;
-            p->v0 = (c & 0xF0) >> 1;
-            p->drawMode = DRAW_DEFAULT;
-            p = p->next;
-        }
-        x += a;
-    }
-    return p;
-}
-
-static void ModSubUpdate(Entity* self) {
-    Primitive* band;
-    Primitive* prim;
-    const char* const* s;
-    s32 dub, box, rt, show, key, y, w0, w1;
-
-    if (self->step == CONFESSIONAL_INIT ||
-        (self->params & CONFESSIONAL_GHOST_PARISHIONER)) {
-        return;
-    }
-    if (g_ModSubT && !g_api.func_80131F68()) {
-        g_ModSubT = 0; // the prayer ended (or was stopped)
-    }
-    show = g_ModSubT && MOD_SUBTITLES_ON() &&
-           (self->step == CONFESSIONAL_GHOST_GOOD_SIT ||
-            (self->step == CONFESSIONAL_GHOST_GOOD_DEPART &&
-             !self->ext.confessionalGhost.timer));
-    if (g_ModSubT && g_ModSubT < 0x7FFF) {
-        g_ModSubT++;
-    }
-    dub = (MOD_STATUS_FLAGS & MOD_FLAG_PS1_DUB) ? 0 : MOD_JP_DUB_ON() ? 2 : 1;
-    box = g_ModSubT > g_ModSubAt[dub][2]   ? 2
-          : g_ModSubT > g_ModSubAt[dub][1] ? 1
-                                           : 0;
-    rt = *(u8*)&MOD_DUB_STATE->textPack == MOD_TEXT_PACK_RT;
-    key = show ? (box | rt << 2 | dub << 3) + 1 : 0;
-    if (key == g_ModSubKey) {
-        return; // as laid out
-    }
-    g_ModSubKey = key;
-    band = self->ext.confessionalGhost.prim->next;
-    for (prim = band; prim; prim = prim->next) {
-        prim->drawMode = DRAW_HIDE;
-    }
-    if (!key) {
-        return;
-    }
-    s = g_ModSubUs[dub][box];
-    y = s[1][0] ? 196 : 208;
-    w1 = 0;
-    prim = ModSubGlyphs(band->next, s[0], y + 2, rt, &w0);
-    if (s[1][0]) {
-        ModSubGlyphs(prim, s[1], y + 14, rt, &w1);
-    }
-    if (w1 > w0) {
-        w0 = w1;
-    }
-    band->x0 = band->x2 = 128 - w0 / 2 - 8;
-    band->x1 = band->x3 = 128 - w0 / 2 + w0 + 8;
-    band->y0 = band->y1 = y - 2;
-    band->y2 = band->y3 = 222;
-    band->r0 = band->g0 = band->b0 = 0;
-    band->r1 = band->g1 = band->b1 = 0;
-    band->r2 = band->g2 = band->b2 = 0x5F;
-    band->r3 = band->g3 = band->b3 = 0x5F;
-    band->tpage = 0;
-    band->priority = 0x1FD;
-    band->drawMode = DRAW_TPAGE | DRAW_TRANSP;
 }
 #endif
 
@@ -250,9 +135,6 @@ void EntityConfessionalGhost(Entity* self) {
 
     g_unkGraphicsStruct.pauseEnemies = true;
     ghost = &confessional_ghosts[self->params & CONFESSIONAL_GHOST_PARISHIONER];
-#if defined(MOD_SATURN_CASTLE) && !defined(VERSION_PSP)
-    ModSubUpdate(self);
-#endif
     switch (self->step) {
     case CONFESSIONAL_INIT:
         InitializeEntity(g_EInitConfessionalGhost);
@@ -265,15 +147,7 @@ void EntityConfessionalGhost(Entity* self) {
         self->opacity = 0;
         self->blendMode = BLEND_TRANSP | BLEND_ADD;
         self->drawFlags |= ENTITY_OPACITY;
-#if defined(MOD_SATURN_CASTLE) && !defined(VERSION_PSP)
-        // the priest: + two subtitle lines and their band (ModSubUpdate)
-        primIndex = g_api.AllocPrimitives(
-            PRIM_GT4,
-            (self->params & CONFESSIONAL_GHOST_PARISHIONER) ? 1
-                                                            : 2 + MOD_SUB_GLYPHS);
-#else
         primIndex = g_api.AllocPrimitives(PRIM_GT4, 1);
-#endif
         if (primIndex == -1) {
             DestroyEntity(self);
             return;
@@ -282,25 +156,6 @@ void EntityConfessionalGhost(Entity* self) {
         self->primIndex = primIndex;
         prim = &g_PrimBuf[primIndex];
         self->ext.confessionalGhost.prim = prim;
-#if defined(MOD_SATURN_CASTLE) && !defined(VERSION_PSP)
-        if (!(self->params & CONFESSIONAL_GHOST_PARISHIONER)) {
-            Primitive* q;
-
-            prim->next->type = PRIM_G4; // the band (as popup.h)
-            prim->next->drawMode = DRAW_HIDE;
-            // the glyphs: 8x8 sprites of the font page (ModSubGlyphs)
-            for (q = prim->next->next; q; q = q->next) {
-                q->type = PRIM_SPRT;
-                q->u1 = q->v1 = 8;
-                q->tpage = 0x1E;
-                q->clut = 0x1A1; // PAL_UNK_1A1: the cutscene text's
-                q->priority = 0x1FE;
-                q->drawMode = DRAW_HIDE;
-            }
-            g_ModSubT = 0;
-            g_ModSubKey = 0;
-        }
-#endif
         prim->tpage = 18;
         prim->clut = PAL_CONFESSIONAL_CLUT;
         prim->u0 = prim->u2 = 0;
@@ -313,7 +168,7 @@ void EntityConfessionalGhost(Entity* self) {
         prim->y3 = prim->y2 = 186;
         prim->priority = 159;
         prim->drawMode = DRAW_DEFAULT;
-#ifdef VERSION_PSP
+#if TARGET == TARGET_PSP
         self->ext.confessionalGhost.activateChime = false;
         if (self->params & CONFESSIONAL_GHOST_PARISHIONER) {
             func_psp_0892A620(0, true);
@@ -330,7 +185,7 @@ void EntityConfessionalGhost(Entity* self) {
         }
         break;
 #else
-#ifdef MOD_SATURN_CASTLE
+#ifdef MOD_ULTIMATE_CASTLE
         self->ext.confessionalGhost.activateChime = false; // ModStopPrayer
 #endif
         if (self->params & CONFESSIONAL_GHOST_PARISHIONER) {
@@ -363,7 +218,7 @@ void EntityConfessionalGhost(Entity* self) {
                 SetStep(CONFESSIONAL_GHOST_BAD_SIT);
             } else {
                 SetStep(CONFESSIONAL_GHOST_GOOD_SIT);
-#if defined(VERSION_PSP) || defined(MOD_SATURN_CASTLE)
+#if TARGET == TARGET_PSP || defined(MOD_ULTIMATE_CASTLE)
                 if (!(self->params & CONFESSIONAL_GHOST_PARISHIONER)) {
                     g_api.PlaySfx(UNK_4E7);
                 }
@@ -381,13 +236,10 @@ void EntityConfessionalGhost(Entity* self) {
         if (!(self->params & CONFESSIONAL_GHOST_PARISHIONER)) {
             switch (self->step_s) {
             case CONFESSIONAL_GHOST_GOOD_INIT:
-#if defined(VERSION_PSP) || defined(MOD_SATURN_CASTLE)
+#if TARGET == TARGET_PSP || defined(MOD_ULTIMATE_CASTLE)
                 if (g_api.func_80131F68() == 1) {
                     self->ext.confessionalGhost.timer = 288;
                     self->step_s++;
-#if !defined(VERSION_PSP)
-                    g_ModSubT = 1; // ModSubUpdate
-#endif
                 }
 #else
                 self->ext.confessionalGhost.timer = 256;
@@ -404,22 +256,22 @@ void EntityConfessionalGhost(Entity* self) {
             if ((PLAYER.step != Player_Stand) ||
                 ((PLAYER.step_s) != Player_Stand_ChairSit)) {
                 self->ext.confessionalGhost.timer = 1;
-#ifdef VERSION_PSP
+#if TARGET == TARGET_PSP
                 if (g_api.func_80131F68()) {
                     g_api.PlaySfx(SET_UNK_90);
                 }
-#elif defined(MOD_SATURN_CASTLE)
+#elif defined(MOD_ULTIMATE_CASTLE)
                 ModStopPrayer(self);
 #endif
                 SetStep(CONFESSIONAL_GHOST_GOOD_DEPART);
             }
         } else if ((PLAYER.step != Player_Stand) ||
                    (PLAYER.step_s != Player_Stand_ChairSit)) {
-#ifdef VERSION_PSP
+#if TARGET == TARGET_PSP
             if (g_api.func_80131F68()) {
                 g_api.PlaySfx(SET_UNK_90);
             }
-#elif defined(MOD_SATURN_CASTLE)
+#elif defined(MOD_ULTIMATE_CASTLE)
             ModStopPrayer(self);
 #endif
             SetStep(CONFESSIONAL_GHOST_GOOD_DEPART);
@@ -428,18 +280,13 @@ void EntityConfessionalGhost(Entity* self) {
     case CONFESSIONAL_GHOST_GOOD_DEPART:
         animPtr = ghost->animations->anim_depart;
         AnimateEntity(animPtr, self);
-#ifdef VERSION_PSP
+#if TARGET == TARGET_PSP
         if ((self->ext.confessionalGhost.timer) && (g_api.func_80131F68())) {
             g_api.PlaySfx(SET_UNK_90);
         }
-#elif defined(MOD_SATURN_CASTLE)
+#elif defined(MOD_ULTIMATE_CASTLE)
         if (self->ext.confessionalGhost.timer) {
             ModStopPrayer(self);
-        }
-#endif
-#if defined(MOD_SATURN_CASTLE) && !defined(VERSION_PSP)
-        if (g_ModSubKey && self->opacity == 1) {
-            self->opacity++; // the subtitle is still up (ModSubUpdate)
         }
 #endif
         if (!(--self->opacity)) {

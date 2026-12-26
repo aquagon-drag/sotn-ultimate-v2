@@ -74,7 +74,6 @@ static FrameProperty hitboxes[] = {
     {4, 1, 10, 4}, {0, 0, 3, 3},  {-63, -63, 0, 0}};
 static s32 speed_mod[] = {FIX(0.875), FIX(1), FIX(0.75), FIX(1.125)};
 static u16* g_WeaponCluts[] = {pal_0};
-static s32 g_HandId = HAND_ID;
 static s32 D_11C000_8017B540;
 
 #include "shared.h"
@@ -96,7 +95,7 @@ void func_11C000_8017AC14(void) {
     LoadImage(&rect, (u_long*)dst);
 }
 
-static void EntityWeaponAttack(Entity* self) {
+void EntityWeaponAttack(Entity* self) {
     Collider col;
     s32 var_a2;
     s16 xMod;
@@ -122,7 +121,7 @@ static void EntityWeaponAttack(Entity* self) {
         D_11C000_8017B540 %= 4;
         SetSpeedX(speed_mod[D_11C000_8017B540]);
         self->velocityY = -FIX(2.5);
-        g_Player.timers[10] = 4;
+        g_Player.timers[ALU_T_USE_SUBWPN] = 4;
         D_11C000_8017B540++;
         self->step++;
         break;
@@ -139,7 +138,16 @@ static void EntityWeaponAttack(Entity* self) {
             self->blendMode = BLEND_TRANSP | BLEND_ADD;
             g_api.PlaySfxVolPan(SFX_GLASS_BREAK_A, 0x50, 0);
             // TODO: FACTORY()
+#if defined(MOD_ULTIMATE)
+            // (every balance, 2026-12-15: retail passed 0 here and the
+            // creature copied the vial's id a second later, from the vial
+            // then destroyed: the empty hand's attack. The spawner now
+            // gives it the vial's id: ext.factory.unkAE = equipId)
+            g_api.CreateEntFactoryFromEntity(
+                self, WFACTORY(56, 0), self->ext.weapon.equipId);
+#else
             g_api.CreateEntFactoryFromEntity(self, WFACTORY(56, 0), 0);
+#endif
             self->step++;
             return;
         }
@@ -201,9 +209,14 @@ s32 func_ptr_80170004(Entity* self) {
             self->anim = anim_1;
             self->pose = 0;
             self->poseTimer = 0;
+#if !defined(MOD_ULTIMATE) // (its id is its own since the spawn)
             self->ext.weapon.equipId =
                 self->ext.weapon.parent->ext.weapon.equipId;
+#endif
             SetWeaponProperties(self, 0);
+#if defined(MOD_ULTIMATE)
+            MOD_HIT_GROUP_VIAL(self);
+#endif
             self->step++;
         }
         self->scaleY = self->scaleX;
@@ -245,7 +258,7 @@ s32 func_ptr_80170004(Entity* self) {
     func_11C000_8017AC14();
 }
 
-static void func_ptr_80170008(Entity* self) {
+void func_ptr_80170008(Entity* self) {
     s32 var_a1;
 
     if (self->step == 0) {
@@ -270,6 +283,9 @@ static void func_ptr_80170008(Entity* self) {
         self->ext.weapon.equipId = self->ext.weapon.parent->ext.weapon.equipId;
         self->attackElement |= ELEMENT_FIRE;
         SetWeaponProperties(self, 0);
+#if defined(MOD_ULTIMATE)
+        MOD_HIT_GROUP_VIAL(self);
+#endif
         self->step++;
     } else {
         self->posX.val += self->velocityX;
@@ -282,7 +298,7 @@ static void func_ptr_80170008(Entity* self) {
     g_api.UpdateAnim(hitboxes, NULL);
 }
 
-static void func_ptr_8017000C(Entity* self) {
+void func_ptr_8017000C(Entity* self) {
     if (self->step == 0) {
         self->animSet = self->ext.weapon.parent->animSet;
         self->unk5A = self->ext.weapon.parent->unk5A;
@@ -298,24 +314,24 @@ static void func_ptr_8017000C(Entity* self) {
     }
 }
 
-static s32 func_ptr_80170010(Entity* self) {}
+s32 func_ptr_80170010(Entity* self) {}
 
-static s32 func_ptr_80170014(Entity* self) {}
+s32 func_ptr_80170014(Entity* self) {}
 
-static int GetWeaponId(void) { return 40; }
+int GetWeaponId(void) { return 40; }
 
-static void EntityWeaponShieldSpell(Entity* self) {}
+void EntityWeaponShieldSpell(Entity* self) {}
 
-static void func_ptr_80170024(Entity* self) {}
+void func_ptr_80170024(Entity* self) {}
 
-static void func_ptr_80170028(Entity* self) {}
+void func_ptr_80170028(Entity* self) {}
 
-static void WeaponUnused2C(void) {}
+void WeaponUnused2C(void) {}
 
-static void WeaponUnused30(void) {}
+void WeaponUnused30(void) {}
 
-static void WeaponUnused34(void) {}
+void WeaponUnused34(void) {}
 
-static void WeaponUnused38(void) {}
+void WeaponUnused38(void) {}
 
-static void WeaponUnused3C(void) {}
+void WeaponUnused3C(void) {}

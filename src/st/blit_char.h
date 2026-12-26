@@ -8,7 +8,7 @@
 //
 #include <stage.h>
 
-#if defined(MOD_MAIN_TEXT_ADDR) && defined(VERSION_US) && !defined(VERSION_PSP)
+#if defined(MOD_MAIN_TEXT_ADDR) && VERSION == VER_US && TARGET != TARGET_PSP
 // SOTN Ultimate: the shared copy in the boot executable (include/
 // game_mod.h MOD_MAIN_TEXT_ADDR)
 const char* BlitChar(const char* str, u16* xOffset, u8* pix, u16 stride) {

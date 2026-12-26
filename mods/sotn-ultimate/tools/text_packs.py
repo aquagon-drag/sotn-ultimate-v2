@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """Text packs: DRA's item / enemy / relic / menu names and descriptions for
 one script, applied over DRA's own strings at run time
-(include/game_mod.h MOD_TEXT_*, applier mods/sotn-ultimate/src/menu/
+(include/game_mod.h MOD_TEXT_*, applier mods/sotn-ultimate/src/pause_menu/
 text_pack.h: SEL at every game start / load, the System screen's popup in
 Alucard games when the Dub or Script row changes).
 
@@ -43,7 +43,6 @@ import struct
 import subprocess
 import sys
 
-from mod_work import read_src
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", ".."))
 BUILD = os.path.join(ROOT, "build/us")
@@ -92,16 +91,8 @@ FIXED = [
     (2, 0x144, 0, "Beelzebub"),
     (2, 0x16B, 0, "Cerberus"),
 ]
-# The cut Outer Wall skull (record 0xB1), placed only when the build defines
-# MOD_OUTER_WALL_GHOST: retail leaves its name empty, so the Faerie Scroll
-# would show an empty box when it is hit. The PSP port names it "Ghost", but
-# retail already has a Ghost (0x09C, the Library one), so the mod calls it
-# "Ghost Skull" (Faerie Scroll + its Library entry No.165,
-# mods/sotn-ultimate/tools/gen_saturn_bestiary.py).
-GHOST = re.search(r"^#define MOD_OUTER_WALL_GHOST *$",
-                  read_src("include/game.h"), re.M) is not None
-if GHOST:
-    FIXED.append((2, 0x0B1, 0, "Ghost Skull"))
+# (the cut Outer Wall skull's name, "Ghost Skull", record 0xB1: the resident
+# module's balance table sets it, src/balance/balance.c)
 
 # --- follows the dub: (table, index, field, PS1 text, PSP text, kind) -----
 # kind: "s" _S name, "c" plain C string
@@ -134,15 +125,15 @@ def c_bytes(text):
 def c_defines():
     """the MOD_TEXT_* numbers of include/game_mod.h and the SEL sector of
     include/lba_us.h, as the C code computes them"""
-    src = open(os.path.join(ROOT, "mods/sotn-ultimate/include/game_mod.h"), encoding="utf-8").read()
+    src = open(os.path.join(ROOT, "mods/sotn-ultimate/include/mod/addon.h"), encoding="utf-8").read()
     d = {k: int(v, 0) for k, v in re.findall(r"#define (MOD_TEXT_\w+|MOD_RT8?_\w+|MOD_DUB_STATE_ADDR) +(0x[0-9A-Fa-f]+|\d+)\b", src)}
     lba = open(os.path.join(ROOT, "include/lba_us.h")).read()
+    d["MOD_TEXT_DEMOKEY_LBA"] = int(re.search(r"#define OFF_BIN_DEMOKEY (0x[0-9A-Fa-f]+)", lba)[1], 16)
     d["ST_SEL_BIN_OFF"] = int(re.search(r"#define ST_SEL_BIN_OFF (0x[0-9A-Fa-f]+)", lba)[1], 16)
     first = d["MOD_TEXT_BLOB_FIRST"]
-    sector = first + ((d["MOD_TEXT_DEMOKEY_LBA"] - d["ST_SEL_BIN_OFF"] - first) & 3)
+    sector = first
     d["SECTOR"] = sector
-    d["CD_IDX"] = (d["ST_SEL_BIN_OFF"] + sector - d["MOD_TEXT_DEMOKEY_LBA"]) // 4
-    assert d["ST_SEL_BIN_OFF"] + sector - d["MOD_TEXT_DEMOKEY_LBA"] == 4 * d["CD_IDX"]
+    d["CD_LBA"] = d["ST_SEL_BIN_OFF"] + sector
     assert first * 0x800 >= DEAD_START and (first - 1) * 0x800 < DEAD_START
     return d
 
@@ -444,7 +435,7 @@ def build_rt(ram, syms, d, dub_packs):
 
 
 def rt_ext_blob(d):
-    """mods/sotn-ultimate/src/menu/rt_ext.c as built by build_rtfont.sh, then
+    """mods/sotn-ultimate/src/pause_menu/rt_ext.c as built by build_rtfont.sh, then
     at MOD_RT_EXT_COPY the RT_EXT overlay's (SEL's) RT copy from
     psp_script.py's PATCHES: u32 length, u32 the retail script's address
     (ModRtExt's SCRIPT compares it), then the script resolved for
@@ -479,7 +470,7 @@ def rt_ext_blob(d):
 
 
 def rt_font_blob(d):
-    """mods/sotn-ultimate/src/menu/rt_font.c as built by build_rtfont.sh,
+    """mods/sotn-ultimate/src/pause_menu/rt_font.c as built by build_rtfont.sh,
     then the patch's width table and glyphs where it reads them
     (g_ModRtW / g_ModRtGlyph): the bytes from MOD_RT_FONT_ADDR"""
     import text_rt
@@ -723,7 +714,7 @@ def make(write=False):
         if write_if_changed(RT_FILE, rt_file(rt_chunks, first) if rt_chunks else bytes(0x800)):
             changed.append("TXT_RT.BIN")
     info = {
-        "sector": d["SECTOR"], "cd_idx": d["CD_IDX"], "sel_off": d["ST_SEL_BIN_OFF"],
+        "sector": d["SECTOR"], "cd_lba": d["CD_LBA"], "sel_off": d["ST_SEL_BIN_OFF"],
         # (+ the endings' Script = PSP copy, which psp_script.py writes)
         "sel_edits": (edits or [[(d["SECTOR"] + 4 * c) * 0x800, len(b)] for c, b in enumerate(chunks)]) +
         [[DEAD_CHUNKS_END, PLACES_OFF - DEAD_CHUNKS_END]],
@@ -756,10 +747,10 @@ def main():
     d, packs, chunks, rt_packs, rt_chunks, rt_info, changed = make(write)
     per = {p: sum(len(enc_record(r)) for r in packs[p]) for p in packs}
     per.update({p: sum(len(enc_record(r)) for r in rt_packs[p]) for p in rt_packs})
-    print("text packs: %s; %d chunk(s) %s at SEL sector %d (file 0x%X, g_LoadOvlIdx %d)%s" % (
+    print("text packs: %s; %d chunk(s) %s at SEL sector %d (file 0x%X, disc sector %d)%s" % (
         ", ".join("%s %d B" % (PACK_NAMES[p], per[p]) for p in sorted(per)),
         len(chunks), "+".join(str(len(c)) for c in chunks), d["SECTOR"], d["SECTOR"] * 0x800,
-        d["CD_IDX"], (" (%s)" % ", ".join(changed) if changed else " (already)") if write else ""))
+        d["CD_LBA"], (" (%s)" % ", ".join(changed) if changed else " (already)") if write else ""))
     used = sum(len(c) for c in chunks)
     print("text packs: SEL dead copy %d of %d B used" % (used, sum(chunk_room(d, c) for c in range(8))))
     if rt_info:

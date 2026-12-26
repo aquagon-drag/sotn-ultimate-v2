@@ -59,4 +59,15 @@ enum BossMgrState {
     BOSS_MGR_FIGHT_ON = 1, // boss battle started
 };
 
+// the burn at Legion's end (flames of params 6) fills every slot it is given
+#if defined(MOD_ULTIMATE_CASTLE)
+// SOTN Ultimate add-on: about half the flames (slowdown, Gerardo, 2026-12-25);
+// they overlap to white either way. (Retail's in a demo: the Librarian's
+// tactics replay its entity slots)
+#define MOD_BURN_SLOTS_END                                                     \
+    (g_DemoMode != Demo_None ? &g_Entities[256] : &g_Entities[160])
+#else
+#define MOD_BURN_SLOTS_END &g_Entities[256]
+#endif
+
 #endif // BO1_H

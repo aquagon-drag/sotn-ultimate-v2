@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """Checks the text packs (mods/sotn-ultimate/tools/text_packs.py, applier
-mods/sotn-ultimate/src/menu/text_pack.h) on the built files:
+mods/sotn-ultimate/src/pause_menu/text_pack.h) on the built files:
 
 1. build/us/SEL.BIN (and SELRIC2.BIN) hold exactly the chunks text_packs.py
    makes from this build's DRA, where SEL's code reads them
    (g_ModTextSelChunk) and inside its dead config copy.
-2. The disc image holds them where the System popup reads them: DRA's
-   CdFile_DemoKey entry (g_LbaBinDemokey: sector 0x7415, 0x2000 bytes)
-   plus 4 * the g_LoadOvlIdx sysopt uses (g_ModTextCdIdx in ARC_F2.BIN).
+2. The disc image holds them where the System screen reads them (the
+   resident's text_pack_cd.c): sector g_ModTextCdLba (in ULTIMATE.BIN's
+   language area) + 4 per chunk.
 3. The proof: for each dub, the RAM after applying the pack (the
    applier's C, mirrored by text_packs.apply_chunk) is byte for byte the RAM
    the retired step 3 mechanism made (SEL's ModDubTextCopy, then DRA's
@@ -164,26 +164,26 @@ def main():
     loc, cb, size = struct.unpack_from("<iii", dra, demokey - tp.DRA_BASE)
     if (loc, cb, size) != (d["MOD_TEXT_DEMOKEY_LBA"], 4, d["MOD_TEXT_CHUNK_LEN"]):
         fail("DRA's g_LbaBinDemokey is {0x%X, %d, 0x%X}" % (loc, cb, size))
-    sys_syms = nm(os.path.join(BUILD, "mod/sysopt/sysopt.elf"))
-    if "g_ModTextCdIdx" not in sys_syms:
-        fail("sysopt has no g_ModTextCdIdx")
+    sys_syms = nm(os.path.join(BUILD, "mod/resident/resident.elf"))
+    if "g_ModTextCdLba" not in sys_syms:
+        fail("the resident has no g_ModTextCdLba")
         idx = None
     else:
-        a = sys_syms["g_ModTextCdIdx"]
-        arc = open(os.path.join(BUILD, "ARC_F2.BIN"), "rb").read()
-        idx = struct.unpack_from("<i", arc, a - 0x8013C000)[0]
-        if idx != d["CD_IDX"]:
-            fail("sysopt loads with g_LoadOvlIdx %d, the chunks need %d" % (idx, d["CD_IDX"]))
+        a = sys_syms["g_ModTextCdLba"]
+        lang = open(os.path.join(BUILD, "lang_area.bin"), "rb").read()
+        idx = struct.unpack_from("<i", lang, a - 0x801F0000)[0]
+        if idx != d["CD_LBA"]:
+            fail("the menus read sector %d, the chunks are at %d" % (idx, d["CD_LBA"]))
     img_path = os.path.join(ROOT, "build/sotn.us.bin")
     if idx is not None and os.path.exists(img_path):
         img = open(img_path, "rb")
         for c, blob in enumerate(chunks):
-            lba = loc + 4 * (idx + c)
+            lba = idx + 4 * c
             img.seek(lba * 2352)
             raw = img.read(4 * 2352)
             got = sector_data(raw, 0, 4)
             if got[:len(blob)] != blob:
-                fail("the disc's sector 0x%X (CdFile_DemoKey, g_LoadOvlIdx %d) is not chunk %d" % (lba, idx + c, c))
+                fail("the disc's sector 0x%X is not chunk %d" % (lba, c))
             elif not tp.chunk_ok(got, d) or got[8] != c:
                 fail("chunk %d on the disc fails the applier's own check" % c)
 
@@ -221,7 +221,7 @@ def main():
     if rt_packs:
         rt_proof(d, syms, dra, dub, chunks, rt_chunks, sel_packs, rt_packs, rt_info)
 
-    # 6. the CD readers (SEL's ModTextReady, sysopt's SysOptText): where
+    # 6. the CD readers (SEL's ModTextReady, the menus' text_pack_cd.c): where
     # SEL's runs, the DRA addresses it reads, and their state machines with
     # reads that end, fail their check or never end (timeouts)
     cd_reader_check(d, syms, sel_syms, chunks, rt_chunks, rt_packs, dra, dub)
@@ -232,9 +232,9 @@ def main():
         sum(map(len, chunks)), sum(tp.chunk_room(d, c) for c in range(8)),
         "retranslation pack %d chunk(s) (%s B) in SD/TXT_RT.BIN" % (len(rt_chunks), "+".join(str(len(c)) for c in rt_chunks))
         if rt_chunks else "no retranslation pack (no disks/jpre): Script = Retrans shows the dub's text"))
-    print("OK   text packs: %d chunk(s) (%s B) in SEL sector %d and on the disc (g_LoadOvlIdx %d); "
+    print("OK   text packs: %d chunk(s) (%s B) in SEL sector %d and on the disc (sector %d); "
           "PS1 / PSP packs = step 3's mechanism byte for byte (footprint %d bytes, %d pointers)"
-          % (len(chunks), "+".join(str(len(c)) for c in chunks), d["SECTOR"], d["CD_IDX"],
+          % (len(chunks), "+".join(str(len(c)) for c in chunks), d["SECTOR"], d["CD_LBA"],
              len(fp[0]), n_ptrs))
 
 
@@ -255,9 +255,9 @@ def rt_disc_check(d, syms, dra, sel_syms, rt_chunks, img_path):
         fail("build/us/TXT_RT.BIN is not this build's (run text_packs.py --apply)")
     if not rt_chunks:
         return
-    sys_syms = nm(os.path.join(BUILD, "mod/sysopt/sysopt.elf"))
-    arc = open(os.path.join(BUILD, "ARC_F2.BIN"), "rb").read()
-    for who, syms_, data, base in (("sysopt", sys_syms, arc, 0x8013C000),
+    sys_syms = nm(os.path.join(BUILD, "mod/resident/resident.elf"))
+    lang = open(os.path.join(BUILD, "lang_area.bin"), "rb").read()
+    for who, syms_, data, base in (("the resident", sys_syms, lang, 0x801F0000),
                                    ("SEL", sel_syms, open(os.path.join(BUILD, "SEL.BIN"), "rb").read(), tp.SEL_BASE)):
         if "g_ModTextRtCdIdx" not in syms_:
             fail("%s has no g_ModTextRtCdIdx" % who)
@@ -659,9 +659,9 @@ def synth_test(d, syms, dra, dub):
                                                       hi - lo, sum(r[1] for r in rooms[1:])))
 
 
-# --- the CD readers' state machines (sel_text_cd.c, sysopt.c SysOptText) --
+# --- the CD readers' state machines (sel_text_cd.c, text_pack_cd.c) --
 def text_pack_h_defines():
-    src = open(os.path.join(ROOT, "mods/sotn-ultimate/src/menu/text_pack.h")).read()
+    src = open(os.path.join(ROOT, "mods/sotn-ultimate/src/pause_menu/text_pack.h")).read()
     return {k: int(v, 0) for k, v in re.findall(r"#define (MOD_TEXT_CD_\w+) +(\d+)", src)}
 
 
@@ -748,7 +748,7 @@ def sel_reader(n, outcomes, gate_frames, W, T, trace=None):
 
 
 def sysopt_reader(n_rt, n_sel, outcomes, W, from_tag="dub"):
-    """sysopt.c SysOptText with Script switched to Retrans (from a dub, or
+    """text_pack_cd.c with Script switched to Retrans (from a dub, or
     from a half-applied state); returns (final tag, passes as
     [(pack, chunks applied)], reads)"""
     cd = Cd(outcomes)
@@ -808,7 +808,7 @@ def cd_reader_check(d, syms, sel_syms, chunks, rt_chunks, rt_packs, dra, dub):
     h = text_pack_h_defines()
     W, T = h["MOD_TEXT_CD_WAIT"], h["MOD_TEXT_CD_TRIES"]
     # DRA's CD sound command state, which SEL reads at fixed addresses
-    src = open(os.path.join(ROOT, "mods/sotn-ultimate/include/game_mod.h")).read()
+    src = open(os.path.join(ROOT, "mods/sotn-ultimate/include/mod/addon.h")).read()
     for macro, sym in (("MOD_CD_SND_QUEUE_POS", "g_CdSoundCommandQueuePos"), ("MOD_CD_SND_BUSY", "D_801390A0")):
         a = int(re.search(r"#define %s \(\*\(volatile \w+\*\)(0x[0-9A-Fa-f]+)\)" % macro, src)[1], 16)
         if syms.get(sym) != a:

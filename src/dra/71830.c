@@ -29,7 +29,7 @@ void func_8011197C(void) {
 }
 #endif
 
-#ifndef VERSION_HD
+#if VERSION >= VER_JP11
 extern s32 D_80137FDC;
 #endif
 #if !defined(MOD_DRA_STRIP) // debug fly mode: g_DebugPlayer is always 0 on US
@@ -83,7 +83,7 @@ int func_801119C4(void) {
             PLAYER.posY.val += FIX(16.0f);
         }
     }
-#ifndef VERSION_HD
+#if VERSION >= VER_JP11
     if (g_Player.padTapped & PAD_TRIANGLE) {
         if (D_80137FDC & 1) {
             PLAYER.palette = PAL_FLAG(PAL_PLAYER_HIDDEN);
@@ -261,7 +261,7 @@ void PlayerStepStand(void) {
         }
         DecelerateX(FIX(0.0625));
     } else {
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
         // Saturn port (func_060A81DC): Alucard spear's dash special (step_s
         // 0x60) takes the 0x57 checks up to pose 15, but the normal braking
         if (PLAYER.step_s == 0x60 && PLAYER.pose < 16) {
@@ -352,7 +352,12 @@ void PlayerStepStand(void) {
         }
         break;
     case Player_Stand_ChairSit:
+#if VERSION == VER_JP12
+        if (PLAYER.ext.player.anim == 0xF2 && g_Servant != FAM_ACTIVE_YOUSEI &&
+            --g_AlucardChairSleepTimer == 0) {
+#else
         if (PLAYER.ext.player.anim == 0xF2 && --g_AlucardChairSleepTimer == 0) {
+#endif
             if (g_StageId == STAGE_NO1) {
                 PlaySfx(SFX_ALU_ZZZ_SNORE);
             }
@@ -450,7 +455,7 @@ void PlayerStepStand(void) {
         break;
     case 0x57:
     case 0x5B:
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
     // Saturn port: Alucard spear's dash special (attack kind 32)
     case 0x60:
 #endif
@@ -467,7 +472,7 @@ void PlayerStepStand(void) {
         if (PLAYER.poseTimer < 0) {
             local_flags = 0xF;
         }
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
         // Saturn: the spear's longer windup leaves the ground at pose 15
         // (it runs off a ledge) instead of pose 4, timer 1
         if (PLAYER.step_s == 0x60) {
@@ -529,7 +534,7 @@ void PlayerStepStand(void) {
         }
         local_flags = 0;
         break;
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
     case 0x61:
         // Saturn port (0x060A8A20): Alucard spear's QCF special (attack kind
         // 33). Like 0x5A: hold the thrust (pose 4 of the two-handed swing)
@@ -638,6 +643,21 @@ s16 g_SfxPainGrunts[] = {
     SFX_VO_ALU_PAIN_C, SFX_VO_ALU_PAIN_B,  SFX_VO_ALU_PAIN_A,
 };
 
+#if defined(MOD_GODSPEED)
+// Saturn func_060A972C (mask 0xFDEF): turning or letting go in the air also
+// ends the sprint jump's speed. Ultimate: a turn keeps it,
+// in the new direction, and so do the D-pad's neutral frames on the way
+// (GDB: 3-5 of them in a turn) while the speed, decaying 1/16 a frame, is
+// still above 2.25 (about 9 frames); a longer let-go still ends it
+static void GodspeedAirEnd(s32 walkResult) {
+    if (MOD_ALU_ULT_DRA() && (g_Player.unk44 & GODSPEED_JUMP_FLAG) &&
+        (walkResult < 0 || abs(PLAYER.velocityX) > FIX(2.25))) {
+        return;
+    }
+    g_Player.unk44 &= ~(0x10 | GODSPEED_JUMP_FLAG);
+}
+#endif
+
 void PlayerStepJump(void) {
     s32 walkResult;
     s16 stepSlot;
@@ -682,9 +702,7 @@ void PlayerStepJump(void) {
         }
         if (walkResult <= 0) {
 #if defined(MOD_GODSPEED)
-            // Saturn func_060A972C (mask 0xFDEF): turning or letting go
-            // in the air also ends the sprint jump's speed
-            g_Player.unk44 &= ~(0x10 | GODSPEED_JUMP_FLAG);
+            GodspeedAirEnd(walkResult);
 #else
             g_Player.unk44 &= ~0x10;
 #endif
@@ -711,9 +729,7 @@ void PlayerStepJump(void) {
         }
         if (walkResult <= 0) {
 #if defined(MOD_GODSPEED)
-            // Saturn func_060A972C (mask 0xFDEF): turning or letting go
-            // in the air also ends the sprint jump's speed
-            g_Player.unk44 &= ~(0x10 | GODSPEED_JUMP_FLAG);
+            GodspeedAirEnd(walkResult);
 #else
             g_Player.unk44 &= ~0x10;
 #endif
@@ -734,7 +750,7 @@ void PlayerStepJump(void) {
         break;
     case 0x57:
     case 0x5B:
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
     // Saturn port (func_060A972C): Alucard spear's dash special
     case 0x60:
         func_8010DFF0(1, 1);
@@ -761,7 +777,7 @@ void PlayerStepJump(void) {
                 g_ButtonCombo[COMBO_BF].buttonsCorrect = 0xFE;
                 g_ButtonCombo[COMBO_BF].timer = 0x10;
             }
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
         } else if (PLAYER.step_s == 0x60) {
             // the spear's longer windup: switch to the fall at pose 15
             if (PLAYER.pose == 15) {
@@ -799,7 +815,7 @@ void PlayerStepJump(void) {
     case 0x56:
     case 0x5A:
     case 0x5C:
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
     case 0x61: // Saturn port: Alucard spear's QCF special
 #endif
         func_8010DFF0(1, 1);
@@ -902,7 +918,7 @@ void PlayerStepCrouch(void) {
             return;
         }
     }
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
     // Saturn balance: rising from a crouch, a backdash (0x40000) goes first,
     // before the crouch guard / attacks (player report, 2026-11-15)
     if (PLAYER.step_s == 2 && !MOD_PS1_BALANCE() && func_8010FDF8(0x40000)) {
@@ -1070,7 +1086,7 @@ void PlayerStepCrouch(void) {
     case 0x5A:
     case 0x5B:
     case 0x5C:
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
     // Saturn port: Alucard spear's specials (D_800B0608 has their entries)
     case 0x60:
     case 0x61:
@@ -1323,7 +1339,7 @@ void func_80113F7C(void) {
     s16 playerHitboxOffX;
     s16 posX;
 
-#if defined(VERSION_PSP)
+#if TARGET == TARGET_PSP
     if (other == NULL) {
         return;
     }
@@ -1956,7 +1972,7 @@ void PlayerStepKill(DamageParam* damage, s16 arg_PlayerStep, s16 arg2) {
             ent = &g_Entities[16];
             for (j = 16; j < 64; j++, ent++) {
                 // Entity 32 appears to be EntityPlayerDissolves
-                if (ent->entityId == 32) {
+                if (ent->entityId == E_UNK_32) {
                     PlaySfx(SFX_VO_ALU_DEATH);
                     PLAYER.step_s = 16;
                     return;
@@ -2165,7 +2181,7 @@ void PlayerStepTeleport(void) {
 
     PLAYER.velocityX = PLAYER.velocityY = 0;
     g_Player.padSim = 0;
-#if defined(VERSION_PSP)
+#if VERSION >= VER_EU
     g_pads[0].pressed = g_pads[0].tapped = 0;
 #endif
     g_Player.demo_timer = 4;
@@ -2179,7 +2195,7 @@ void PlayerStepTeleport(void) {
                 PLAYER.poseTimer = 2;
             }
         }
-#if !defined(VERSION_PSP)
+#if VERSION < VER_EU
         if (PLAYER.poseTimer < 0) {
             func_8010E570(0);
         }
@@ -2202,7 +2218,7 @@ void PlayerStepTeleport(void) {
                 PLAYER.poseTimer = 2;
             }
         }
-#if !defined(VERSION_PSP)
+#if VERSION < VER_EU
         if (PLAYER.poseTimer < 0) {
             func_8010E570(0);
         }
@@ -2225,7 +2241,7 @@ void PlayerStepTeleport(void) {
                 PLAYER.poseTimer = 2;
             }
         }
-#if !defined(VERSION_PSP)
+#if VERSION < VER_EU
         if (PLAYER.poseTimer < 0) {
             func_8010E570(0);
         }
@@ -2634,7 +2650,7 @@ void ControlBatForm(void) {
     s32 screechDone;
     s16 x_offset;
     u32 directionsPressed;
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
     s32 wingWall;
 #endif
 
@@ -2649,7 +2665,7 @@ void ControlBatForm(void) {
     PLAYER.drawFlags = ENTITY_ROTATE;
     PLAYER.rotPivotY = 0;
 
-#if defined(VERSION_HD)
+#if VERSION < VER_JP11
     if (PLAYER.step_s != 3) {
 #else
     // Just to make the curly brackets match at the end of this block
@@ -2659,7 +2675,7 @@ void ControlBatForm(void) {
             CastSpell(SPELL_WING_SMASH)) {
             LearnSpell(SPELL_WING_SMASH);
             SetPlayerAnim(0xC6);
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
             // Saturn func_060AA23C: wing smash starts at 7.5 px/frame (0x78000)
             SetSpeedX(FIX(7.5));
 #else
@@ -2670,7 +2686,7 @@ void ControlBatForm(void) {
                 g_CurrentEntity, FACTORY(BP_BLINK_WHITE, 0x5c), 0);
             CreateEntFactoryFromEntity(g_CurrentEntity, BP_67, 0);
             g_WingSmashTimer = 0x40;
-#if !defined(VERSION_HD)
+#if VERSION >= VER_JP11
             g_WingSmashButtonCounter = 0;
 #endif
         } else if ((g_Player.padTapped & PAD_TRIANGLE) &&
@@ -2704,7 +2720,7 @@ void ControlBatForm(void) {
             if (g_Player.unk66 == 0) {
                 newEntity = CreateEntFactoryFromEntity(
                     g_CurrentEntity, FACTORY(BP_BLINK_WHITE, 0x20), 0);
-#if !defined(VERSION_HD)
+#if VERSION >= VER_US
                 if (newEntity == NULL) {
                     return;
                 }
@@ -2889,7 +2905,7 @@ void ControlBatForm(void) {
         }
         break;
     case 3:
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
         // Saturn func_060AA23C sets the 0x40 timer but never reads it: the
         // smash lasts until a wall, R1/another form, or the normal bat MP
         // drain (1 MP / 60 frames, BatFormFinished) runs out. Saturn
@@ -3183,7 +3199,7 @@ bool MistFormFinished(void) {
     if (PLAYER.step_s == 0) {
         return 0;
     }
-#ifndef VERSION_PSP
+#if TARGET != TARGET_PSP
     if (g_unkGraphicsStruct.D_8009744C != 0 || g_Player.padTapped & BTN_MIST ||
 #else
     if (g_SecondaryMistTimer != 0) {
@@ -3267,7 +3283,7 @@ void ControlMistForm(void) {
             func_800EA5E4(0x11FU);
             CreateEntFactoryFromEntity(g_CurrentEntity, BP_83, 0);
         }
-#if defined(VERSION_PSP)
+#if TARGET == TARGET_PSP
         g_SecondaryMistTimer = 16;
 #endif
         // Note that this means Power of Mist doesn't make mist infinite!

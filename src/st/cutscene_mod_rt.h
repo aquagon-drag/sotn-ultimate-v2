@@ -38,7 +38,7 @@
 
 #if defined(MOD_RT_CUT_EXT)
 // SEL (the endings): no room for the drawing here; the RT pack put it in
-// main.exe's free 8 KB (mods/sotn-ultimate/src/menu/rt_ext.c ModRtExt). The
+// main.exe's free 8 KB (mods/sotn-ultimate/src/pause_menu/rt_ext.c ModRtExt). The
 // flag alone (it is only set under the RT tag; the script cannot change
 // during a cutscene)
 #define MOD_RT_CUT_ON() g_ModRtCutScript
@@ -48,6 +48,7 @@
 #define MOD_RT_CUT_ON()                                                        \
     (g_ModRtCutScript &&                                                       \
      *(u8*)&MOD_DUB_STATE->textPack == MOD_TEXT_PACK_RT)
+#if defined(MOD_RT_CUT_ASM) // (it keeps the line itself)
 static u8 g_ModRtCutLine[MOD_RT_CUT_MAX + 4];
 static s32 g_ModRtCutLen;
 
@@ -84,7 +85,6 @@ static void ModRtCutPut(u8 ch, s32 start) {
     *(u8**)0x8013794C = old;
 }
 
-#if defined(MOD_RT_CUT_ASM)
 static s32 g_ModRtCutX; // nextCharX after the last character
 static s32 g_ModRtCutY; // its band (MoveImage's y)
 
@@ -116,11 +116,13 @@ void ModRtMoveImage(RECT* src, s32 x, s32 y) {
     ModRtCutPut(ch, 0);
 }
 #else
+// (the drawing: the resident module's, mods/sotn-ultimate/src/subtitles/rt_cut.c)
 static void ModRtCutChar(u8 ch) {
     s32 start = g_Dialogue.nextCharX == MOD_RT_CUT_X0;
 
     g_Dialogue.nextCharX++;
-    ModRtCutPut(ch, start);
+    MOD_RES->rtCut(ch, start, MOD_RT_CUT_X0,
+                   g_Dialogue.nextCharY * 12 + MOD_RT_CUT_VY);
 }
 #endif
 #endif // MOD_RT_CUT_EXT

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-or-later
-"""Host-side tick simulation of the staff roll (src/st/sel/cutscene.c,
+"""Host-side tick simulation of the staff roll (src/st/sel/credits.c,
 func_801B79D4 steps 0, 1 and 7) for both settings of Ending (include/
 game_mod.h MOD_CREDITS_PSP_*), on the tables the build uses
 (gen_credits_psp.py), and the checks that go with it:
@@ -41,12 +41,12 @@ PS1_PIN = {"ticks_to_end": 15242, "ticks": 16266, "scroll_px": 3774}
 
 
 def defines():
-    t = open(os.path.join(ROOT, "mods/sotn-ultimate/include/game_mod.h")).read()
+    t = open(os.path.join(ROOT, "mods/sotn-ultimate/include/mod/addon.h")).read()
     return {k: int(v, 0) for k, v in re.findall(r"#define (MOD_CREDITS_PSP_\w+) +(\w+)", t)}
 
 
 def defines_area():
-    t = open(os.path.join(ROOT, "mods/sotn-ultimate/include/game_mod.h")).read()
+    t = open(os.path.join(ROOT, "mods/sotn-ultimate/include/mod/addon.h")).read()
     return int(re.search(r"#define MOD_CREDITS_PSP_AREA (\w+)", t)[1], 0)
 
 
@@ -149,11 +149,13 @@ def main():
     px = [s[1] for s in r2["spawns"]]
     if min(b - a for a, b in zip(px, px[1:])) < 19:
         fail.append("PSP roll: two lines start less than 19 px apart")
-    # cutscene.c keeps the retail literals in its retail branches
-    src = open(os.path.join(ROOT, "src/st/sel/cutscene.c")).read()
-    for lit in (": 76;", ": 0x18;", ": 0x30;", ": 0x400;", "clutIndex = 4;"):
+    # credits.c keeps the retail literals in its retail branches
+    src = open(os.path.join(ROOT, "src/st/sel/credits.c")).read()
+    for lit in (": CREDITS_SCROLL_FRAMES * CREDITS_LINE_H;", ": CREDITS_SCROLL_FRAMES * CREDITS_ENTRY_GAP;",
+                ": CREDITS_SCROLL_FRAMES * CREDITS_SECTION_GAP;", ": 0x400;",
+                "clutIndex = CREDITS_SCROLL_FRAMES;"):
         if lit not in src:
-            fail.append("cutscene.c lost the retail literal '%s'" % lit)
+            fail.append("credits.c lost the retail literal '%s'" % lit)
     if "--build" in sys.argv:
         area = defines_area()
         m = re.search(r"0x([0-9a-f]+)\s+cutscene_credits_psp\n", open(os.path.join(ROOT, "build/us/stsel.map")).read())
@@ -165,7 +167,7 @@ def main():
                 fail.append("%s: the table at 0x25FC is not credits_psp.bin + zero pad" % name)
         # (SEL's text pack reader follows the table: MOD_TEXT_CD_AREA)
         cd = int(re.search(r"#define MOD_TEXT_CD_AREA (\w+)", open(os.path.join(
-            ROOT, "mods/sotn-ultimate/include/game_mod.h")).read())[1], 0)
+            ROOT, "mods/sotn-ultimate/include/mod/addon.h")).read())[1], 0)
         print("     SEL table: %d of %d bytes used, %d spare before SEL's text pack reader (%d B) and "
               "the text packs (0x3000)" % (len(psp), area, 0x3000 - 0x25FC - cd - len(psp), cd))
     for f in fail:

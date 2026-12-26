@@ -32,7 +32,7 @@ s32 func_800EDAE4(void) {
     for (i = 0; i < 16; i++, ptr++) {
         ptr->tag = 0;
     }
-#ifdef VERSION_PSP
+#if TARGET == TARGET_PSP
     return 0;
 #endif
 }
@@ -43,7 +43,7 @@ DR_ENV* func_800EDB08(Primitive* prim) {
 
     for (i = 0; i < LEN(D_800974AC); i++, dr++) {
         if (dr->tag == 0) {
-#ifdef VERSION_PSP
+#if TARGET == TARGET_PSP
             SetDrawEnv(dr, 0);
 #endif
             dr->tag = 1;
@@ -91,6 +91,48 @@ s32 func_800EDB58(u8 primType, s32 count) {
     return (s16)primStartIdx;
 }
 
+#if defined(MOD_RES_HI_ADDR)
+// SOTN mod: a loop instead of one call per primitive. The recursion takes
+// 40 bytes of stack per primitive: Frozen Half's death (0x200, RCAT) went
+// ~20 KB deep, through the resident module's high part (MOD_RES_HI_ADDR, up
+// to 0x801FC000, under the stack), and the game froze after the kill (player
+// report, v1.6 beta); the Librarian's shop (0x140) reached its edge. Same
+// result as the original: the first `count` free primitives in index order,
+// chained, each reset; the index of the first, or -1 (none kept) if there
+// are not enough
+s16 AllocPrimitives(u8 primType, s32 count) {
+    s32 i;
+    Primitive* prim;
+    Primitive* prev = NULL;
+    s16 first = -1;
+
+    for (i = 0, prim = &g_PrimBuf[0]; count > 0 && i < MAX_PRIM_ALLOC_COUNT;
+         i++, prim++) {
+        if (prim->type == PRIM_NONE) {
+            DestroyPrimitive(prim);
+            prim->type = primType;
+            prim->next = NULL;
+            if (prev) {
+                prev->next = prim;
+            } else {
+                first = i;
+            }
+            prev = prim;
+            if (--count == 0 && D_800A2438 < i) {
+                D_800A2438 = i;
+            }
+        }
+    }
+    if (count > 0) {
+        for (prim = first < 0 ? NULL : &g_PrimBuf[first]; prim;
+             prim = prim->next) {
+            prim->type = PRIM_NONE;
+        }
+        return -1;
+    }
+    return first;
+}
+#else
 s16 AllocPrimitives(u8 primType, s32 count) {
     s32 i;
     Primitive* prim;
@@ -119,6 +161,7 @@ s16 AllocPrimitives(u8 primType, s32 count) {
     }
     return -1;
 }
+#endif
 
 s16 AllocPrimitivesReverse(u8 type, s32 count) {
     s32 i;
@@ -140,7 +183,7 @@ s16 AllocPrimitivesReverse(u8 type, s32 count) {
             return i;
         }
     }
-#if defined(VERSION_PSP)
+#if TARGET == TARGET_PSP
     return 0;
 #endif
 }
@@ -180,13 +223,13 @@ typedef struct {
 } PrimitivesRenderer;
 
 void RenderPrimitives(void) {
-#ifdef VERSION_PSP
+#if TARGET == TARGET_PSP
 #define RECT_LOC 0x12C
 #else
 #define RECT_LOC 0x128
 #endif
 
-#ifdef VERSION_PC
+#ifdef PLATFORM_PSYZ
     RECT _rect;
     RECT* rect = &_rect;
     PrimitivesRenderer _r;
@@ -265,7 +308,7 @@ void RenderPrimitives(void) {
                 dtd = true;
                 if (!unkBool) {
                     SetDrawMode(r->dr, 0, 0, 0, rect);
-#ifdef VERSION_PSP
+#if TARGET == TARGET_PSP
                     if (prim->priority < 0 || prim->priority >= 0x200) {
                         prim->priority = 0x1FF;
                     }
@@ -296,7 +339,7 @@ void RenderPrimitives(void) {
                     primbuf->tile.w = prim->u0;
                     primbuf->tile.h = prim->v0;
                     *r->tile = primbuf->tile;
-#ifdef VERSION_PSP
+#if TARGET == TARGET_PSP
                     if (prim->priority < 0 || prim->priority >= 0x200) {
                         prim->priority = 0x1FF;
                     }
@@ -309,7 +352,7 @@ void RenderPrimitives(void) {
                         SetDrawMode(
                             r->dr, 0, dtd,
                             prim->drawMode & (DRAW_UNK_40 | DRAW_TPAGE2), rect);
-#ifdef VERSION_PSP
+#if TARGET == TARGET_PSP
                         if (prim->priority < 0 || prim->priority >= 0x200) {
                             prim->priority = 0x1FF;
                         }
@@ -344,7 +387,7 @@ void RenderPrimitives(void) {
                         primbuf->g2.y1 = prim->y1 + g_cameraOffsetY;
                     }
                     *r->g2 = primbuf->g2;
-#ifdef VERSION_PSP
+#if TARGET == TARGET_PSP
                     if (prim->priority < 0 || prim->priority >= 0x200) {
                         prim->priority = 0x1FF;
                     }
@@ -357,7 +400,7 @@ void RenderPrimitives(void) {
                         SetDrawMode(
                             r->dr, 0, dtd,
                             prim->drawMode & (DRAW_UNK_40 | DRAW_TPAGE2), rect);
-#ifdef VERSION_PSP
+#if TARGET == TARGET_PSP
                         if (prim->priority < 0 || prim->priority >= 0x200) {
                             prim->priority = 0x1FF;
                         }
@@ -406,7 +449,7 @@ void RenderPrimitives(void) {
                         primbuf->g4.y3 = prim->y3 + g_cameraOffsetY;
                     }
                     *r->g4 = primbuf->g4;
-#ifdef VERSION_PSP
+#if TARGET == TARGET_PSP
                     if (prim->priority < 0 || prim->priority >= 0x200) {
                         prim->priority = 0x1FF;
                     }
@@ -419,7 +462,7 @@ void RenderPrimitives(void) {
                         SetDrawMode(
                             r->dr, 0, dtd,
                             prim->drawMode & (DRAW_UNK_40 | DRAW_TPAGE2), rect);
-#ifdef VERSION_PSP
+#if TARGET == TARGET_PSP
                         if (prim->priority < 0 || prim->priority >= 0x200) {
                             prim->priority = 0x1FF;
                         }
@@ -479,7 +522,7 @@ void RenderPrimitives(void) {
                         (prim->drawMode & (DRAW_UNK_40 | DRAW_TPAGE2));
                     primbuf->gt4.clut = g_ClutIds[prim->clut];
                     *r->gt4 = primbuf->gt4;
-#ifdef VERSION_PSP
+#if TARGET == TARGET_PSP
                     if (prim->priority < 0 || prim->priority >= 0x200) {
                         prim->priority = 0x1FF;
                     }
@@ -489,7 +532,7 @@ void RenderPrimitives(void) {
                     g_GpuUsage.gt4++;
                     if (dtd && g_GpuUsage.drawModes < MAX_DRAW_MODES) {
                         SetDrawMode(r->dr, 0, dtd, 0, rect);
-#ifdef VERSION_PSP
+#if TARGET == TARGET_PSP
                         if (prim->priority < 0 || prim->priority >= 0x200) {
                             prim->priority = 0x1FF;
                         }
@@ -541,7 +584,7 @@ void RenderPrimitives(void) {
                     primbuf->gt3.clut = g_ClutIds[prim->clut];
 
                     *r->gt3 = primbuf->gt3;
-#ifdef VERSION_PSP
+#if TARGET == TARGET_PSP
                     if (prim->priority < 0 || prim->priority >= 0x200) {
                         prim->priority = 0x1FF;
                     }
@@ -551,7 +594,7 @@ void RenderPrimitives(void) {
                     g_GpuUsage.gt3++;
                     if (dtd && g_GpuUsage.drawModes < MAX_DRAW_MODES) {
                         SetDrawMode(r->dr, 0, dtd, 0, rect);
-#ifdef VERSION_PSP
+#if TARGET == TARGET_PSP
                         if (prim->priority < 0 || prim->priority >= 0x200) {
                             prim->priority = 0x1FF;
                         }
@@ -584,7 +627,7 @@ void RenderPrimitives(void) {
                     primbuf->sprt.h = prim->v1;
                     primbuf->sprt.clut = g_ClutIds[prim->clut];
                     *r->sprt = primbuf->sprt;
-#ifdef VERSION_PSP
+#if TARGET == TARGET_PSP
                     if (prim->priority < 0 || prim->priority >= 0x200) {
                         prim->priority = 0x1FF;
                     }
@@ -598,7 +641,7 @@ void RenderPrimitives(void) {
                                     prim->tpage + (prim->drawMode &
                                                    (DRAW_UNK_40 | DRAW_TPAGE2)),
                                     rect);
-#ifdef VERSION_PSP
+#if TARGET == TARGET_PSP
                         if (prim->priority < 0 || prim->priority >= 0x200) {
                             prim->priority = 0x1FF;
                         }
@@ -614,11 +657,11 @@ void RenderPrimitives(void) {
                     env = *(DR_ENV**)&prim->r1;
                     if (prim->drawMode & DRAW_UNK_1000) {
                         drawOfs = g_CurrentBuffer->draw.ofs[0];
-#ifndef VERSION_PSP
+#if TARGET != TARGET_PSP
                         *(s16*)&env->code[2] = drawOfs;
                         *(s16*)&env->code[7] = drawOfs;
 #endif
-#ifdef VERSION_PSP
+#if TARGET == TARGET_PSP
                         env->ofs[0] = drawOfs;
                         env->clip.x = drawOfs;
 #endif
@@ -629,14 +672,14 @@ void RenderPrimitives(void) {
                         SetDrawEnv(env, &drawEnv);
                     }
                     *r->env = *env;
-#ifndef VERSION_PSP
+#if TARGET != TARGET_PSP
                     if (prim->drawMode & DRAW_UNK_1000) {
                         env = r->env;
                         *(s16*)&env->code[0] += drawOfs;
                         *(s16*)&env->code[1] += drawOfs;
                     }
 #endif
-#ifdef VERSION_PSP
+#if TARGET == TARGET_PSP
                     if (prim->priority < 0 || prim->priority >= 0x200) {
                         prim->priority = 0x1FF;
                     }

@@ -25,66 +25,70 @@ s16 D_800AC998[] = {
     0x340, 0x360, 0x380, 0x3A0, 0x380, 0x3A0, 0x3C0, 0x3E0, 0x3C0, 0x3E0,
 };
 
-#if defined(VERSION_US)
-CdFile g_LbaBinTitle = {0x63D6, 0, 0x80000, 0, 0, 0xFF, 0};
-CdFile g_LbaBinProlo = {0x62D6, 6, 0x80000, 0, 0, 0xFF, 0};
+CdFile g_LbaBinTitle = {OFF_BIN_FTITLE, 0, 0x80000, 0, 0, 0xFF, 0};
+CdFile g_LbaBinProlo = {OFF_BIN_FPROLO, 6, 0x80000, 0, 0, 0xFF, 0};
 CdFile g_LbaBinGame = {0x0000, 1, 0x42000, 0, 0, 0x13, 0};
-CdFile g_LbaStageChr = {0x7E5D, 2, 0x40000, 0, 0, 0xFF, 0};
-CdFile g_LbaSdAlkVh = {0x610D, 19, 0x01020, 1, 1, 0xFF, 7};
-CdFile g_LbaSdAlkVb = {0x6110, 17, 0x0E160, 1, 1, 0xFF, 0};
-CdFile g_LbaSdRihVh = {0x612D, 19, 0x01020, 1, 1, 0x16, 21};
-CdFile g_LbaSdRihVb = {0x6130, 17, 0x0E190, 1, 1, 0xFF, 0};
-CdFile g_LbaSdMarVh = {0x614D, 19, 0x00E20, 2, 2, 0xFF, 23};
-CdFile g_LbaSdMarVb = {0x614F, 17, 0x0CEA0, 2, 2, 0xFF, 0};
-CdFile g_LbaSdJ010_1_Vh = {0x6082, 19, 0x02A20, 0, 0, 0x0A, 9};
-CdFile g_LbaSdJ010_1_Vb = {0x6088, 17, 0x41CB0, 0, 0, 0xFF, 0};
-CdFile g_LbaSdJ010_2_Vh = {0x6082, 19, 0x41CB0, 4, 4, 0x0C, 11};
-CdFile g_LbaSdJ010_2_Vb = {0x6088, 17, 0x1A3A0, 4, 4, 0x0C, 0};
+CdFile g_LbaStageChr = {ST_NO0_F_BIN_OFF, 2, 0x40000, 0, 0, 0xFF, 0};
+CdFile g_LbaSdAlkVh = {OFF_SD_ALK_VH, 19, SD_ALK_VH_LEN, 1, 1, 0xFF, 7};
+CdFile g_LbaSdAlkVb = {OFF_SD_ALK_VB, 17, SD_ALK_VB_LEN, 1, 1, 0xFF, 0};
+CdFile g_LbaSdRihVh = {OFF_SD_RIH_VH, 19, SD_RIH_VH_LEN, 1, 1, 0x16, 21};
+CdFile g_LbaSdRihVb = {OFF_SD_RIH_VB, 17, SD_RIH_VB_LEN, 1, 1, 0xFF, 0};
+CdFile g_LbaSdMarVh = {OFF_SD_MAR_VH, 19, SD_MAR_VH_LEN, 2, 2, 0xFF, 23};
+CdFile g_LbaSdMarVb = {OFF_SD_MAR_VB, 17, SD_MAR_VB_LEN, 2, 2, 0xFF, 0};
+CdFile g_LbaSdJ010_1_Vh = {OFF_SD_J010_VH, 19, 0x02A20, 0, 0, 0x0A, 9};
+CdFile g_LbaSdJ010_1_Vb = {OFF_SD_J010_VB, 17, vab0Len, 0, 0, 0xFF, 0};
+CdFile g_LbaSdJ010_2_Vh = {OFF_SD_J010_VH, 19, vab0Len, 4, 4, 0x0C, 11};
+CdFile g_LbaSdJ010_2_Vb = {OFF_SD_J010_VB, 17, ST_NO0_VB_LEN, 4, 4, 0x0C, 0};
 CdFile g_LbaStageSeq = {0x0000, 18, 0x00000, 0, 6, 0xFF, 0};
 CdFile g_LbaStageVh = {0x0000, 19, 0x00000, 3, 3, 0xFF, 14};
 CdFile g_LbaStageVb = {0x0000, 17, 0x00000, 3, 3, 0xFF, 0};
-CdFile g_LbaSdJ010_3_Vh = {0x6082, 19, 0x02A20, 3, 3, 0xFF, 16};
-CdFile g_LbaSdJ010_3_Vb = {0x6088, 17, 0x41CB0, 3, 3, 0xFF, 0};
-CdFile g_LbaBinWeapon0 = {0x6582, 12, 0x04000, 0, 0, 0xFF, 0};
-CdFile g_LbaBinWeapon1 = {0x68BC, 13, 0x04000, 0, 0, 0xFF, 1};
-CdFile g_LbaBinMonster = {0x6BF6, 14, 0x05800, 0, 0, 0xFF, 0};
-CdFile g_LbaBinDemokey = {0x7415, 4, 0x02000, 0, 0, 0xFF, 0};
+CdFile g_LbaSdJ010_3_Vh = {OFF_SD_J010_VH, 19, 0x02A20, 3, 3, 0xFF, 16};
+CdFile g_LbaSdJ010_3_Vb = {OFF_SD_J010_VB, 17, vab0Len, 3, 3, 0xFF, 0};
+CdFile g_LbaBinWeapon0 = {OFF_BIN_WEAPON0, 12, 0x04000, 0, 0, 0xFF, 0};
+CdFile g_LbaBinWeapon1 = {OFF_BIN_WEAPON1, 13, 0x04000, 0, 0, 0xFF, 1};
+CdFile g_LbaBinMonster = {OFF_BIN_MONSTER, 14, 0x05800, 0, 0, 0xFF, 0};
+CdFile g_LbaBinDemokey = {OFF_BIN_DEMOKEY, 4, 0x02000, 0, 0, 0xFF, 0};
 
 // SERVANT/FT_xxx.BIN off
 s32 g_LbaServantChrOff[] = {
-    0x7248, 0x728B, 0x72CE, 0x7311, 0x7350, 0x7392, 0x73D5,
+    OFF_FT_000_BIN, OFF_FT_001_BIN, OFF_FT_002_BIN, OFF_FT_003_BIN,
+    OFF_FT_004_BIN, OFF_FT_005_BIN, OFF_FT_006_BIN,
 };
 
 // SERVANT/SD_xxx.VH off
 s32 g_LbaServantVhOff[] = {
-    0x7268, 0x72AB, 0x72EE, 0x7331, 0x7370, 0x73B2, 0x73F5,
+    OFF_SD_BAT_VH,   OFF_SD_GHOST_VH, OFF_SD_FAIRY_VH, OFF_SD_DEVIL_VH,
+    OFF_SD_SWORD_VH, OFF_SD_FAIR2_VH, OFF_SD_DEVI2_VH,
 };
 
 // SERVANT/SD_xxx.VH len
 s32 g_LbaServantVhLen[] = {
-    4128, 4128, 4128, 3616, 3104, 4128, 3616,
+    SD_TUKA2_VH_LEN, SD_MAR2_VH_LEN,  SD_TUKA1_VH_LEN, SD_KOA1_VH_LEN,
+    SD_MAK_VH_LEN,   SD_FAIR2_VH_LEN, SD_KOA2_VH_LEN,
 };
 
 // SERVANT/SD_xxx.VB off
 s32 g_LbaServantVbOff[] = {
-    0x726B, 0x72AE, 0x72F1, 0x7333, 0x7372, 0x73B5, 0x73F7,
+    OFF_SD_BAT_VB,   OFF_SD_GHOST_VB, OFF_SD_FAIRY_VB, OFF_SD_DEVIL_VB,
+    OFF_SD_SWORD_VB, OFF_SD_FAIR2_VB, OFF_SD_DEVI2_VB,
 };
 
 // SERVANT/SD_xxx.VB len
 s32 g_LbaServantVbLen[] = {
-    63904, 63904, 63552, 59392, 64496, 63904, 60992,
+    SD_TUKA2_VB_LEN, SD_GHOST_VB_LEN, SD_TUKA1_VB_LEN, SD_KOA1_VB_LEN,
+    SD_MAK_VB_LEN,   SD_FAIR2_VB_LEN, SD_KOA2_VB_LEN,
 };
 
 CdFile g_LbaServantChr = {0x0000, 15, 0x06000, 0, 0, 0x1D, 0};
 CdFile g_LbaServantVh = {0x0000, 19, 0x00000, 2, 2, 0xFF, 30};
 CdFile g_LbaServantVb = {0x0000, 17, 0x00000, 2, 2, 0xFF, 0};
-CdFile g_LbaBinRichter = {0x64D6, 10, 0x39A58, 0, 0, 0x14, 0};
-#if defined(MOD_SATURN)
+CdFile g_LbaBinRichter = {OFF_BIN_RIC, 10, LEN_BIN_RIC, 0, 0, 0x14, 0};
+#if defined(MOD_ULTIMATE)
 #ifndef OFF_BIN_ARC_F2
 #define OFF_BIN_ARC_F2 0 // (the first compile of make disk, as below)
 #endif
 #endif
-#if defined(MOD_SATURN) && OFF_BIN_ARC_F2 != 0
+#if defined(MOD_ULTIMATE) && OFF_BIN_ARC_F2 != 0
 // Saturn port: BIN/ARC_F2.BIN = Alucard's sprites (retail ARC_F.BIN) + the
 // System screen's "Ultimate settings" code after them
 // (mods/sotn-ultimate/src/mod_sysopt,
@@ -93,76 +97,13 @@ CdFile g_LbaBinRichter = {0x64D6, 10, 0x39A58, 0, 0, 0x14, 0};
 // 0x80170000
 CdFile g_LbaBinAlucard = {OFF_BIN_ARC_F2, 10, MOD_ARC_F_LEN, 0, 0, 0x04, 0};
 #else
-CdFile g_LbaBinAlucard = {0x616A, 10, 0x31BEC, 0, 0, 0x04, 0};
+CdFile g_LbaBinAlucard = {OFF_BIN_ARC_F, 10, 0x31BEC, 0, 0, 0x04, 0};
 #endif
-CdFile g_LbaOpnWsStr = {0x3631, 0, 0x00000, 0, 0, 0xFF, 0};
+CdFile g_LbaOpnWsStr = {OFF_OPN_WS_STR, 0, 0x00000, 0, 0, 0xFF, 0};
 CdFile g_LbaStagePrg = {0x0000, 8, 0x00000, 0, 0, 0xFF, 0};
-CdFile g_LbaBinGo = {0x654A, 9, 0x1C000, 0, 0, 0xFF, 0};
-CdFile g_LbaBinEnd = {0x7489, 9, 0x16000, 0, 0, 0xFF, 0};
+CdFile g_LbaBinGo = {OFF_BIN_FGO, 9, 0x1C000, 0, 0, 0xFF, 0};
+CdFile g_LbaBinEnd = {OFF_BIN_FEND, 9, 0x16000, 0, 0, 0xFF, 0};
 CdFile D_800ACC64 = {0x0000, 3, 0x00000, 0, 0, 0xFF, 0};
-
-#elif defined(VERSION_HD)
-CdFile g_LbaBinTitle = {0x6424, 0, 0x80000, 0, 0, 0xFF, 0};
-CdFile g_LbaBinProlo = {0x6324, 6, 0x80000, 0, 0, 0xFF, 0};
-CdFile g_LbaBinGame = {0x0000, 1, 0x42000, 0, 0, 0x13, 0};
-CdFile g_LbaStageChr = {0x7E97, 2, 0x40000, 0, 0, 0xFF, 0};
-CdFile g_LbaSdAlkVh = {0x615B, 19, 0x01020, 1, 1, 0xFF, 7};
-CdFile g_LbaSdAlkVb = {0x615E, 17, 0x0E1D0, 1, 1, 0xFF, 0};
-CdFile g_LbaSdRihVh = {0x617B, 19, 0x01020, 1, 1, 0x16, 21};
-CdFile g_LbaSdRihVb = {0x617E, 17, 0x0CC20, 1, 1, 0xFF, 0};
-CdFile g_LbaSdMarVh = {0x6198, 19, 0x00E20, 2, 2, 0xFF, 23};
-CdFile g_LbaSdMarVb = {0x619A, 17, 0x0E290, 2, 2, 0xFF, 0};
-CdFile g_LbaSdJ010_1_Vh = {0x60D0, 19, 0x02A20, 0, 0, 0x0A, 9};
-CdFile g_LbaSdJ010_1_Vb = {0x60D6, 17, 0x41CB0, 0, 0, 0xFF, 0};
-CdFile g_LbaSdJ010_2_Vh = {0x60D0, 19, 0x41CB0, 4, 4, 0x0C, 11};
-CdFile g_LbaSdJ010_2_Vb = {0x60D6, 17, 0x1A510, 4, 4, 0x0C, 0};
-CdFile g_LbaStageSeq = {0x0000, 18, 0x00000, 0, 6, 0xFF, 0};
-CdFile g_LbaStageVh = {0x0000, 19, 0x00000, 3, 3, 0xFF, 14};
-CdFile g_LbaStageVb = {0x0000, 17, 0x00000, 3, 3, 0xFF, 0};
-CdFile g_LbaSdJ010_3_Vh = {0x60D0, 19, 0x02A20, 3, 3, 0xFF, 16};
-CdFile g_LbaSdJ010_3_Vb = {0x60D6, 17, 0x41CB0, 3, 3, 0xFF, 0};
-CdFile g_LbaBinWeapon0 = {0x65D0, 12, 0x04000, 0, 0, 0xFF, 0};
-CdFile g_LbaBinWeapon1 = {0x690A, 13, 0x04000, 0, 0, 0xFF, 1};
-CdFile g_LbaBinMonster = {0x6C44, 14, 0x05800, 0, 0, 0xFF, 0};
-CdFile g_LbaBinDemokey = {0x745D, 4, 0x02000, 0, 0, 0xFF, 0};
-
-// SERVANT/FT_xxx.BIN off
-s32 g_LbaServantChrOff[] = {
-    0x7296, 0x72D9, 0x731C, 0x735F, 0x739F, 0x73DA, 0x741D,
-};
-
-// SERVANT/SD_xxx.VH off
-s32 g_LbaServantVhOff[] = {
-    0x72B6, 0x72F9, 0x733C, 0x737F, 0x73BF, 0x73FA, 0x743D,
-};
-
-// SERVANT/SD_xxx.VH len
-s32 g_LbaServantVhLen[] = {
-    4128, 4128, 4128, 3616, 3104, 4128, 3616,
-};
-
-// SERVANT/SD_xxx.VB off
-s32 g_LbaServantVbOff[] = {
-    0x72B9, 0x72FC, 0x733F, 0x7381, 0x73C1, 0x73FD, 0x743F,
-};
-
-// SERVANT/SD_xxx.VB len
-s32 g_LbaServantVbLen[] = {
-    63904, 63904, 65200, 59488, 51024, 63904, 60992,
-};
-
-CdFile g_LbaServantChr = {0x0000, 15, 0x06000, 0, 0, 0x1D, 0};
-CdFile g_LbaServantVh = {0x0000, 19, 0x00000, 2, 2, 0xFF, 30};
-CdFile g_LbaServantVb = {0x0000, 17, 0x00000, 2, 2, 0xFF, 0};
-CdFile g_LbaBinRichter = {0x6524, 10, 0x3999C, 0, 0, 0x14, 0};
-CdFile g_LbaBinAlucard = {0x61B8, 10, 0x31BEC, 0, 0, 0x04, 0};
-CdFile g_LbaOpnWsStr = {0x3628, 0, 0x00000, 0, 0, 0xFF, 0};
-CdFile g_LbaStagePrg = {0x0000, 8, 0x00000, 0, 0, 0xFF, 0};
-CdFile g_LbaBinGo = {0x6598, 9, 0x1C000, 0, 0, 0xFF, 0};
-CdFile g_LbaBinEnd = {0x74D1, 9, 0x16000, 0, 0, 0xFF, 0};
-CdFile D_800ACC64 = {0x0000, 3, 0x00000, 0, 0, 0xFF, 0};
-
-#endif
 
 CdFile* D_800ACC74[] = {
     &g_LbaBinTitle,    &g_LbaBinTitle,    &g_LbaBinGame,     &g_LbaStageChr,
@@ -193,7 +134,7 @@ void CopyMonsterPreviewCallback(void);
 void func_80107DB4(void);
 void func_80107C6C(void);
 void func_80107EF0(void);
-#if defined(MOD_SATURN_DISC)
+#if defined(MOD_ULTIMATE_DISC)
 #include "../../mods/sotn-ultimate/src/disc/cd_mod_files.h"
 #endif
 void (*g_CdCallbacks[])(void) = {
@@ -266,7 +207,7 @@ void CopyStageOvlCallback(void) {
         len = g_Cd.overlayLastBlockSize;
     }
     if (g_CdCallback == CdCallback_4) {
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
         g_Cd.overlayCopyDst =
             TO_CD_BLOCK(g_Cd.D_80137F74) +
             (u8*)(g_LoadOvlIdx == MOD_CHARMENU_OVL ? (u32)g_Pix[1]
@@ -660,15 +601,15 @@ void func_80107460(void);
 void PlaySfx(s32);
 void SsVabClose(short);
 
-#if defined(MOD_SATURN) && OFF_BIN_RIC2 != 0 && OFF_BIN_MARIA != 0 &&          \
+#if defined(MOD_ULTIMATE) && OFF_BIN_RIC2 != 0 && OFF_BIN_MARIA != 0 &&        \
     OFF_BIN_MARIA_SD != 0
 #include "../../mods/sotn-ultimate/src/disc/cd_mod_char_sd.h"
 #endif
 
 void UpdateCd(void) {
-#if defined(VERSION_US)
+#if VERSION >= VER_US
     const bool UseEuWarning = true;
-#elif defined(VERSION_HD)
+#else
     const bool UseEuWarning = false;
 #endif
 
@@ -685,7 +626,7 @@ void UpdateCd(void) {
     s32* pLoadFile;
     CdMgr* cd;
 
-    if (D_8003C728 != 0) {
+    if (g_IsMoviePlaying != 0) {
         return;
     }
     pLoadFile = &g_LoadFile;
@@ -699,7 +640,7 @@ void UpdateCd(void) {
         } else {
             g_LbaStagePrg.loc = g_StagesLba[g_StageId].ovlOff;
             g_LbaStagePrg.size = g_StagesLba[g_StageId].ovlLen;
-#if defined(MOD_SATURN) && OFF_BIN_BO6RIC2 != 0
+#if defined(MOD_ULTIMATE) && OFF_BIN_BO6RIC2 != 0
             // Saturn port: boss Richter in the Saturn coat. BIN/BO6RIC2.BIN
             // is BO6.BIN (same size and code) with RIC2's sprite sheet,
             // frames and palettes (mods/sotn-ultimate/tools/build_bo6ric2.py)
@@ -707,7 +648,7 @@ void UpdateCd(void) {
                 g_LbaStagePrg.loc = OFF_BIN_BO6RIC2;
             }
 #endif
-#if defined(MOD_SATURN) && OFF_BIN_SELRIC2 != 0
+#if defined(MOD_ULTIMATE) && OFF_BIN_SELRIC2 != 0
             // ... and in the endings: BIN/SELRIC2.BIN is SEL.BIN with the
             // coat on its Richter (mods/sotn-ultimate/tools/build_selric2.py),
             // for an Alucard game with that boss or a Richter game in the
@@ -717,7 +658,7 @@ void UpdateCd(void) {
                 g_LbaStagePrg.loc = OFF_BIN_SELRIC2;
             }
 #endif
-#if defined(MOD_SATURN) && OFF_BIN_CENP != 0
+#if defined(MOD_ULTIMATE) && OFF_BIN_CENP != 0
             // Saturn port: the PSP Maria fight (the select screen's "Maria
             // boss: PSP"). BIN/CENP.BIN is CEN with it in the Saturn fight's
             // place (mods/sotn-ultimate/tools/build_cenp.sh), padded to the
@@ -748,7 +689,7 @@ void UpdateCd(void) {
             g_LbaStageVh.loc = g_StagesLba[g_LoadOvlIdx].vhOff;
             g_LbaStageVh.size = g_StagesLba[g_LoadOvlIdx].vhLen;
             g_LbaStageVb.size = g_StagesLba[g_LoadOvlIdx].vbLen;
-#if defined(MOD_SATURN) && OFF_BIN_SFX_PSP != 0
+#if defined(MOD_ULTIMATE) && OFF_BIN_SFX_PSP != 0
             // PSP dub: the stage's bank with the PSP's voices (boss and
             // enemy voices; BIN/SFX_PSP.BIN, laid out as SD_Z*.VH + VB,
             // mods/sotn-ultimate/tools/gen_psp_sfx.py). lba_stage.c keeps its
@@ -768,17 +709,28 @@ void UpdateCd(void) {
 #endif
             }
 #endif
-#if defined(MOD_SATURN) && OFF_BIN_CENP != 0
+#if defined(MOD_ULTIMATE) && OFF_BIN_CENP != 0
             // the PS1 dub: CEN's bank for the Saturn boss Maria (her
             // Japanese clips), CENP.BIN's tail (mods/sotn-ultimate/tools/
             // build_cenp.sh); the PSP boss: the PSP dub's bank (0x60000),
-            // her English clips, as her lines (user, 2026-11-13)
+            // her English clips, as her lines
             if (g_LoadOvlIdx == STAGE_CEN && !MOD_PSP_DUB_ON()) {
                 g_LbaStageVh.loc =
                     OFF_BIN_CENP +
                     (MOD_STATUS_FLAGS & MOD_FLAG_MARIA_BOSS_PSP ? 0x60000
-                                                                : 0x7C800) /
+                                                                : 0x81800) /
                         0x800;
+#if OFF_BIN_JP_SD != 0
+                // Missing lines Japanese: the PSP boss's Japanese clips
+                // (the Saturn boss's are Japanese already; ModJpSfx(0),
+                // src/audio/jp_sfx.c)
+                {
+                    s32 jp = ModJpSfx(0);
+                    if (jp) {
+                        g_LbaStageVh.loc = jp;
+                    }
+                }
+#endif
             }
             // the PSP boss Maria with the PSP dub: CEN's bank with her PSP
             // English clips (mods/sotn-ultimate/tools/gen_cenp_sounds.py),
@@ -794,20 +746,9 @@ void UpdateCd(void) {
 #endif
             }
 #endif
-#if defined(MOD_SATURN) && OFF_BIN_NO3RIDE != 0
-            // Richter's / Maria's NO3: the bank with their horse ride's neigh
-            // over Death's samples (BIN/NO3RIDE.BIN, mods/sotn-ultimate/tools/
-            // gen_no3_sounds.py: two banks of SD_ZKNO3's size, VH + VB, the
-            // second from the PSP dub's NO3 bank; the JP dub has none of its
-            // own for NO3)
-            if (g_LoadOvlIdx == STAGE_NO3 &&
-                g_PlayableCharacter != PLAYER_ALUCARD) {
-                g_LbaStageVh.loc = OFF_BIN_NO3RIDE;
-                if (MOD_PSP_DUB_ON()) {
-                    g_LbaStageVh.loc += MOD_NO3RIDE_SECTORS;
-                }
-            }
-#endif
+            // (MOD_ULTIMATE: a character's / version's own bank, Richter's and
+            // Maria's NO3 ...: g_StagesLba rows set by
+            // mods/sotn-ultimate/src/characters/shared/char_banks.h)
         }
         if (*pLoadFile == CdFile_GameChr) {
             if (g_StageId == STAGE_ST0 ||
@@ -819,7 +760,7 @@ void UpdateCd(void) {
                 g_LbaBinGame.nextCdFileType = CdFile_AlucardPrg;
             }
         }
-#if defined(MOD_SATURN) && OFF_BIN_RIC2 != 0
+#if defined(MOD_ULTIMATE) && OFF_BIN_RIC2 != 0
         // Saturn port: Richter's alternate costume is a second copy of his
         // overlay with another sprite sheet (BIN/RIC2.BIN, same size and
         // code; mods/sotn-ultimate/tools/build_ric2.py)
@@ -832,7 +773,7 @@ void UpdateCd(void) {
             // mods/sotn-ultimate/tools/build_mar.sh)
             // (his whole overlay: the mod made it longer than retail's
             // 0x39A58, whose load left its last bytes, his command
-            // trackers among them, unloaded; user report 2026-11-17)
+            // trackers among them, unloaded; player report 2026-11-17)
 #if defined(LEN_BIN_RIC)
             g_LbaBinRichter.size = LEN_BIN_RIC;
 #else
@@ -854,7 +795,7 @@ void UpdateCd(void) {
 #if OFF_BIN_MARIA2 != 0
             // the HUD's subweapon icons: Richter's table, unless the PSP
             // Maria's overlay points it at hers
-            // (mods/sotn-ultimate/src/maria_psp/mar2.c)
+            // (mods/sotn-ultimate/src/characters/maria_psp/mar2.c)
             g_ModSubwpnIcons = g_ricSubwpnIcons;
             g_ModMar2HudIcons = NULL;
 #endif
@@ -867,7 +808,7 @@ void UpdateCd(void) {
 #endif
         }
 #endif
-#if defined(MOD_SATURN) && OFF_BIN_ALK_PSP != 0
+#if defined(MOD_ULTIMATE) && OFF_BIN_ALK_PSP != 0
         // PSP dub: Alucard's PSP grunts (BIN/ALK_PSP.BIN, laid out as
         // VAB/SD_ALK.VH/VB; mods/sotn-ultimate/tools/gen_psp_grunts.py). The
         // overlay's load goes on to those two CdFiles
@@ -880,7 +821,7 @@ void UpdateCd(void) {
             g_LbaSdAlkVh.loc = 0x610D + alkOff;
             g_LbaSdAlkVb.loc = 0x6110 + alkOff;
             // the System screen's Dub reload may have left its link to the
-            // stage bank (mods/sotn-ultimate/src/menu/sysopt.c
+            // stage bank (mods/sotn-ultimate/src/pause_menu/sysopt.c
             // SysOptBanks): not here
             g_LbaSdAlkVh.nextCdFileType = CdFile_NoNext;
         }
@@ -891,7 +832,7 @@ void UpdateCd(void) {
             g_LbaServantVh.size = g_LbaServantVhLen[g_LoadOvlIdx];
             g_LbaServantVb.loc = g_LbaServantVbOff[g_LoadOvlIdx];
             g_LbaServantVb.size = g_LbaServantVbLen[g_LoadOvlIdx];
-#if defined(MOD_SATURN) && OFF_BIN_SFX_PSP != 0
+#if defined(MOD_ULTIMATE) && OFF_BIN_SFX_PSP != 0
             // PSP dub: the familiar's PSP voices (BIN/SFX_PSP.BIN: VH, then
             // VB from the next sector; every familiar has one, gen_psp_sfx.py).
             // The Pixie and the Nosedevil (5, 6) are silent in the US PS1:
@@ -1012,7 +953,7 @@ void UpdateCd(void) {
                     CdIntToPos(
                         g_EquippedWeaponIds[1] * 14 + cdFile->loc, &g_CdLoc);
                 }
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
 #ifndef OFF_BIN_WEAPON2
                 // (the first compile of make disk, before it regenerates
                 // lba_us.h with the file in it)
@@ -1037,7 +978,7 @@ void UpdateCd(void) {
                 }
 #endif
                 if (g_CdCallback == CdCallback_Monster) {
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
                     CdIntToPos(
                         g_LoadOvlIdx * 11 +
                             (g_LoadOvlIdx >= MOD_FIRST_MONSTER2
@@ -1051,7 +992,7 @@ void UpdateCd(void) {
                 if (g_CdCallback == CdCallback_4) {
                     CdIntToPos(g_LoadOvlIdx * 4 + cdFile->loc, &g_CdLoc);
                 }
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
                 // Richter's / the Marias' pause menu code (game_mod.h
                 // MOD_CHARMENU_OVL): OFF_BIN_CHARMENU, to g_Pix[1] below
                 if (g_CdCallback == CdCallback_4 &&
@@ -1145,7 +1086,7 @@ void UpdateCd(void) {
         case CdCallback_StageChr:
             StoreImage(&g_Vram.D_800ACDB8, g_Clut[0]);
             break;
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
         case CdCallback_Ric: // (Alucard's overlay uses it too)
             if (g_LoadFile == CdFile_RichterPrg) {
                 ModRicCostumeApply();

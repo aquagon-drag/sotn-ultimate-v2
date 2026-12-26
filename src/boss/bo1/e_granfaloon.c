@@ -60,7 +60,7 @@ extern s32 g_BossMgrState;
 extern EInit g_EInitGranfaloonCore;
 extern EInit g_EInitGranfaloonShell;
 
-#ifdef VERSION_PSP
+#if TARGET == TARGET_PSP
 extern s32 E_ID(GRANFALOON_TENTACLE);
 extern s32 E_ID(TENTACLE_HEAD);
 extern s32 E_ID(TENTACLE_LASER);
@@ -394,7 +394,7 @@ void EntityGranfaloon(Entity* self) {
         case 4:
             self->animCurFrame = 0;
             for (i = 0; i < 2; i++) {
-                ent = AllocEntity(&g_Entities[64], &g_Entities[256]);
+                ent = AllocEntity(&g_Entities[64], MOD_BURN_SLOTS_END);
                 if (ent != NULL) {
                     CreateEntityFromEntity(E_ID(EXPLOSION_FLAME), self, ent);
                     ent->params = 6;

@@ -30,6 +30,7 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.normpath(os.path.join(HERE, "..", "..")))
+import gen_subtitles as GS  # noqa: E402
 import txt_rt_recipe as R  # noqa: E402
 
 sys.path.insert(0, HERE)
@@ -79,11 +80,20 @@ def corpus():
         list(T.SATURN_BESTIARY_RT.values())
     own += [v[1] for v in T.read_overrides().values() if v[1]]
     # Gerardo's own subtitles for the familiars and the priest (2026-12-10)
-    for f in glob.glob(os.path.join(T.ROOT, "src/servant/mod_sub_*.h")) + [os.path.join(T.ROOT, "src/st/dai/mod_confess_sub.h")]:
-        for lit in re.findall(r'"((?:[^"\\]|\\.)*)"', open(f, encoding="latin1").read()):
-            b = re.sub(r"\\([0-7]{1,3})", lambda x: chr(int(x[1], 8)), lit).replace('\\"', '"').replace("\\\\", "\\")
-            own.append(b)
-            ours.update(b.encode("latin1")[i:i + W] for i in range(len(b) - W + 1))
+    # (dub_subtitles.py) and the engine's other lines (gen_subtitles.py)
+    def strings(v):
+        if isinstance(v, str):
+            yield v
+        elif isinstance(v, (dict, list, tuple)):
+            for x in (v.values() if isinstance(v, dict) else v):
+                yield from strings(x)
+    for v in vars(GS).values():
+        if isinstance(v, (dict, list, tuple)):
+            for b in strings(v):
+                own.append(b.replace("\n", " "))
+                own += b.split("\n")
+                e = b.encode("latin1", "ignore")
+                ours.update(e[i:i + W] for i in range(len(e) - W + 1))
     for line in own:
         for e in (R.lenient(line, "s"), R.lenient(line, "b"), line.encode("latin1", "ignore")):
             for i in range(len(e) - W + 1):

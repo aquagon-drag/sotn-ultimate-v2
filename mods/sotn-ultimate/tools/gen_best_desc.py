@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """The pause menu Bestiary's descriptions for its screen's file
-(src/menu/bestiary.c, build_bestiary.sh): read from the built LIB.BIN, the
+(src/pause_menu/bestiary.c, build_bestiary.sh): read from the built LIB.BIN, the
 Librarian's own tables (retail enemies, the Saturn ones, Maria's PSP
 string) and, when the build has the retranslation, its two. Writes
 best_desc.h: one text block (each string once) and u16 offsets into it.
@@ -58,6 +58,8 @@ def main():
     rt_ret = table("g_ModLibRtDesc", n_ret, False)
     rt_sat = table("g_ModLibRtDescSat", n_sat, False)
     psp = cstr(syms["g_ModLibDescPsp"])
+    if "--no-rt" in sys.argv:  # (Richter's / the Marias' screen: 16 KB, no room)
+        rt_ret = rt_sat = None
     have_rt = rt_ret is not None and rt_sat is not None
     txt, at = bytearray(), {}
 

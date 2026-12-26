@@ -4,9 +4,9 @@
 #include "menu.h"
 #include "servant.h" // for InitializeMode enum
 
-#if defined(VERSION_US)
+#if REGION != REGION_JP
 #define ShowText(str, y) func_800F99B8(str, y, false);
-#elif defined(VERSION_HD)
+#elif TARGET != TARGET_PSP
 #define ShowText(str, y) func_800F98AC(str, y);
 #endif
 
@@ -29,7 +29,7 @@ static s32 g_EquipOrderType;
 static MenuContext g_Menus[NUM_MENU];
 static s32 D_801377FC[NUM_MENU + 2];
 static s32 D_80137844[2];
-#if defined(VERSION_US)
+#if IS_VER_INTL
 static s32 D_8013784C;
 #endif
 static s16 g_RelicMenuFadeTimer;
@@ -50,19 +50,17 @@ static s32 g_ServantPrevious;
 extern s32 g_PrevEquippedWeapons[2];
 
 #if defined(MOD_ULTIMATE_MENU)
-#include "../../mods/sotn-ultimate/src/menu/menu_mod_sysopt.h"
+#include "../../mods/sotn-ultimate/src/pause_menu/menu_mod_sysopt.h"
 #else
 #define MOD_SYSOPT_BOX func_800F5E68
 #define MOD_SYSOPT_INPUT MenuHandleCursorInput
 #define MOD_SYSOPT_SOUND MenuSoundConfigDraw
-#define MOD_BEST_MAIN func_800F8754
 #define MOD_BEST_INPUT MenuHandleCursorInput
 #define MOD_BEST_DRAW MenuFamiliarsDraw
-#define MOD_ALU_ROWS 5 // (Alucard's main box; game_mod.h MOD_MAIN_ROWS())
 #endif
 
 const char* D_800A2D48[] = {
-#if defined(VERSION_US)
+#if REGION != REGION_JP
     "？？？？？",
     "Button set−up",
     "Select front／back of reversible cloak",
@@ -70,16 +68,16 @@ const char* D_800A2D48[] = {
     "Window color settings",
     "Sound settings",
     "Time from game start",
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
     // Saturn port: the System screen's "Ultimate settings" row 6 (Alucard
-    // games only; mods/sotn-ultimate/src/menu/sysopt.c): its text is in
+    // games only; mods/sotn-ultimate/src/pause_menu/sysopt.c): its text is in
     // that code's header. The unused entry keeps g_MenuStr (SEL's
     // MOD_MENU_STR) where it was (two more went for the teleport
     // MOD_TP_NO3_TO_GDN, src/dra/5087C.c)
     (const char*)MOD_SYSOPT_BAR_TEXT,
-    (const char*)MOD_SYSOPT_QUIT_TEXT, // row 7: Quit (sysopt.c)
+    (const char*)MOD_SYSOPT_BAR_TEXT,
 #endif
-#elif defined(VERSION_HD)
+#elif TARGET != TARGET_PSP
     "？？？？？",
     "ボタン割当変更",
     "リバーシブルマントの表\裏の選択",
@@ -100,11 +98,11 @@ const char* D_800A2D48[] = {
 #define _S2_HD(x) (x)
 #endif
 
-#if defined(VERSION_US)
+#if REGION != REGION_JP
 static const char* D_800A2D64 = "ＡＴＤＥＦ";
 
 static const char* D_800A2D68[] = {
-#if !defined(VERSION_PC)
+#ifndef PLATFORM_PSYZ
     _S2("ＡＴＴ"),
     _S2("ＤＥＦ"),
 #else // TODO cheap fix as func_800F66BC does not support unicode
@@ -112,7 +110,7 @@ static const char* D_800A2D68[] = {
     "\x02\x03\x04\xFF",
 #endif
 };
-#elif defined(VERSION_HD)
+#elif TARGET != TARGET_PSP
 static const char* D_800A2D10 = "装備技システム短剣必殺使攻撃力防";
 
 static const char* D_800A2D14 = "御魔導器拳こ一覧棒両手食物爆弾盾";
@@ -150,7 +148,7 @@ static const char* D_800A2D68[] = {
 };
 #endif
 
-#if defined(MOD_SATURN_ITEMS)
+#if defined(MOD_ULTIMATE_ITEMS)
 #include "../../mods/sotn-ultimate/src/items/menu_mod_equip_rows.h"
 #else
 #define ModEquipRow(slot) (slot)
@@ -177,7 +175,7 @@ bool CheckIfAllButtonsAreAssigned(void) {
 
     for (i = 0; i < BUTTON_COUNT && MOD_BUTTON_ROWS() == 7; i++) {
         if (buf[i] == 0) {
-#if !defined(VERSION_PSP)
+#if TARGET != TARGET_PSP
             g_Settings.buttonConfig[7] = i;
 #endif
             break;
@@ -284,6 +282,12 @@ void UpdateEquipStatBonuses(void) {
 
     g_Status.statsTotal[1] = g_Status.statsBase[1] + g_Status.statsEquip[1] * 8;
     g_Status.statsTotal[2] = g_Status.statsBase[2] + g_Status.statsEquip[2] * 4;
+#if defined(MOD_ULTIMATE)
+    // Richter / the Marias on Ultimate: their level's (game_mod.h)
+    for (i = 0; i < 4; i++) {
+        g_Status.statsTotal[i] += MOD_LEVEL_STAT();
+    }
+#endif
     for (i = 0; i < 4; i++) {
         if (g_Status.statsTotal[i] < 0) {
             g_Status.statsTotal[i] = 0;
@@ -338,7 +342,7 @@ s32 CalcAttack(u32 equipId, u32 otherEquipId) {
         g_EquipDefs[otherEquipId].itemCategory == ITEM_SHIELD) {
         totalAttack += 5;
     }
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
     // Saturn CalcAttack (src/saturn/game_3a.c, table 0x060850EC): the Jewel
     // Sword gains attack from the jewels worn as accessories, Zircon to
     // Diamond, both slots adding up (Saturn balance)
@@ -436,7 +440,7 @@ void CalcDefense(void) {
         g_Status.elementsResist |= ELEMENT_HOLY;
     }
     if (g_StatBuffTimers[SBT_RESISTSTONE]) {
-#if defined(VERSION_US)
+#if VERSION >= VER_JP11
         g_Status.elementsImmune |= ELEMENT_STONE;
 #else
         g_Status.elementsResist |= ELEMENT_STONE;
@@ -455,6 +459,9 @@ void CalcDefense(void) {
     if (g_StatBuffTimers[SBT_DEF]) {
         totalDefense += 20;
     }
+#if defined(MOD_ULTIMATE)
+    totalDefense += MOD_LEVEL_DEF(); // (game_mod.h)
+#endif
     if (totalDefense < 0) {
         totalDefense = 0;
     }
@@ -623,7 +630,7 @@ void MenuDrawImg(MenuContext* ctx, s32 x, s32 y, s32 w, u32 h, s32 u, s32 v,
 
     ot = g_CurrentBuffer->ot;
     sp = &g_CurrentBuffer->sprite[g_GpuUsage.sp];
-#if defined(VERSION_US) || defined(VERSION_PSP)
+#if IS_VER_INTL
     if (D_8013784C == 1) {
         clut = 0x15E;
     }
@@ -635,7 +642,7 @@ void MenuDrawImg(MenuContext* ctx, s32 x, s32 y, s32 w, u32 h, s32 u, s32 v,
     } else {
         otIdx = 0x1FF;
     }
-#elif defined(VERSION_HD)
+#else
     if (ctx == NULL) {
         otIdx = 0x1FF;
     } else {
@@ -670,7 +677,7 @@ void func_800F5A90(void) {
 void func_800F5AE4(MenuContext* ctx) {
     s32 i, x;
 
-#if defined(VERSION_US) && defined(MOD_RT_FONT_ADDR)
+#if VERSION == VER_US && defined(MOD_RT_FONT_ADDR)
     // Script = Retrans: the retranslation's info bar (as its patch: text
     // from x=64, 8 px further left, in a line 8 px wider: func_800F99B8)
     x = 72 - ((*(u8*)&MOD_DUB_STATE->textPack == MOD_TEXT_PACK_RT) << 3);
@@ -784,14 +791,15 @@ void DrawRelicsMenu(MenuContext* ctx) {
             relic = &MOD_RELIC_FLAGS(RELIC_GODSPEED_SHOES);
         }
 #define INDEXER var_s3
-#elif defined(VERSION_US)
+#elif VERSION >= VER_US
     for (i = 0, var_s3 = 0; i < 30; i++, var_s3++, relic++) {
-        // This if-statement only exists in US. This is to skip over
-        // rendering the JP-exclusive familiars (sprite and nosedevil)
+#if REGION != REGION_JP
+        // Skips rendering of the JP-exclusive familiars (sprite and nosedevil)
         if (i == 23) {
             i += 2;
             relic += 2;
         }
+#endif
 
 // Declare this as the var to use for the two comparisons later
 #define INDEXER var_s3
@@ -903,7 +911,7 @@ void func_800F6568(MenuContext* ctx) {
     s32 height;
     s32 r;
 
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
     height = ctx->cursorH / MOD_MAIN_ROWS();
 #else
     height = ctx->cursorH / 5;
@@ -961,9 +969,9 @@ void func_800F66BC(
     }
 }
 
-#if defined(VERSION_US) && defined(MOD_RT8_ADDR)
+#if VERSION == VER_US && defined(MOD_RT8_ADDR)
 // Script = Retrans: while the RT pack is applied, the retranslation's 8 px
-// proportional font (mods/sotn-ultimate/src/menu/rt_font8.c, in the RT
+// proportional font (mods/sotn-ultimate/src/pause_menu/rt_font8.c, in the RT
 // font's room: config/undefined_syms.us.txt) picks the tile and comes back
 // here with MOD_RT8_FINAL set. Returns the pen's advance (MenuDrawStr)
 s32 ModRt8Char(u32 ch, s32 x, s32 y, MenuContext* ctx);
@@ -983,7 +991,7 @@ void MenuDrawChar(char ch, s32 x, s32 y, MenuContext* ctx) {
 }
 #endif
 
-#if defined(VERSION_US) && defined(MOD_RT8_ADDR)
+#if VERSION == VER_US && defined(MOD_RT8_ADDR)
 // (SOTN Ultimate: returns the pen after the string, MenuSpellsDraw's rows)
 s32 MenuDrawStr(const char* str, s32 x, s32 y, MenuContext* ctx) {
 #else
@@ -996,7 +1004,7 @@ void MenuDrawStr(const char* str, s32 x, s32 y, MenuContext* ctx) {
     s32 ycopy;
     char ch;
 
-#if defined(VERSION_US) || defined(VERSION_PSP)
+#if IS_VER_INTL
     temp = D_8013784C;
 #endif
 
@@ -1005,7 +1013,7 @@ void MenuDrawStr(const char* str, s32 x, s32 y, MenuContext* ctx) {
         xcopy = x;
         ycopy = y;
         ch = *str++;
-#if defined(VERSION_US) || defined(VERSION_PSP)
+#if IS_VER_INTL
         if (str[0] == 0xC0 && str[1] == 0xD2) {
             D_8013784C = 2;
             str += 2;
@@ -1025,7 +1033,7 @@ void MenuDrawStr(const char* str, s32 x, s32 y, MenuContext* ctx) {
                 x -= ChWidth;
             }
         }
-#if defined(VERSION_US) && defined(MOD_RT8_ADDR)
+#if VERSION == VER_US && defined(MOD_RT8_ADDR)
         x += MenuDrawChar(ch, xcopy, ycopy, ctx);
 #else
         MenuDrawChar(ch, xcopy, ycopy, ctx);
@@ -1034,7 +1042,7 @@ void MenuDrawStr(const char* str, s32 x, s32 y, MenuContext* ctx) {
     }
     D_80137614 = 1;
     func_800F53D4(0x1E, ctx->otIdx + 2);
-#if defined(VERSION_US) && defined(MOD_RT8_ADDR)
+#if VERSION == VER_US && defined(MOD_RT8_ADDR)
     return x;
 #endif
 }
@@ -1073,17 +1081,21 @@ char g_ChRgb[] = {CH('R'), CH('G'), CH('B')};
 void MenuJosephsCloakDraw(MenuContext* ctx) {
     s32 i;
     MenuContext* menu = &g_Menus[MENU_DG_SETTINGS];
-#if defined(VERSION_US) || defined(VERSION_PSP)
+#if REGION != REGION_JP
     s32 x_Start = 0xB0;
     s32 number_spacing = 0x28;
     s16 x_RGB = 0xF8;
-#elif defined(VERSION_HD)
+#elif VERSION < VER_USPROTO
     s32 x_Start = 0x80;
     const s32 number_spacing = 0;
     s16 x_RGB = 0xA0;
+#elif VERSION == VER_JP12
+    s32 x_Start = 0x80;
+    s32 number_spacing = 0;
+    s16 x_RGB = 0xA0;
 #endif
 
-#ifdef VERSION_PSP
+#if TARGET == TARGET_PSP
     g_ChRgb = GetLang(rgb_en, rgb_fr, rgb_sp, rgb_ge, rgb_it);
 #endif
 
@@ -1112,15 +1124,15 @@ void MenuJosephsCloakDraw(MenuContext* ctx) {
 
 void MenuWindowColorsDraw(MenuContext* ctx) {
     s32 i;
-#if defined(VERSION_US)
+#if REGION != REGION_JP
     s32 x = 0xB0;
-#elif defined(VERSION_PSP)
+#elif TARGET == TARGET_PSP
     s32 x = 0xBC;
-#elif defined(VERSION_HD)
+#elif REGION == REGION_JP
     s32 x = 0x80;
 #endif
 
-#ifdef VERSION_PSP
+#if TARGET == TARGET_PSP
     g_ChRgb = GetLang(rgb_en, rgb_fr, rgb_sp, rgb_ge, rgb_it);
 #endif
 
@@ -1185,7 +1197,7 @@ void MenuTimeAttackDraw(MenuContext* ctx) {
         } else {
             MenuDrawStr(g_MenuStr[53 + c_strTimeAttackEntry[entryIdx]],
                         cursorX + 21, cursorY, ctx);
-#ifdef VERSION_HD
+#if REGION == REGION_JP
             cursorX -= 100;
 #endif
             MenuDrawInt(seconds / 10000, cursorX + 268, cursorY, ctx);
@@ -1202,7 +1214,7 @@ void MenuButtonConfigDraw(MenuContext* ctx) {
     s32 x;
     s32 buttonId;
 
-#if defined(VERSION_US)
+#if REGION != REGION_JP
     const s32 startX = 0xC0;
 #if defined(MOD_PTBR)
     const s32 W = 0x59;
@@ -1211,20 +1223,25 @@ void MenuButtonConfigDraw(MenuContext* ctx) {
 #endif
     s32 cursorX = 0x98;
 #define XVAR x
-#elif defined(VERSION_PSP)
+#elif TARGET == TARGET_PSP
     const s32 startX = 0xCC;
     const s32 W = 0x54;
     s32 cursorX = 0xA4;
 #define XVAR x
-#elif defined(VERSION_HD)
+#elif VERSION < VER_USPROTO
     const s32 startX = 0x80;
     const s32 W = 0x28;
     s32 cursorX = 0x80;
 #define XVAR cursorX
+#elif VERSION == VER_JP12
+    const s32 startX = 0x80;
+    const s32 W = 0x54;
+    s32 cursorX = 0x80;
+#define XVAR x
 #endif
 
-#if defined(MOD_SATURN)
-    if (MOD_IN_CHAR_MENU()) { // their buttons (src/menu/charmenu.c)
+#if defined(MOD_ULTIMATE)
+    if (MOD_IN_CHAR_MENU()) { // their buttons (src/pause_menu/charmenu.c)
         if (MOD_CHARMENU_OK()) {
             MOD_CHARMENU_BLOB->btnDraw(ctx);
         }
@@ -1232,7 +1249,7 @@ void MenuButtonConfigDraw(MenuContext* ctx) {
     }
 #endif
     for (i = 0, x = startX; i < MOD_BUTTON_ROWS(); i++) {
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
         MenuDrawStr(i == 7 ? MOD_HOLDER_STR : g_MenuStr[i + 22], cursorX,
                     0x30 + i * 16, ctx);
 #else
@@ -1245,7 +1262,7 @@ void MenuButtonConfigDraw(MenuContext* ctx) {
             MenuDrawChar(
                 g_ChButtons2[buttonId - 4], (XVAR + 8) + 0x30 + (buttonId * 12),
                 0x30 + i * 16, ctx);
-#ifdef VERSION_PSP
+#if TARGET == TARGET_PSP
             MenuDrawChar(
                 g_ChButtons3[buttonId - 4],
                 (XVAR + 16) + 0x30 + (buttonId * 12), 0x30 + i * 16, ctx);
@@ -1258,13 +1275,13 @@ void MenuButtonConfigDraw(MenuContext* ctx) {
 }
 
 void MenuReverseCloakDraw(MenuContext* ctx) {
-#if defined(VERSION_US)
+#if REGION != REGION_JP
     const int StrX = 176;
     const int ImgW = 64;
-#elif defined(VERSION_PSP)
+#elif TARGET == TARGET_PSP
     const int StrX = 188;
     const int ImgW = 88;
-#elif defined(VERSION_HD)
+#elif REGION == REGION_JP
     const int StrX = 128;
     const int ImgW = 40;
 #endif
@@ -1278,19 +1295,19 @@ void MenuReverseCloakDraw(MenuContext* ctx) {
 void MenuSoundConfigDraw(MenuContext* ctx) {
 #if defined(MOD_PTBR)
     const s32 ImgW = 64;
-#elif defined(VERSION_US) || defined(VERSION_PSP)
+#elif REGION != REGION_JP
     const s32 ImgW = 53;
-#elif defined(VERSION_HD)
+#else
     const s32 ImgW = 37;
 #endif
     s32 cursorX = ctx->cursorX;
     s32 cursorY = ctx->cursorY;
 
-#if defined(VERSION_PSP)
+#if TARGET == TARGET_PSP
     return;
 #endif
 
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
     // Richter's / the Marias' Extra settings popup uses this window
     if (MOD_IN_CHAR_MENU() && MOD_CHARMENU_OK() &&
         MOD_CHARMENU_BLOB->popDraw(ctx)) {
@@ -1303,7 +1320,7 @@ void MenuSoundConfigDraw(MenuContext* ctx) {
         ctx, g_Settings.isSoundMono, cursorX + 2, cursorY + 2, ImgW, 12, 4, 1);
 }
 
-#if defined(VERSION_PSP)
+#if TARGET == TARGET_PSP
 void func_psp_090ED9E0(MenuContext* ctx) {
     s32 cursorX = ctx->cursorX;
     s32 cursorY = ctx->cursorY;
@@ -1397,9 +1414,9 @@ void MenuStatChangesDraw(void) {
     }
 }
 
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
 extern s16* D_800D0F68[]; // ANIMSET_DRA(3), the item drops' frames
-#include "../../mods/sotn-ultimate/src/menu/menu_mod_charmenu.h"
+#include "../../mods/sotn-ultimate/src/pause_menu/menu_mod_charmenu.h"
 #endif
 
 void MenuDrawStats(s32 menuDialogue) {
@@ -1410,7 +1427,7 @@ void MenuDrawStats(s32 menuDialogue) {
     s32 phi_a0_5;
 
     ctx = &g_Menus[menuDialogue];
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
     if (MOD_IN_CHAR_MENU()) { // Richter / the Marias (no make_all: Alucard's)
         if (MOD_CHARMENU_OK()) {
             MOD_CHARMENU_BLOB->stats(ctx);
@@ -1465,7 +1482,7 @@ void MenuDrawStats(s32 menuDialogue) {
         }
         MenuDrawStr(g_MenuStr[i], 260, 68, ctx);
 
-#if defined(VERSION_PSP)
+#if TARGET == TARGET_PSP
         x = 252;
 #else
         x = 240;
@@ -1475,21 +1492,28 @@ void MenuDrawStats(s32 menuDialogue) {
         MenuDrawStr(g_MenuStr[11], x, 164, ctx);
         MenuDrawInt(g_Status.killCount, x + 88, 164, ctx);
 
-#if defined(VERSION_PSP)
+#if TARGET == TARGET_PSP
         x = 244;
-#elif defined(MOD_ULTIMATE_MENU)
-        // the main box is 16 px taller (the Bestiary row): Time moves right,
-        // under Rooms and Kills, as the PSP version moves it
+#elif defined(MOD_ULTIMATE)
+        // SOTN Ultimate: in the right column under Rooms and Kills, on the
+        // Gold row: the main box (seven rows with the Bestiary, moved 8 px
+        // down off the Heart row: y 92-204, x 158-234; src/pause_menu/
+        // exit.c) no longer reaches it
         x = 240;
 #else
         x = 208;
 #endif
-        MenuDrawStr(g_MenuStr[9], x, 192, ctx);
-        MenuDrawInt(g_Status.timerHours, x + 56, 192, ctx);
-        MenuDrawChar(CH(':'), x + 64, 192, ctx);
-        MenuDrawTime(g_Status.timerMinutes, x + 80, 192, ctx, 2);
-        MenuDrawChar(CH(':'), x + 88, 192, ctx);
-        MenuDrawTime(g_Status.timerSeconds, x + 104, 192, ctx, 2);
+#if defined(MOD_ULTIMATE)
+#define MOD_TIME_Y 200
+#else
+#define MOD_TIME_Y 192
+#endif
+        MenuDrawStr(g_MenuStr[9], x, MOD_TIME_Y, ctx);
+        MenuDrawInt(g_Status.timerHours, x + 56, MOD_TIME_Y, ctx);
+        MenuDrawChar(CH(':'), x + 64, MOD_TIME_Y, ctx);
+        MenuDrawTime(g_Status.timerMinutes, x + 80, MOD_TIME_Y, ctx, 2);
+        MenuDrawChar(CH(':'), x + 88, MOD_TIME_Y, ctx);
+        MenuDrawTime(g_Status.timerSeconds, x + 104, MOD_TIME_Y, ctx, 2);
     }
 
     if (ctx == &g_Menus[MENU_DG_BG]) {
@@ -1525,17 +1549,17 @@ void MenuDrawStats(s32 menuDialogue) {
         x = 32;
         y = 120;
     } else {
-#if defined(VERSION_US) && defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
         MenuDrawStr(g_MenuNavigation.cursorEquip == MOD_HOLDER_SLOT
                         ? MOD_HOLDER_STR
                         : g_MenuStr[g_MenuNavigation.cursorEquip + 85],
                     8, 40, ctx);
-#elif defined(VERSION_US)
+#elif REGION != REGION_JP
         MenuDrawStr(g_MenuStr[g_MenuNavigation.cursorEquip + 85], 8, 40, ctx);
-#elif defined(VERSION_PSP)
+#elif TARGET == TARGET_PSP
         func_800F66BC(
             D_800A2D68[g_MenuNavigation.cursorEquip + 0x12], 15, 40, ctx, true);
-#elif defined(VERSION_HD)
+#elif REGION == REGION_JP
         func_800F66BC(
             D_800A2D68[g_MenuNavigation.cursorEquip + 0x12], 24, 40, ctx, true);
 #endif
@@ -1567,14 +1591,17 @@ void MenuSpellsDraw(MenuContext* ctx) {
     s32 colorIntensity;
     s32 yCoord;
     const u8* comboPointer;
-#if defined(VERSION_US)
+#if REGION != REGION_JP
     s32 startXCoord = 176;
     MenuDrawStr(g_MenuStr[98], 104, 40, ctx);
-#elif defined(VERSION_PSP)
+#elif TARGET == TARGET_PSP
     const s32 startXCoord = 180;
     func_800F66BC(D_800A2D68[2], 136, 36, ctx, 1);
-#elif defined(VERSION_HD)
+#elif VERSION < VER_USPROTO
     const s32 startXCoord = 172;
+    func_800F66BC(D_800A2D68[2], 136, 36, ctx, 1);
+#elif VERSION == VER_JP12
+    s32 startXCoord = 172;
     func_800F66BC(D_800A2D68[2], 136, 36, ctx, 1);
 #endif
     for (i = 0; i < NUM_SPELLS; i++) {
@@ -1583,6 +1610,11 @@ void MenuSpellsDraw(MenuContext* ctx) {
             continue;
         }
         spell ^= 0x80;
+#if VERSION == VER_US && defined(MOD_RT8_ADDR)
+        // SOTN Ultimate add-on: the row's combo and cost, in the resident
+        // module (mods/sotn-ultimate/src/pause_menu/spell_row.c)
+        MOD_RES->spellRow(ctx, spell, i * 0x10 + 0x40);
+#else
         comboPointer = g_SpellDefs[spell].combo;
         charNum = 0;
         yCoord = i * 0x10 + 0x40;
@@ -1592,38 +1624,12 @@ void MenuSpellsDraw(MenuContext* ctx) {
             charNum++;
         }
         charNum--;
-#if defined(VERSION_US)
+#if IS_VER_INTL
         // These spells start with an up-arrow colored red.
         if ((spell == SPELL_TETRA_SPIRIT) || (spell == SPELL_SWORD_BROTHERS)) {
             charNum -= 2;
         }
 #endif
-#if defined(VERSION_US) && defined(MOD_RT8_ADDR)
-        // SOTN Ultimate: "+", the buttons and "or" one after another at the
-        // characters' advances (8 px each in US: the same places; Script =
-        // Retrans: its narrower letters without gaps)
-        if (spell != SPELL_WING_SMASH) {
-            u8 tail[12];
-            s32 n = 0;
-            s32 k;
-            MenuDrawStr(g_SpellDefs[spell].combo, startXCoord, yCoord, ctx);
-            tail[n++] = CH('+');
-            for (k = 0; k < 2; k++) {
-                buttonCFG = g_Settings.buttonConfig[k];
-                tail[n++] = g_ChButtons[buttonCFG];
-                if (buttonCFG >= 4) {
-                    tail[n++] = g_ChButtons2[buttonCFG - 4];
-                }
-                if (k == 0) {
-                    tail[n++] = CH('o');
-                    tail[n++] = CH('r');
-                }
-            }
-            tail[n] = 0xFF;
-            tail[n + 1] = 0;
-            MenuDrawStr(tail, startXCoord + (charNum * 8), yCoord, ctx);
-        } else {
-#else
         if (spell != SPELL_WING_SMASH) {
             MenuDrawStr(g_SpellDefs[spell].combo, startXCoord, yCoord, ctx);
             MenuDrawChar(CH('+'), startXCoord + (charNum * 8), yCoord, ctx);
@@ -1658,7 +1664,6 @@ void MenuSpellsDraw(MenuContext* ctx) {
                              startXCoord + (charNum * 8), yCoord, ctx);
             }
         } else {
-#endif
             MenuDrawChar(CH('?'), startXCoord, yCoord, ctx);
             MenuDrawChar(CH('+'), startXCoord + 8, yCoord, ctx);
             MenuDrawStr(
@@ -1668,20 +1673,6 @@ void MenuSpellsDraw(MenuContext* ctx) {
             MenuDrawChar(
                 CH('?'), startXCoord + 24 + (charNum * 8), yCoord, ctx);
         }
-#if defined(VERSION_US) && defined(MOD_RT8_ADDR)
-        // SOTN Ultimate: the cost (a space before one digit) right after
-        // "MP" (US: the same places as before; Script = Retrans: no gap)
-        {
-            u8 cost[8];
-            buttonCFG = g_SpellDefs[spell].mpUsage;
-            cost[0] = buttonCFG >= 10 ? CH('0') + buttonCFG / 10 : CH(' ');
-            cost[1] = CH('0') + buttonCFG % 10;
-            cost[2] = 0xFF;
-            cost[3] = 0;
-            MenuDrawStr(cost, MenuDrawStr(g_MenuStr[13], 292, yCoord, ctx),
-                        yCoord, ctx);
-        }
-#else
         MenuDrawStr(g_MenuStr[13], 292, yCoord, ctx);
         MenuDrawInt(g_SpellDefs[spell].mpUsage, 316, yCoord, ctx);
 #endif
@@ -1692,7 +1683,7 @@ void MenuSpellsDraw(MenuContext* ctx) {
                         func_800F548C(i + 0x80), 0x1A1, 6, true, 0);
         }
     }
-#if defined(VERSION_US) || defined(VERSION_PSP)
+#if IS_VER_INTL
     // The highlighted spell glows yellow, increasing and decreasing.
     if (g_Timer & 0x20) {
         colorIntensity = 0x60 + (g_Timer & 0x1F);
@@ -1703,7 +1694,7 @@ void MenuSpellsDraw(MenuContext* ctx) {
     // it a brighter or dimmer yellow.
     MenuDrawRect(ctx, 26, (g_MenuNavigation.cursorSpells * 0x10) + 0x3B, 300,
                  17, colorIntensity, colorIntensity, 0);
-#elif defined(VERSION_HD)
+#else
     func_800F5E68(
         ctx, g_MenuNavigation.cursorSpells, 0x1A, 0x3B, 0x12C, 0x11, -1, 1);
 #endif
@@ -1713,18 +1704,18 @@ void MenuFamiliarsDraw(MenuContext* ctx) {
     s32 i;
     s32 x, y;
     s32 strId;
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
     FamiliarStats stats;
 #endif
 
-#if defined(VERSION_US)
+#if REGION != REGION_JP
     MenuDrawStr(g_MenuStr[97], 120, 40, ctx);
-#elif defined(VERSION_PSP)
+#elif TARGET == TARGET_PSP
     MenuDrawStr(D_800A2D68[26], 120, 40, ctx);
-#elif defined(VERSION_HD)
+#elif REGION == REGION_JP
     func_800F66BC(D_800A2D68[26], 136, 36, ctx, 1);
 #endif
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
     // Saturn port: the JP familiars too (their stats are kept elsewhere)
     for (i = 0; i < NUM_FAMILIARS; i++) {
 #else
@@ -1733,7 +1724,7 @@ void MenuFamiliarsDraw(MenuContext* ctx) {
         if (D_801375E0[i] == 0) {
             continue;
         }
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
         ModGetFamiliarStats(i, &stats);
 #endif
         x = ((i & 1) * 172) + 48;
@@ -1756,7 +1747,7 @@ void MenuFamiliarsDraw(MenuContext* ctx) {
 #define MOD_FAM_NUM_X 112
 #endif
         MenuDrawStr(g_MenuStr[strId], x + MOD_FAM_LABEL_X, y, ctx);
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
         MenuDrawInt(stats.level, x + MOD_FAM_NUM_X, y, ctx);
 #else
         MenuDrawInt(g_Status.statsFamiliars[i].level, x + 112, y, ctx);
@@ -1767,7 +1758,7 @@ void MenuFamiliarsDraw(MenuContext* ctx) {
             strId = 44;
         }
         MenuDrawStr(g_MenuStr[strId], x + MOD_FAM_LABEL_X, y + 16, ctx);
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
         MenuDrawInt(stats.exp % 100, x + MOD_FAM_NUM_X, y + 16, ctx);
 #else
         MenuDrawInt(g_Status.statsFamiliars[i].exp % 100, x + 112, y + 16, ctx);
@@ -1818,16 +1809,22 @@ void func_800F82F4(void) {
 }
 
 void MenuSystemDraw(MenuContext* ctx) {
-#if defined(VERSION_US) || defined(VERSION_PSP)
-    const int Width = 128;
-#else
+#if REGION == REGION_JP
     const int Width = 80;
+#else
+    const int Width = 128;
 #endif
     s32 strIdx;
+#if defined(MOD_ULTIMATE)
+    // a row higher: room for Alucard's 10 rows (the cursor box too:
+    // src/pause_menu/sysopt.c)
+    s32 y = MOD_SYS_Y;
+#else
     s32 y = 0x30;
+#endif
 
-#if defined(MOD_SATURN)
-    if (MOD_IN_CHAR_MENU()) { // their rows (src/menu/charmenu.c)
+#if defined(MOD_ULTIMATE)
+    if (MOD_IN_CHAR_MENU()) { // their rows (src/pause_menu/charmenu.c)
         if (MOD_CHARMENU_OK()) {
             MOD_CHARMENU_BLOB->sysDraw(ctx);
         }
@@ -1857,13 +1854,19 @@ void MenuSystemDraw(MenuContext* ctx) {
     MenuDrawStr(g_MenuStr[35], 0x20, y, ctx);
     y += 0x10;
 
-#if !defined(VERSION_PSP)
+#if TARGET != TARGET_PSP
     MenuDrawStr(g_MenuStr[32], 0x20, y, ctx);
     y += 0x10;
 #endif
 
+#if VERSION == VER_USPROTO
+    do {
+        MenuDrawStr(g_MenuStr[19], 0x20, y, ctx);
+    } while (0);
+#else
     strIdx = g_GameClearFlag ? 36 : 19;
     MenuDrawStr(g_MenuStr[strIdx], 0x20, y, ctx);
+#endif
 }
 
 void func_800F84CC(void) {
@@ -1928,7 +1931,15 @@ void func_800F86E4(void) {
     FreePrimitives(D_801377FC[NUM_MENU + 1]);
 }
 
-#if defined(VERSION_US)
+#if VERSION == VER_USPROTO
+void func_800F8754(MenuContext* ctx, s32 x, s32 y) {
+    MenuDrawStr(g_MenuStr[92], x + 18, y + 4, ctx);
+    MenuDrawStr(g_MenuStr[93], x + 14, y + 20, ctx);
+    MenuDrawStr(g_MenuStr[94], x + 14, y + 36, ctx);
+    MenuDrawStr(g_MenuStr[95], x + 14, y + 52, ctx);
+    MenuDrawStr(g_MenuStr[96], x + 2, y + 68, ctx);
+}
+#elif REGION != REGION_JP
 void func_800F8754(MenuContext* ctx, s32 x, s32 y) {
     if (D_801375DC == 0) {
         D_8013784C = 1;
@@ -1948,7 +1959,7 @@ void func_800F8754(MenuContext* ctx, s32 x, s32 y) {
     MenuDrawStr(g_MenuStr[94], x + MOD_HEAD_X(14, 2), y + 36, ctx);
     MenuDrawStr(g_MenuStr[95], x + MOD_HEAD_X(14, 10), y + 52, ctx);
 }
-#elif defined(VERSION_PSP)
+#elif TARGET == TARGET_PSP
 void func_800F8754(MenuContext* ctx, s32 x, s32 y) {
     D_8013784C = 0;
     MenuDrawStr(D_800A2D68[3], x + 3, y + 2, ctx);
@@ -1972,7 +1983,7 @@ void func_800F8754(MenuContext* ctx, s32 x, s32 y) {
     MenuDrawStr(D_800A2D68[29], x + 3, y + 0x62, ctx);
     D_8013784C = 0;
 }
-#elif defined(VERSION_HD)
+#elif REGION == REGION_JP
 void func_800F8754(MenuContext* ctx, s32 x, s32 y) {
     func_800F66BC(D_800A2D68[3], x + 0xC, y, ctx, true);
     func_800F66BC(D_800A2D68[4], x + 6, y + 0x10, ctx, D_801375DC != 0);
@@ -1984,21 +1995,21 @@ void func_800F8754(MenuContext* ctx, s32 x, s32 y) {
 #endif
 
 void MenuEquipSortDraw(MenuContext* ctx) {
-#if defined(VERSION_US) || defined(VERSION_PSP)
+#if VERSION >= VER_USPROTO
     const s32 UnkX = 72;
-#elif defined(VERSION_HD)
+#else
     const s32 UnkX = 40;
 #endif
     s32 i;
 
     for (i = 0; i < ITEM_END; i++) {
-#if defined(VERSION_US)
+#if REGION != REGION_JP
         MenuDrawStr(g_MenuStr[g_Settings.equipOrderTypes[i] + 99],
                     ctx->cursorX + 4, ctx->cursorY + 8 + (i * 16), ctx);
-#elif defined(VERSION_PSP)
+#elif TARGET == TARGET_PSP
         MenuDrawStr(D_800A2D68[g_Settings.equipOrderTypes[i] + 7],
                     ctx->cursorX + 4, ctx->cursorY + 6 + (i * 16), ctx);
-#elif defined(VERSION_HD)
+#elif REGION == REGION_JP
         func_800F66BC(D_800A2D68[g_Settings.equipOrderTypes[i] + 7],
                       ctx->cursorX + 4, ctx->cursorY + 4 + (i * 16), ctx, true);
 #endif
@@ -2030,7 +2041,7 @@ void func_800F8990(MenuContext* ctx, s32 x, s32 y) {
     s32 palette;
     u8 equipId;
 
-#if defined(VERSION_PSP)
+#if TARGET == TARGET_PSP
     DrawSync(0);
 #endif
 
@@ -2150,7 +2161,7 @@ void DrawConsumableCount(s32 itemId, s32 hand, MenuContext* ctx) {
     }
     // Finish off with a ) and string terminator
     *ptr++ = CH(')');
-#ifdef VERSION_PSP
+#if TARGET == TARGET_PSP
     *((s8*)&(*ptr++)) = 0xFF;
 #else
     *ptr++ = 0xFF;
@@ -2160,8 +2171,12 @@ void DrawConsumableCount(s32 itemId, s32 hand, MenuContext* ctx) {
     MenuDrawStr(buf, 224, 30 + (hand * MOD_EQUIP_PITCH()), ctx);
 }
 
-u8 D_800A2D80[] = {0x00, 0x20, 0x30, 0x40, 0x50, 0x60, 0x69, 0x70,
-                   0x75, 0x78, 0x7A, 0x7C, 0x7D, 0x7E, 0x7F, 0x80};
+u8 D_800A2D80[] = {0x00, 0x20, 0x30, 0x40, 0x50, 0x60, 0x69, 0x70, 0x75,
+                   0x78, 0x7A, 0x7C, 0x7D, 0x7E, 0x7F, 0x80,
+#if VERSION == VER_JP12
+                   0x80, 0x01, 0x30, 0x00, 0x80, 0x00, 0x80, 0x00
+#endif
+};
 
 void MenuDraw(void) {
     u8 padding[32];
@@ -2316,15 +2331,12 @@ void MenuDraw(void) {
         switch (i) {
         case MENU_DG_MAIN:
             func_800F6568(menu);
-#if defined(MOD_SATURN)
-            if (MOD_IN_CHAR_MENU()) {
-                if (MOD_CHARMENU_OK()) {
-                    MOD_CHARMENU_BLOB->main(menu, x, y);
-                }
-                break;
-            }
+#if defined(MOD_ULTIMATE)
+            // the character's rows, then Exit (src/pause_menu/exit.c)
+            MOD_RES->mainDraw(menu, x, y);
+#else
+            func_800F8754(menu, x, y);
 #endif
-            MOD_BEST_MAIN(menu, x, y); // (Alucard: and the Bestiary row)
             break;
         case MENU_DG_BG:
             MenuDrawStats(1);
@@ -2350,7 +2362,7 @@ void MenuDraw(void) {
                             30 + ModEquipRow(j + 2) * MOD_EQUIP_PITCH(), menu);
                 LoadEquipIcon(acc->icon, acc->iconPalette, j + 0x12);
             }
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
             // the third hand's row (its icon: slot 0x10 + MOD_HOLDER_SLOT)
             if (ModHolderOn()) {
                 equipIndex = ModHolderItem();
@@ -2387,7 +2399,7 @@ void MenuDraw(void) {
             DrawRelicsMenu(menu);
             break;
         case MENU_DG_SPELLS:
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
             if (MOD_IN_CHAR_MENU()) { // their Commands
                 if (MOD_CHARMENU_OK()) {
                     MOD_CHARMENU_BLOB->cmdDraw(menu);
@@ -2411,7 +2423,12 @@ void MenuDraw(void) {
             MenuReverseCloakDraw(menu);
             break;
         case MENU_DG_CFG_SOUND:
+#if defined(MOD_ULTIMATE)
+            // (or the Exit row's question: src/pause_menu/exit.c)
+            MOD_RES->exitSound(menu);
+#else
             MOD_SYSOPT_SOUND(menu); // (Saturn port: or the popup)
+#endif
             break;
         case MENU_DG_WINDOW_COLORS:
             MenuWindowColorsDraw(menu);
@@ -2425,7 +2442,7 @@ void MenuDraw(void) {
         case MENU_DG_FAMILIARS:
             MOD_BEST_DRAW(menu); // (or the Bestiary screen)
             break;
-#if defined(VERSION_PSP)
+#if TARGET == TARGET_PSP
         case MENU_PSP_EXTRA_1:
         case MENU_PSP_EXTRA_3:
             func_psp_090ED9E0(menu);
@@ -2496,7 +2513,7 @@ void func_800F9808(u32 y) {
 
     w = 0;
     if (y == 2) {
-#if defined(VERSION_US) && defined(MOD_RT_FONT_ADDR)
+#if VERSION == VER_US && defined(MOD_RT_FONT_ADDR)
         // the info bar's line is 296 px (func_800F99B8), as the
         // retranslation's patch made it; in Default the last 8 are past the
         // bar's edge (func_800F5AE4)
@@ -2527,11 +2544,6 @@ void func_800F98AC(const char* str, u32 y) {
     }
     y = func_800F548C(y);
 
-#ifdef VERSION_PC
-    NOT_IMPLEMENTED;
-    return;
-#endif
-
     while (*str != 0) {
         // Loads a big-endian u16 from str.
         // This is connected to shift-jis.
@@ -2548,12 +2560,12 @@ void func_800F98AC(const char* str, u32 y) {
     }
 }
 
-#if defined(VERSION_US) && defined(MOD_RT_FONT_ADDR)
+#if VERSION == VER_US && defined(MOD_RT_FONT_ADDR)
 // (config/undefined_syms.us.txt: MOD_RT_FONT_ADDR; rt_font.c, which draws
 // into D_8013794C's line, w bytes a row)
 s32 ModRtText(const char* str, s32 w);
 #endif
-#if defined(VERSION_US) || defined(VERSION_PSP)
+#if REGION != REGION_JP
 void func_800F99B8(const char* str, u32 y, bool arg2) {
     // See src/st/blit_char.h
     const u16 DOUBLE_SPACE = 0x8140;
@@ -2573,7 +2585,7 @@ void func_800F99B8(const char* str, u32 y, bool arg2) {
     u8* dest_addr;
 
     if (arg2 == 0) {
-#if defined(VERSION_US) && defined(MOD_RT_FONT_ADDR)
+#if VERSION == VER_US && defined(MOD_RT_FONT_ADDR)
         // these lines are 296 px (4 bytes a row more), as the
         // retranslation's patch made them (it widened every line by 8 px).
         // Default draws the same, but its info bar starts at x=72 and so
@@ -2601,11 +2613,7 @@ void func_800F99B8(const char* str, u32 y, bool arg2) {
         y &= ~0x200;
     }
     y = func_800F548C(y);
-#ifdef VERSION_PC
-    NOT_IMPLEMENTED;
-    return;
-#endif
-#if defined(VERSION_US) && defined(MOD_RT_FONT_ADDR)
+#if VERSION == VER_US && defined(MOD_RT_FONT_ADDR)
     // Script = Retrans: the retranslation's own font, while its pack (which
     // brings the font's code and glyphs, include/game_mod.h) is applied
     // (the tag's low byte: MOD_TEXT_TAG(pack) is all that is written
@@ -2696,7 +2704,7 @@ void func_800F99B8(const char* str, u32 y, bool arg2) {
         }
     }
 
-#if defined(VERSION_US) && defined(MOD_RT_FONT_ADDR)
+#if VERSION == VER_US && defined(MOD_RT_FONT_ADDR)
 upload:
 #endif
     LoadTPage((u_long*)D_8013794C, 0, 0, D_80137950 + x, D_80137954 + y,
@@ -2717,14 +2725,18 @@ void func_800F9D40(const char* str, u32 y, bool arg2) {
 }
 #endif
 
-#if defined(VERSION_US) || defined(VERSION_PSP)
+#if REGION != REGION_JP
 void func_800F9D88(const char* str, u32 y, bool arg2) {
     if (arg2) {
         D_8013794C = g_Pix[2];
     }
     D_80137950 = 0;
     D_80137954 = 0x100;
+#if VERSION < VER_US
+    func_800F99B8(str, y, true);
+#else
     func_800F99B8(str, y, false);
+#endif
 }
 #endif
 
@@ -2739,8 +2751,33 @@ void func_800F9DD0(const char* src, char* dst) {
     }
 }
 
-#if defined(VERSION_US) || defined(VERSION_PSP)
+#if REGION != REGION_JP
 void func_psp_091040A0(u_long** gfxBank);
+#if VERSION < VER_US
+void func_800F9E18(s32 arg0) {
+    const int ItemsPerRow = 2;
+    char buffer[38];
+    s32 nHalfScreenSize = arg0 * 5;
+    s32 nItems = nHalfScreenSize + 5;
+    s32 i;
+
+    for (i = nHalfScreenSize; i < nItems; i++) {
+        strcpy(buffer, g_RelicDefs[i * ItemsPerRow + 0].name);
+        if ((i & 1) == 0) {
+            func_800F99B8(buffer, (i / ItemsPerRow) + 0x80, true);
+        } else {
+            func_800F99B8(buffer, (i / ItemsPerRow) + 0x103, true);
+        }
+
+        strcpy(buffer, g_RelicDefs[i * ItemsPerRow + 1].name);
+        if ((i & 1) == 0) {
+            func_800F99B8(buffer, (i / ItemsPerRow) + 0x280, true);
+        } else {
+            func_800F99B8(buffer, (i / ItemsPerRow) + 0x303, true);
+        }
+    }
+}
+#else
 void func_800F9E18(s32 arg0) {
     const int ItemsPerRow = 2;
     char buffer[38];
@@ -2762,7 +2799,7 @@ void func_800F9E18(s32 arg0) {
         DrawSync(0);
     }
 
-#if defined(VERSION_PSP)
+#if TARGET == TARGET_PSP
     D_psp_0914A388[3] = GetLang(
         NULL, D_psp_0914A0D0, D_psp_09149E90, D_psp_0914A248, D_psp_09149FB0);
     if (D_psp_0914A388[3] != NULL) {
@@ -2789,7 +2826,8 @@ void func_800F9E18(s32 arg0) {
         }
     }
 }
-#elif defined(VERSION_HD)
+#endif
+#else
 void func_800F9E18(s32 arg0) {
     const int ItemsPerRow = 2;
 #ifdef FIX_UB
@@ -3074,7 +3112,7 @@ void CheckWeaponCombo(void) {
     combo |= g_EquipDefs[leftHand].comboMain & g_EquipDefs[rightHand].comboSub;
 
     if (combo != 0) {
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
         // Saturn port: the special records moved up, and the Saturn's new
         // ones follow them
         for (i = MOD_SPECIAL(0xAA); i < MOD_NUM_EQUIP_DEFS; i++) {
@@ -3212,7 +3250,7 @@ void func_800FAC48(void) {
 void func_800FAC98(void) { func_800F9808(2); }
 
 bool func_800FACB8(void) {
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
     if (g_pads[0].tapped & PAD_R2) {
         g_MenuNavigation.cursorEquip =
             ModEquipRow(g_MenuNavigation.cursorEquip) + 1;
@@ -3267,7 +3305,7 @@ void func_800FAD34(const char* str, u8 count, u16 equipIcon, u16 palette) {
 void func_800FADC0(void) {
     s32 cursorEquip;
 
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
     if (g_MenuNavigation.cursorEquip == MOD_HOLDER_SLOT) {
         cursorEquip = ModHolderItem();
         func_800FAD34(g_EquipDefs[cursorEquip].description, 1,
@@ -3359,7 +3397,7 @@ EquipMenuHelper g_EquipMenuHelper[] = {
     {EQUIP_CAPE, 2, true},      // CAPE_SLOT
     {EQUIP_ACCESSORY, 3, true}, // ACCESSORY_1_SLOT
     {EQUIP_ACCESSORY, 3, true}, // ACCESSORY_2_SLOT
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
     {EQUIP_HAND, 0, false}, // MOD_HOLDER_SLOT
 #endif
 };
@@ -3389,8 +3427,10 @@ static bool func_800FB1EC(s32 arg0) {
         if (arg0 == 0) {
             return true;
         }
-    } else if (arg0 == 0x1A || arg0 == 0 || arg0 == 0x30 || arg0 == 0x39) {
-        return true;
+    } else {
+        if (arg0 == 0x1A || arg0 == 0 || arg0 == 0x30 || arg0 == 0x39) {
+            return true;
+        }
     }
     return false;
 }
@@ -3400,13 +3440,12 @@ s32 D_800A2DEC[] = {
 };
 
 MenuContextInit g_MenuInit[NUM_MENU] = {
-#if defined(VERSION_US) && defined(MOD_ULTIMATE_MENU)
-    {158, 100, 76, 96, 0x40},  // MENU_DG_MAIN (six rows: Bestiary)
+#if REGION != REGION_JP
+#if defined(MOD_ULTIMATE)
+    {158, 92, 76, 96, 0x40}, // MENU_DG_MAIN (a sixth row, Exit)
+#else
+    {158, 100, 76, 80, 0x40}, // MENU_DG_MAIN
 #endif
-#if defined(VERSION_US) && !defined(MOD_ULTIMATE_MENU)
-    {158, 100, 76, 80, 0x40},  // MENU_DG_MAIN
-#endif
-#if defined(VERSION_US)
     {0, 24, 360, 200, 0x10},   // MENU_DG_BG
     {0, 24, 360, 97, 0x20},    // MENU_DG_EQUIP_OVERVIEW
     {0, 120, 360, 74, 0x20},   // MENU_DG_EQUIP_SELECTOR
@@ -3426,7 +3465,7 @@ MenuContextInit g_MenuInit[NUM_MENU] = {
     {12, 32, 340, 153, 0x30}, // MENU_DG_TIME_ATTACK
     {276, 32, 77, 183, 0x50}, // MENU_DG_EQUIP_SORT
     {0, 24, 360, 200, 0x18},  // MENU_DG_FAMILIARS
-#elif defined(VERSION_PSP)
+#elif TARGET == TARGET_PSP
     {142, 100, 84, 112, 0x40}, // MENU_DG_MAIN
     {0, 24, 360, 200, 0x10},   // MENU_DG_BG
     {0, 24, 360, 97, 0x20},    // MENU_DG_EQUIP_OVERVIEW
@@ -3446,7 +3485,7 @@ MenuContextInit g_MenuInit[NUM_MENU] = {
     {240, 180, 65, 32, 0x50},  // MENU_PSP_EXTRA_1
     {128, 100, 88, 48, 0x1FB}, // MENU_PSP_EXTRA_2
     {176, 180, 65, 32, 0x1FB}, // MENU_PSP_EXTRA_3
-#elif defined(VERSION_HD)
+#elif REGION == REGION_JP
     {172, 100, 48, 80, 0x40},  // MENU_DG_MAIN
     {0, 24, 360, 200, 0x10},   // MENU_DG_BG
     {0, 24, 360, 97, 0x20},    // MENU_DG_EQUIP_OVERVIEW
@@ -3466,23 +3505,29 @@ MenuContextInit g_MenuInit[NUM_MENU] = {
 #endif
 };
 
-#if defined(VERSION_US)
-#define PAD_MENU_SELECT_ALT (PAD_CROSS)
-#define PAD_MENU_SELECT (PAD_MENU_SELECT_ALT)
+#if REGION != REGION_JP
+#define PAD_MENU_CONFIRM_ALT (PAD_CROSS)
+#define PAD_MENU_CONFIRM (PAD_MENU_CONFIRM_ALT)
+#if defined(MOD_ULTIMATE)
+// SOTN Ultimate: Circle backs out too, as Triangle (2026-11-23;
+// Circle has no other use in these menus)
+#define PAD_MENU_BACK (PAD_TRIANGLE | PAD_CIRCLE)
+#else
 #define PAD_MENU_BACK (PAD_TRIANGLE)
+#endif
 #define PAD_MENU_SORT (PAD_SQUARE)
-#elif defined(VERSION_PSP)
-#define PAD_MENU_SELECT_ALT (g_ConfirmButton)
-#define PAD_MENU_SELECT (PAD_MENU_SELECT_ALT | PAD_SQUARE)
+#elif TARGET == TARGET_PSP
+#define PAD_MENU_CONFIRM_ALT (g_ConfirmButton)
+#define PAD_MENU_CONFIRM (PAD_MENU_CONFIRM_ALT | PAD_SQUARE)
 #define PAD_MENU_BACK (g_CancelButton)
 #define PAD_MENU_SORT (PAD_TRIANGLE)
-#elif defined(VERSION_HD)
-#define PAD_MENU_SELECT_ALT (PAD_CIRCLE)
-#define PAD_MENU_SELECT (PAD_MENU_SELECT_ALT | PAD_SQUARE)
+#elif REGION == REGION_JP
+#define PAD_MENU_CONFIRM_ALT (PAD_CIRCLE)
+#define PAD_MENU_CONFIRM (PAD_MENU_CONFIRM_ALT | PAD_SQUARE)
 #define PAD_MENU_BACK (PAD_CROSS)
 #define PAD_MENU_SORT (PAD_TRIANGLE)
 #endif
-#define PAD_MENU_BACK_ALT (PAD_MENU_BACK | PAD_MENU_SELECT)
+#define PAD_MENU_BACK_ALT (PAD_MENU_BACK | PAD_MENU_CONFIRM)
 
 s32 func_800FB23C(s32* nav, u8* order, u8* count, u32* selected) {
     s32 prevCursor;
@@ -3506,7 +3551,7 @@ s32 func_800FB23C(s32* nav, u8* order, u8* count, u32* selected) {
         *selected = 0;
     }
 
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
     yetAnotherId = 0;
 #endif
     if (D_801375CC == EQUIP_HAND && MOD_HAND_PAIR()) {
@@ -3526,10 +3571,13 @@ s32 func_800FB23C(s32* nav, u8* order, u8* count, u32* selected) {
     var_s6 =
         (g_Player.status & (PLAYER_STATUS_TRANSFORM | PLAYER_STATUS_UNK10) |
          PLAYER.step == Player_UnmorphWolf | PLAYER.step == Player_BossGrab |
+#if VERSION >= VER_EU
+         PLAYER.step == Player_Teleport |
+#endif
          g_Player.grabState) &&
         itemId == ITEM_AXE_LORD_ARMOR && D_801375CC == EQUIP_ARMOR &&
         count[itemId] != 0;
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
     // the Saturn (func_060737A0) also refuses the Signed Pencil Board in any
     // hand, both balances; the holder takes only food and medicine
     // (mod_holder.h ModHolderAllows)
@@ -3571,7 +3619,7 @@ s32 func_800FB23C(s32* nav, u8* order, u8* count, u32* selected) {
                 PlaySfx(SFX_UI_ERROR);
             }
         }
-    } else if (g_pads[0].tapped & PAD_MENU_SELECT) {
+    } else if (g_pads[0].tapped & PAD_MENU_CONFIRM) {
         if (g_IsSelectingEquipment) {
             if (!func_800FB1EC(itemId)) {
                 func_800FB160(g_EquipmentCursor, *nav, D_801375CC);
@@ -3675,10 +3723,10 @@ void func_800FB9BC(void) {
     // 31 relics, 16 rows (see MENU_STEP_RELIC)
     const s32 VertScrollWindow = 160;
     const s32 YScrollPerElement = 16;
-#elif defined(VERSION_US)
+#elif IS_VER_INTL
     const s32 VertScrollWindow = 120;
     const s32 YScrollPerElement = 14;
-#elif defined(VERSION_HD) || defined(VERSION_PSP)
+#else
     const s32 VertScrollWindow = 140;
     const s32 YScrollPerElement = 15;
 #endif
@@ -3689,7 +3737,7 @@ void func_800FB9BC(void) {
     context = g_Menus;
     for (i = 0; i < NUM_MENU; i++, context++) {
         context->cursorX = context->unk1.x = g_MenuInit[i].cursorX;
-#if defined(VERSION_PSP)
+#if TARGET == TARGET_PSP
         context->cursorX += 12;
 #endif
         context->cursorY = context->unk1.y = g_MenuInit[i].cursorY;
@@ -3751,7 +3799,7 @@ void MenuHandle(void) {
     u8 equipId;
     s32 isSecondAccessory;
 
-#if defined(VERSION_US)
+#if IS_VER_INTL
     D_8013784C = 0;
 #endif
     D_80137614 = 1;
@@ -3759,7 +3807,7 @@ void MenuHandle(void) {
     if (g_MenuStep >= MENU_STEP_OPENED && g_pads[0].tapped & PAD_START
 #if defined(MOD_ULTIMATE_MENU)
         // SOTN Ultimate: not while the System popup applies a text pack (its
-        // tag 0; SEL always leaves one set: mods/sotn-ultimate/src/menu/
+        // tag 0; SEL always leaves one set: mods/sotn-ultimate/src/pause_menu/
         // sysopt.c, 2C048_mod_player_select.h)
         && MOD_DUB_STATE->textPack
         // nor while the Bestiary reads from the disc (bestiary_blob.h: the
@@ -3779,14 +3827,14 @@ block_4:
         if (!CdSoundCommandQueueEmpty()) {
             break;
         }
-#if defined(VERSION_PSP)
+#if TARGET == TARGET_PSP
         func_psp_090EAFA8();
 #endif
         PlaySfx(SET_UNK_10);
         func_800EA5E4(0);
         func_800FAC30();
         func_800FB9BC();
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
         ModCharMenuInit();
 #endif
         g_PrevEquippedWeapons[LEFT_HAND_SLOT] =
@@ -3823,7 +3871,7 @@ block_4:
         g_IsCloakColorUnlocked =
             g_Status.equipBodyCount[ITEM_JOSEPHS_CLOAK] |
             g_Status.equipment[CAPE_SLOT] == ITEM_JOSEPHS_CLOAK;
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
         if (MOD_IN_CHAR_MENU()) { // (Alucard's cape)
             g_IsCloakLiningUnlocked = g_IsCloakColorUnlocked = 0;
         }
@@ -3842,7 +3890,7 @@ block_4:
         g_MenuStep++;
         break;
     case MENU_STEP_OPENING:
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
         // (the music has stopped: the CD is free for their menu's file)
         if (func_80133950() && ModCharMenuLoaded()) {
 #else
@@ -3853,17 +3901,17 @@ block_4:
             func_800F6A48();
             func_800F84CC();
             SetFadeMode(FADE_FROM_BLACK);
-#if defined(VERSION_US)
+#if REGION != REGION_JP
             func_800F98AC(D_800A2D64, 0);
-#elif defined(VERSION_PSP)
+#elif TARGET == TARGET_PSP
             func_800F98AC(D_800A2D10, 0);
             func_800F98AC(D_800A2D14, 0x100);
             func_800F98AC(D_800A2D18, 1);
             func_800F98AC(D_800A2D58, 0x101);
-#elif defined(VERSION_HD)
-            func_800F98AC(D_800A2D10, 0);
-            func_800F98AC(D_800A2D14, 0x100);
-            func_800F98AC(D_800A2D18, 1);
+#elif REGION == REGION_JP
+        func_800F98AC(D_800A2D10, 0);
+        func_800F98AC(D_800A2D14, 0x100);
+        func_800F98AC(D_800A2D18, 1);
 #endif
             func_800FABEC(MENU_DG_MAIN);
             func_800FABEC(MENU_DG_BG);
@@ -3886,7 +3934,7 @@ block_4:
         }
         break;
     case MENU_STEP_EXIT_5:
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
         // the stage graphics reload below goes through g_Pix: their menu's
         // code is gone from here on
         MOD_CHARMENU_BLOB->magic = 0;
@@ -3905,7 +3953,7 @@ block_4:
         if (func_800EB720()) {
             break;
         }
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
         // Richter / the Marias: none of Alucard's weapon / familiar reloads
         // (their file is at those addresses)
         if (MOD_IN_CHAR_MENU()) {
@@ -3958,7 +4006,7 @@ block_4:
         if (g_Servant == FAM_ACTIVE_NONE || g_Servant == g_ServantLoaded) {
             if (g_Servant != FAM_ACTIVE_NONE) {
                 if (g_Servant != g_ServantPrevious) {
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
                     ModCountFamiliarSummon();
 #else
                     if (g_Status.statsFamiliars[g_Servant - 1].unk8 < 9999) {
@@ -3981,7 +4029,7 @@ block_4:
         }
         break;
     case MENU_STEP_EXIT_11:
-#if defined(VERSION_PSP)
+#if TARGET == TARGET_PSP
         if (!func_psp_08932EA4()) {
             break;
         }
@@ -3995,7 +4043,7 @@ block_4:
         }
         InitializeServant(MENU_SWITCH_SERVANT);
         g_ServantLoaded = g_Servant;
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
         ModCountFamiliarSummon();
 #else
         if (g_Status.statsFamiliars[g_Servant - 1].unk8 < 9999) {
@@ -4015,15 +4063,15 @@ block_4:
         if (stopMusicFlag == 0) {
             PlaySfx(SET_XA_PLAYBACK);
         }
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
         if (!MOD_IN_CHAR_MENU()) {
 #endif
             CheckWeaponCombo();
             make_all();
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
         }
 #endif
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
         if (g_ModDub.charSwap) {
             ModCharSwap();
         }
@@ -4031,7 +4079,7 @@ block_4:
         D_800973EC = 0;
         func_800FAC30();
         func_800F86E4();
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
         if (!MOD_IN_CHAR_MENU()) // (calls Alucard's weapon at 0x8017A000)
 #endif
             func_8010A234(1);
@@ -4043,7 +4091,7 @@ block_4:
         }
         SetFadeMode(FADE_FROM_BLACK);
         g_MenuStep++;
-#if defined(VERSION_PSP)
+#if TARGET == TARGET_PSP
         if (D_psp_091CDD48) {
             D_psp_091CDD48 = 0;
             SetGameState(Game_GameOver);
@@ -4065,15 +4113,15 @@ block_4:
             g_MenuStep = MENU_STEP_EXIT_BEGIN;
             goto block_4;
         }
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
         // (Alucard: ModBestInput, the Bestiary row; the others' menu: the
-        // stub's retail MenuHandleCursorInput, two rows)
+        // resident's rows on the retail MenuHandleCursorInput)
         MOD_BEST_INPUT(&g_MenuNavigation.cursorMain, MOD_MAIN_ROWS(), 0);
 #else
         MenuHandleCursorInput(&g_MenuNavigation.cursorMain, 5, 0);
 #endif
-        if (g_pads[0].tapped & PAD_MENU_SELECT) {
-#if defined(MOD_SATURN)
+        if (g_pads[0].tapped & PAD_MENU_CONFIRM) {
+#if defined(MOD_ULTIMATE)
             // Richter / the Marias: Commands, System (the blob's)
             if (MOD_IN_CHAR_MENU()) {
                 if (MOD_CHARMENU_OK()) {
@@ -4109,22 +4157,22 @@ block_4:
                         g_MenuStep = MENU_STEP_FAMILIAR_INIT;
                     }
                     break;
-#if defined(VERSION_PSP)
-            case 5:
-                if (D_8006C378 < 0) {
+#if TARGET == TARGET_PSP
+                case 5:
+                    if (D_8006C378 < 0) {
+                        break;
+                    }
+                    MenuShow(MENU_PSP_EXTRA_1);
+                    D_psp_091CDD40 = 1;
+                    g_MenuStep = 0x80;
                     break;
-                }
-                MenuShow(MENU_PSP_EXTRA_1);
-                D_psp_091CDD40 = 1;
-                g_MenuStep = 0x80;
-                break;
-            case 6:
-                MenuShow(MENU_PSP_EXTRA_1);
-                D_psp_091CDD40 = 1;
-                g_MenuStep = 0x90;
-                break;
+                case 6:
+                    MenuShow(MENU_PSP_EXTRA_1);
+                    D_psp_091CDD40 = 1;
+                    g_MenuStep = 0x90;
+                    break;
 #endif
-            }
+                }
             if (g_MenuStep == MENU_STEP_OPENED) {
                 PlaySfx(SFX_UI_ERROR);
             } else {
@@ -4134,7 +4182,7 @@ block_4:
             }
         }
         break;
-#if defined(VERSION_PSP)
+#if TARGET == TARGET_PSP
     case 0x80:
         if (g_pads[0].tapped & PAD_MENU_BACK) {
             PlaySfx(SFX_UI_ERROR);
@@ -4143,7 +4191,7 @@ block_4:
             break;
         }
         MenuHandleCursorInput(&D_psp_091CDD40, 2, 0);
-        if (g_pads[0].tapped & PAD_MENU_SELECT) {
+        if (g_pads[0].tapped & PAD_MENU_CONFIRM) {
             if (D_psp_091CDD40 == 0) {
                 PlaySfx(SFX_UI_CONFIRM);
                 func_psp_090DFC80();
@@ -4165,7 +4213,7 @@ block_4:
             break;
         }
         MenuHandleCursorInput(&D_psp_091CDD40, 2, 0);
-        if (g_pads[0].tapped & PAD_MENU_SELECT) {
+        if (g_pads[0].tapped & PAD_MENU_CONFIRM) {
             if (D_psp_091CDD40 == 0) {
                 PlaySfx(SFX_UI_CONFIRM);
                 MenuHide(MENU_PSP_EXTRA_1);
@@ -4186,7 +4234,7 @@ block_4:
         g_MenuStep++;
         break;
     case MENU_STEP_FAMILIAR:
-        if (g_pads[0].tapped & (PAD_MENU_SELECT | PAD_MENU_BACK)) {
+        if (g_pads[0].tapped & (PAD_MENU_CONFIRM | PAD_MENU_BACK)) {
             MenuShow(MENU_DG_MAIN);
             MenuShow(MENU_DG_BG);
             func_800EAEA4();
@@ -4195,7 +4243,7 @@ block_4:
         }
         break;
     case MENU_STEP_SYSTEM_INIT:
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
         // Alucard's cloak previews, through pointers in his file at
         // 0x8013C200: in Richter's / the Marias' files that is other data
         if (!MOD_IN_CHAR_MENU())
@@ -4205,7 +4253,7 @@ block_4:
         MenuShow(MENU_DG_SETTINGS);
         g_MenuStep++;
     case MENU_STEP_SYSTEM:
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
         if (MOD_IN_CHAR_MENU()) { // Button set-up, Window color, Sound
             MOD_CHARMENU_BLOB->sysStep();
             break;
@@ -4223,6 +4271,11 @@ block_4:
         if (i == 6 && !g_GameClearFlag) {
             i = 0;
         }
+#if VERSION == VER_USPROTO
+        if (i == 6) {
+            i = 0;
+        }
+#endif
         ShowText(D_800A2D48[i], 2);
         if (g_pads[0].tapped & PAD_MENU_BACK) {
             MenuShow(MENU_DG_MAIN);
@@ -4230,10 +4283,10 @@ block_4:
             MenuHide(MENU_DG_INFO_BAR);
             MenuHide(MENU_DG_SETTINGS);
             g_MenuStep = MENU_STEP_OPENED;
-        } else if (g_pads[0].tapped & PAD_MENU_SELECT) {
+        } else if (g_pads[0].tapped & PAD_MENU_CONFIRM) {
             switch (g_MenuNavigation.cursorSettings) {
             case 0:
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
                 // 8 rows (rows end at 0x30 + 8 * 16) with the holder
                 g_Menus[MENU_DG_CFG_BUTTONS].cursorH =
                     g_Menus[MENU_DG_CFG_BUTTONS].unk1.h =
@@ -4266,11 +4319,13 @@ block_4:
                 g_MenuStep = MENU_STEP_SYSTEM_SOUND;
                 break;
             case 5:
+#if VERSION != VER_USPROTO
                 if (g_GameClearFlag) {
                     SortTimeAttackEntries();
                     MenuShow(MENU_DG_TIME_ATTACK);
                     g_MenuStep = MENU_STEP_SYSTEM_TIME_ATTACK;
                 }
+#endif
                 break;
             }
             if (g_MenuStep != MENU_STEP_SYSTEM) {
@@ -4281,7 +4336,7 @@ block_4:
         }
         break;
     case MENU_STEP_SYSTEM_BUTTONS:
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
         if (MOD_IN_CHAR_MENU()) { // their own buttons
             MOD_CHARMENU_BLOB->btnStep();
             break;
@@ -4299,9 +4354,9 @@ block_4:
             } else {
             block_117:
                 func_800F9808(2);
-#if defined(VERSION_US)
+#if IS_VER_INTL
                 ShowText("Assign the function to each button．", 2);
-#elif defined(VERSION_PSP)
+#elif TARGET == TARGET_PSP
                 switch (g_UserLanguage) {
                 default:
                 case LANG_EN:
@@ -4321,8 +4376,8 @@ block_4:
                     break;
                 }
                 ShowText(buttonAssignStr, 2);
-#elif defined(VERSION_HD)
-                ShowText("すべてのボタンを割り当ててください。", 2);
+#else
+            func_800F98AC("すべてのボタンを割り当ててください。", 2);
 #endif
                 PlaySfx(SFX_UI_ERROR);
             }
@@ -4360,7 +4415,7 @@ block_4:
         break;
     case MENU_STEP_SYSTEM_SOUND:
         MenuHandleCursorInput(&g_Settings.isSoundMono, 2, 0);
-        func_800E493C();
+        ApplySoundMode();
         if (g_pads[0].tapped & PAD_MENU_BACK_ALT) {
             PlaySfx(SFX_UI_CONFIRM);
             MenuHide(MENU_DG_CFG_SOUND);
@@ -4392,7 +4447,7 @@ block_4:
         func_800F9E18(2);
         func_800F9E18(3); // names of relics 30 (God Speed Shoes) and 31
 #else
-#if defined(VERSION_US)
+#if IS_VER_INTL
         if (id >= RELIC_JP_0) {
             id += 2; // Skip the two exclusive Japanese relics
         }
@@ -4409,16 +4464,16 @@ block_4:
         // 31 relics make 16 rows, one more than the HD/PSP menu
         g_Menus[MENU_DG_RELICS].unk16 =
             ((g_MenuNavigation.cursorRelic / 2) * -160) / 16;
-#elif defined(VERSION_US)
+#elif IS_VER_INTL
         g_Menus[MENU_DG_RELICS].unk16 =
             ((g_MenuNavigation.cursorRelic / 2) * -120) / 14;
-#elif defined(VERSION_HD) || defined(VERSION_PSP)
-        g_Menus[MENU_DG_RELICS].unk16 =
-            ((g_MenuNavigation.cursorRelic / 2) * -140) / 15;
+#else
+    g_Menus[MENU_DG_RELICS].unk16 =
+        ((g_MenuNavigation.cursorRelic / 2) * -140) / 15;
 #endif
         var_s1 = g_MenuNavigation.cursorRelic;
 #if defined(MOD_GODSPEED)
-#elif defined(VERSION_US)
+#elif IS_VER_INTL
         if (var_s1 >= RELIC_JP_0) {
             var_s1 += 2; // Skip the two exclusive Japanese relics
         }
@@ -4427,17 +4482,17 @@ block_4:
             &g_MenuNavigation.cursorRelic, NUM_AVAIL_RELICS, 1);
         id = g_MenuNavigation.cursorRelic;
 #if defined(MOD_GODSPEED)
-        if (g_pads[0].tapped & PAD_MENU_SELECT &&
+        if (g_pads[0].tapped & PAD_MENU_CONFIRM &&
             MOD_RELIC_FLAGS(id) & RELIC_FLAG_FOUND) {
             PlaySfx(SFX_UI_CONFIRM);
             MOD_RELIC_FLAGS(id) ^= 2;
 #else
-#if defined(VERSION_US)
+#if IS_VER_INTL
         if (id >= RELIC_JP_0) {
             id += 2; // Skip the two exclusive Japanese relics
         }
 #endif
-        if (g_pads[0].tapped & PAD_MENU_SELECT &&
+        if (g_pads[0].tapped & PAD_MENU_CONFIRM &&
             g_Status.relics[id] & RELIC_FLAG_FOUND) {
             PlaySfx(SFX_UI_CONFIRM);
             g_Status.relics[id] = g_Status.relics[id] ^ 2;
@@ -4455,7 +4510,7 @@ block_4:
 
                 if (g_Status.relics[id] & RELIC_FLAG_ACTIVE) {
                     g_Servant = g_RelicDefs[id].unk0C;
-#if defined(VERSION_PSP)
+#if TARGET == TARGET_PSP
                     func_psp_08932E78(g_Servant - 1);
 #endif
                     if (g_Servant == FAM_ACTIVE_SWORD) {
@@ -4509,7 +4564,7 @@ block_4:
         break;
 
     case MENU_STEP_SPELL_INIT:
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
         if (MOD_IN_CHAR_MENU()) { // their Commands (the step stays here)
             MOD_CHARMENU_BLOB->cmdStep();
             break;
@@ -4519,7 +4574,7 @@ block_4:
         MenuShow(MENU_DG_SPELLS);
         func_800F9808(2);
         func_800F9F40();
-#if defined(VERSION_US)
+#if VERSION >= VER_USPROTO
         func_800F9808(2);
         id = g_Status.spells[g_MenuNavigation.cursorSpells];
         id ^= SPELL_FLAG_KNOWN;
@@ -4530,9 +4585,9 @@ block_4:
     case MENU_STEP_SPELL:
         var_s1 = g_MenuNavigation.cursorSpells;
         MenuHandleCursorInput(&g_MenuNavigation.cursorSpells, D_801375DC, 3);
-#if defined(VERSION_US)
+#if VERSION >= VER_USPROTO
         if (var_s1 != g_MenuNavigation.cursorSpells) {
-#elif defined(VERSION_HD) || defined(VERSION_PSP)
+#else
         if (1) {
 #endif
             func_800F9808(2);
@@ -4573,7 +4628,7 @@ block_4:
         break;
     case MENU_STEP_UNK_35:
         func_800F5A90();
-        if (g_pads[0].tapped & (PAD_MENU_SELECT | PAD_MENU_BACK)) {
+        if (g_pads[0].tapped & (PAD_MENU_CONFIRM | PAD_MENU_BACK)) {
             func_801073C0();
             g_CdStep = CdStep_None;
             SetGPUBuffRGBZero();
@@ -4601,14 +4656,14 @@ block_4:
 #endif
     case MENU_STEP_EQUIP:
         D_80137948 = 0;
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
         if (g_MenuNavigation.cursorEquip >= MOD_EQUIP_ROWS()) {
             g_MenuNavigation.cursorEquip = 0; // a holder row from another game
         }
 #endif
         func_800FB0FC();
         var_s1 = g_MenuNavigation.cursorEquip;
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
         g_MenuNavigation.cursorEquip = ModEquipRow(var_s1);
         MenuHandleCursorInput(
             &g_MenuNavigation.cursorEquip, MOD_EQUIP_ROWS(), 0);
@@ -4637,12 +4692,12 @@ block_4:
             D_80137844[1] = 0;
             D_80137608 = 0;
             g_MenuStep = MENU_STEP_OPENED;
-        } else if (g_pads[0].tapped & PAD_MENU_SELECT) {
+        } else if (g_pads[0].tapped & PAD_MENU_CONFIRM) {
             PlaySfx(SFX_UI_CONFIRM);
         block_191:
             func_800FB0FC();
             if (g_MenuNavigation.cursorEquip < HEAD_SLOT
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
                 || g_MenuNavigation.cursorEquip == MOD_HOLDER_SLOT
 #endif
             ) {
@@ -4656,7 +4711,11 @@ block_4:
         func_800FB0FC();
         MenuHandleCursorInput(&g_EquipOrderType, 11, 0);
         MenuEquipHandlePageScroll(0);
-        if (g_pads[0].tapped & PAD_MENU_SELECT_ALT) {
+#if VERSION == VER_JP12
+        if (g_pads[0].tapped & PAD_MENU_CONFIRM) {
+#else
+        if (g_pads[0].tapped & PAD_MENU_CONFIRM_ALT) {
+#endif
             PlaySfx(SFX_UI_CONFIRM);
             func_800FBAC4();
             g_Menus[MENU_DG_EQUIP_SELECTOR].unk16 = 0;
@@ -4675,7 +4734,7 @@ block_4:
             g_EquipDefs[equipId].icon, g_EquipDefs[equipId].iconPalette);
         func_800FAF44(false);
     case MENU_STEP_EQUIP_HAND:
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
         if (g_MenuNavigation.cursorEquip == MOD_HOLDER_SLOT) {
             // the third hand: hand 2 (as the Saturn's D_801375D0), its u8
             // through a u32 for the select
@@ -4747,7 +4806,7 @@ block_4:
     }
 }
 
-#if defined(VERSION_US)
+#if VERSION >= VER_USPROTO
 #if !defined(MOD_DRA_STRIP) // no caller in the US build
 void func_800FD39C(s32 x, s32 y, s32 w, s32 h, s32 u, s32 v, s32 pal, s32 _,
                    s32 blend, s32 color) {
@@ -4772,7 +4831,38 @@ void func_800FD39C(s32 x, s32 y, s32 w, s32 h, s32 u, s32 v, s32 pal, s32 _,
 #endif
 #endif
 
-#if defined(VERSION_PSP)
+#if VERSION == VER_USPROTO
+static char e3_version_banner[] = _S("-E3 Version-");
+
+static void DrawE3BannerChar(char ch, s32 x, s32 y) {
+    func_800FD39C(
+        x, y, 8, 8, (ch & 0xF) * 8, (ch & 0xF0) >> 1, 0x196, 0x1E, 1, 0);
+}
+
+// Draws the "-E3 Version-" label on top of the screen
+void DrawE3Banner(void) {
+    const s32 ChWidth = 8;
+    const char* str = e3_version_banner;
+    s32 x = 140;
+    char ch;
+
+    while (true) {
+        ch = *str++;
+        if (ch == 0xFF) {
+            ch = *str++;
+            if (ch == 0) {
+                break;
+            }
+        }
+        DrawE3BannerChar(ch, x, 32);
+        x += ChWidth;
+    }
+    D_80137614 = 1;
+    func_800F53D4(0x1E, 0x1FF);
+}
+#endif
+
+#if TARGET == TARGET_PSP
 void DrawHudSubweapon2(void) {
     D_80137614 = 1;
     func_800F97DC();
@@ -4795,7 +4885,7 @@ void DrawHudSubweapon2(void) {
             g_MenuStep = 0x62;
         } else {
             MenuHandleCursorInput(&g_MenuNavigation.cursorMain, 3, 0);
-            if (g_pads[0].tapped & PAD_MENU_SELECT) {
+            if (g_pads[0].tapped & PAD_MENU_CONFIRM) {
                 switch (g_MenuNavigation.cursorMain) {
                 case 0:
                     PlaySfx(SFX_UI_ERROR);
@@ -4829,7 +4919,7 @@ void DrawHudSubweapon2(void) {
             g_MenuStep = MENU_STEP_FADE_FROM_GAME;
         } else {
             MenuHandleCursorInput(&D_psp_091CDD40, 2, 0);
-            if (g_pads[0].tapped & PAD_MENU_SELECT) {
+            if (g_pads[0].tapped & PAD_MENU_CONFIRM) {
                 if (D_psp_091CDD40 == 0) {
                     PlaySfx(SFX_UI_CONFIRM);
                     func_psp_090DFC80();
@@ -4852,7 +4942,7 @@ void DrawHudSubweapon2(void) {
             g_MenuStep = MENU_STEP_FADE_FROM_GAME;
         } else {
             MenuHandleCursorInput(&D_psp_091CDD40, 2, 0);
-            if (g_pads[0].tapped & PAD_MENU_SELECT) {
+            if (g_pads[0].tapped & PAD_MENU_CONFIRM) {
                 if (D_psp_091CDD40 == 0) {
                     PlaySfx(SFX_UI_CONFIRM);
                     MenuHide(MENU_PSP_EXTRA_3);

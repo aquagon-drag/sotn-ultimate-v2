@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """Script = Retrans: the retranslation's 8 px proportional glyphs for DRA's
-menu font (mods/sotn-ultimate/src/menu/rt_font8.c).
+menu font (mods/sotn-ultimate/src/pause_menu/rt_font8.c).
 
 The font page of BIN/F_GAME.BIN and BIN/F_GAME2.BIN (file 0x30000: 128x128
 pixels, 4 bits each, 16x16 tiles of 8x8; VRAM tpage 0x1E) has the US glyphs
@@ -12,10 +12,9 @@ character goes to tile 0x60 + its US code (text_rt.py rt8_table; a character
 the patch has no glyph for keeps the US one), where ModRt8Char finds it
 while the RT pack is applied. Default never draws those tiles.
 
-Output: build/us/F_GAME.BIN, and build/us/F_GAME2.BIN in place (after
-gen_mar_hud.py; make disk takes both over disks/us/BIN's). Without
-disks/jpre: build/us/F_GAME.BIN is the US file and F_GAME2.BIN is left
-alone, so nothing of the patch's font is on the disc (make_release.sh)."""
+Output: build/us/F_GAME.BIN and F_GAME2.BIN in place (after gen_mar_hud.py
+and gen_minimap_frames.py; make disk takes both over disks/us/BIN's). Without
+disks/jpre both keep their glyphs, so nothing of the patch's font is on the disc (make_release.sh)."""
 import hashlib
 import os
 import sys
@@ -43,8 +42,9 @@ def put(buf, t, rows):
 
 
 def main():
-    us = bytearray(open(US, "rb").read())
-    us_page = bytes(us[PAGE:PAGE + 0x2000])
+    us_page = open(US, "rb").read()[PAGE:PAGE + 0x2000]
+    # (gen_minimap_frames.py's: the US file with the minimap's Gold frame)
+    us = bytearray(open(OUT, "rb").read())
     # the US "・" also at US_DOT_TILE (game_mod.h MOD_US_DOT_TILE: the
     # System screen's locked rows use it in every build)
     put(us, text_rt.US_DOT_TILE, tile(us_page, 0x65))
@@ -54,7 +54,7 @@ def main():
             put(f2, text_rt.US_DOT_TILE, tile(us_page, 0x65))
             open(OUT2, "wb").write(f2)
         open(OUT, "wb").write(us)
-        print("rt font8: no disks/jpre: F_GAME.BIN is the US file")
+        print("rt font8: no disks/jpre: the US font")
         return
     if not os.path.exists(text_rt.JP_FGAME):
         sys.exit("rt font8: %s is missing (the patched disc's BIN/F_GAME.BIN; "

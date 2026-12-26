@@ -1,10 +1,17 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #include "rnz1.h"
+// SOTN Ultimate: the area's track as the stage table holds it (the
+// Music order option, mods/sotn-ultimate/src/audio/inv_music.c)
+#if defined(MOD_ULTIMATE)
+#define MOD_AREA_MUSIC MOD_STAGE_MUSIC(STAGE_RNZ1)
+#else
+#define MOD_AREA_MUSIC MU_FINAL_TOCATTA
+#endif
 
 extern EInit g_EInitInteractable;
 extern EInit g_EInitEnvironment;
 
-#if defined(VERSION_PSP)
+#if TARGET == TARGET_PSP
 extern s32 E_ID(DARKWING_PERCH);
 extern s32 E_ID(DARKWING_BAT);
 extern s32 E_ID(BOSS_DOORS);
@@ -91,7 +98,7 @@ void EntityBossFightManager(Entity* self) {
             g_api.TimeAttackController(
                 TIMEATTACK_EVENT_DARKWING_BAT_DEFEAT, TIMEATTACK_SET_RECORD);
             g_api.PlaySfx(SET_UNK_90);
-            currentMusicId = MU_FINAL_TOCATTA;
+            currentMusicId = MOD_AREA_MUSIC;
             self->step++;
         }
         break;
@@ -105,7 +112,7 @@ void EntityBossFightManager(Entity* self) {
                 entity->params = 0x14;
                 g_bossDoorsLocked = 0;
                 stopMusicFlag = true;
-                currentMusicId = MU_FINAL_TOCATTA;
+                currentMusicId = MOD_AREA_MUSIC;
                 self->step++;
             }
         }
@@ -147,7 +154,7 @@ void EntityBossDoors(Entity* self) {
         if (g_bossDoorsLocked) {
             g_api.PlaySfx(SFX_STONE_MOVE_B);
             self->step++;
-#ifdef VERSION_PSP
+#if TARGET == TARGET_PSP
             doorTilemap = D_us_8018113C;
             if (self->params) {
                 tileIndex = 0x9E;
@@ -171,8 +178,14 @@ void EntityBossDoors(Entity* self) {
         }
 
         MoveEntity();
-#if defined(MOD_SATURN) // SOTN Ultimate add-on: door smoke every other frame
-        entity = (g_Timer & 1) ? NULL : AllocEntity(&g_Entities[224], &g_Entities[256]);
+#if defined(MOD_ULTIMATE)
+        // door smoke every other frame (slowdown: a 37-frame translucent puff
+        // a frame, up to 32); from the SOTN Ultimate add-on (Gerardo, aquagon)
+        // (every frame in a demo, as retail: each puff draws Random(), and the
+        // Librarian's tactics replay retail's sequence; 2026-12-17)
+        entity = (g_Timer & 1) && g_DemoMode == Demo_None
+                     ? NULL
+                     : AllocEntity(&g_Entities[224], &g_Entities[256]);
 #else
         entity = AllocEntity(&g_Entities[224], &g_Entities[256]);
 #endif
@@ -209,7 +222,7 @@ void EntityBossDoors(Entity* self) {
     case 4:
         GetPlayerCollisionWith(self, 8, 32, 5);
         if (!g_bossDoorsLocked) {
-#ifdef VERSION_PSP
+#if TARGET == TARGET_PSP
             doorTilemap = D_pspeu_092637C8;
 #else
             doorTilemap = D_us_8018113C;
@@ -235,8 +248,14 @@ void EntityBossDoors(Entity* self) {
             self->velocityX = FIX(-0.75);
         }
         MoveEntity();
-#if defined(MOD_SATURN) // SOTN Ultimate add-on: door smoke every other frame
-        entity = (g_Timer & 1) ? NULL : AllocEntity(&g_Entities[224], &g_Entities[256]);
+#if defined(MOD_ULTIMATE)
+        // door smoke every other frame (slowdown: a 37-frame translucent puff
+        // a frame, up to 32); from the SOTN Ultimate add-on (Gerardo, aquagon)
+        // (every frame in a demo, as retail: each puff draws Random(), and the
+        // Librarian's tactics replay retail's sequence; 2026-12-17)
+        entity = (g_Timer & 1) && g_DemoMode == Demo_None
+                     ? NULL
+                     : AllocEntity(&g_Entities[224], &g_Entities[256]);
 #else
         entity = AllocEntity(&g_Entities[224], &g_Entities[256]);
 #endif

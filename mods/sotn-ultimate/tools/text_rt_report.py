@@ -48,7 +48,7 @@ def write(path, res):
       "wide, every character.")
     w("* **BIOS-renderer contexts** (relic and spell names, descriptions, help lines, save "
       "messages) count pixels. With the RT pack applied, DRA's func_800F99B8 draws them with "
-      "the retranslation's own 12 px font (mods/sotn-ultimate/src/menu/rt_font.c: the patch's "
+      "the retranslation's own 12 px font (mods/sotn-ultimate/src/pause_menu/rt_font.c: the patch's "
       "glyphs and width table, 1 px shadow). **Measure** is exact: the first column right of "
       "every lit pixel (shadow included) as rt_font.c draws the string (text_rt.py rt_draw). "
       "A string with a character that font lacks is drawn with the BIOS font; its measure is "

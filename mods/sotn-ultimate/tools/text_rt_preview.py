@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """Preview of Script = Retrans's 12 px font where DRA draws with the BIOS font
-(func_800F99B8 -> mods/sotn-ultimate/src/menu/rt_font.c), before an emulator
+(func_800F99B8 -> mods/sotn-ultimate/src/pause_menu/rt_font.c), before an emulator
 test: sample strings of this build's RT pack drawn with text_rt.py rt_draw,
 the pixel model of ModRtText (the glyphs and widths from the builder's
 disks/jpre/DRA.BIN, the colours from CLUT 0x1A1 of the US F_GAME.BIN, as the

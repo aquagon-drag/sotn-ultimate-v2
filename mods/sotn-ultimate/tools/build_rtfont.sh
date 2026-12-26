@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # Script = Retrans: the retranslation font's drawing code
-# (mods/sotn-ultimate/src/menu/rt_font.c) -> build/us/mod/rtfont/rtfont.bin,
+# (mods/sotn-ultimate/src/pause_menu/rt_font.c) -> build/us/mod/rtfont/rtfont.bin,
 # linked at MOD_RT_FONT_ADDR (include/game_mod.h) against the built DRA.
 # The RT pack (text_packs.py) writes it there with the font's width table and
 # glyphs, which come from the builder's patched disc, after it
@@ -12,7 +12,7 @@ set -euo pipefail
 cd "$(dirname "$0")/../../.."
 OUT=build/us/mod/rtfont
 mkdir -p "$OUT"
-H=mods/sotn-ultimate/include/game_mod.h
+H=mods/sotn-ultimate/include/mod/addon.h
 ADDR=$(grep -oE "#define MOD_RT_FONT_ADDR 0x[0-9A-Fa-f]+" $H | awk '{print $3}')
 END=$(grep -oE "#define MOD_RT_FONT_END 0x[0-9A-Fa-f]+" $H | awk '{print $3}')
 NG=$(grep -oE "#define MOD_RT_GLYPHS [0-9]+" $H | awk '{print $3}')
@@ -40,18 +40,17 @@ VERSION=us mipsel-linux-gnu-cpp -Iinclude -Iinclude/psxsdk -Isrc/dra -lang-c \
     -undef -Wall -fno-builtin -Dmips -D__GNUC__=2 -D__OPTIMIZE__ -D__mips__ -D__mips \
     -Dpsx -D__psx__ -D__psx -D_PSYQ -D__EXTENSIONS__ -D_MIPSEL -D_LANGUAGE_C \
     -DLANGUAGE_C -DNO_LOGS -DHACKS -DUSE_INCLUDE_ASM -D_internal_version_us -DSOTN_STR \
-    "$1" | tools/sotn_str/target/release/sotn_str process |
-    iconv --from-code=UTF-8 --to-code=Shift-JIS |
+    "$1" | tools/sotn_str/target/release/sotn_str process --sjis |
     bin/cc1-psx-26 -G0 -w -funsigned-char -fpeephole -ffunction-cse \
         -fpcc-struct-return -fcommon -fverbose-asm -msoft-float -g -quiet \
         -mcpu=3000 -fgnu-linker -mgas -gcoff -O2 |
-    python3 tools/maspsx/maspsx.py --expand-div --aspsx-version=2.34 |
+    bin/cmaspsx 2.34 |
     mipsel-linux-gnu-as -Iinclude -march=r3000 -mtune=r3000 -no-pad-sections \
         -O1 -G0 -o "$2"
 }
-cc mods/sotn-ultimate/src/menu/rt_font.c "$OUT/rtfont.o"
+cc mods/sotn-ultimate/src/pause_menu/rt_font.c "$OUT/rtfont.o"
 # the 8 px font's code (rt_font8.c), at MOD_RT8_ADDR in the same room
-cc mods/sotn-ultimate/src/menu/rt_font8.c "$OUT/rtfont8.o"
+cc mods/sotn-ultimate/src/pause_menu/rt_font8.c "$OUT/rtfont8.o"
 
 a=$(nm_of build/us/dra.elf D_8013794C)
 if [ -z "$a" ]; then
@@ -118,7 +117,7 @@ fi
 # free 8 KB; the RT pack writes it with the endings' RT copy after it
 EXT=$(grep -oE "#define MOD_RT_EXT_ADDR 0x[0-9A-Fa-f]+" $H | awk '{print $3}')
 EXTC=$(grep -oE "#define MOD_RT_EXT_COPY 0x[0-9A-Fa-f]+" $H | awk '{print $3}')
-cc mods/sotn-ultimate/src/menu/rt_ext.c "$OUT/rtext.o"
+cc mods/sotn-ultimate/src/pause_menu/rt_ext.c "$OUT/rtext.o"
 cat > "$OUT/rtext.ld" <<EOF2
 SECTIONS {
     . = $EXT;

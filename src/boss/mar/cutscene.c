@@ -6,16 +6,27 @@
 
 #include "mar.h"
 
+static u8 D_us_801805D4[] = {0x00, 0x40, 0x00, 0x00};
+static u8 D_us_801805D8[] = {0x00, 0x00, 0x00, 0x00};
+static u16 D_us_801805DC[] = {
+    PAL_PORTRAIT_ALUCARD, PAL_PORTRAIT_MARIA, PAL_MARIA, PAL_UNK_218};
+static u16 D_us_801805E4[] = {0x0000, 0x0020};
+static u16 D_us_801805E8[] = {0x01A1, 0x01A1, 0x01A1, 0x01A1};
+static s16 D_us_801805F0[] = {
+    8,  19, 17, 49, 79, 38, 54, 29, 27, 51, 44, 33, 25, 10, 51, 31, 72, 47,
+    19, 25, 77, 75, 23, 29, 18, 2,  27, 42, 80, 69, 50, 13, 42, 77, 6,  39,
+    7,  72, 47, 27, 54, 34, 57, 20, 57, 29, 10, 53, 16, 27, 61, 23, 46, 11,
+    73, 66, 61, 42, 1,  12, 27, 52, 65, 53, 8,  14, 77, 17, 52, 65, 41, 72,
+};
 static const char* actor_names[] = {_S("Alucard"), _S("Maria")};
 
 // bss
-static s32 g_SkipCutscene;
+s32 g_SkipCutscene;
 static Dialogue g_Dialogue;
 static s32 D_us_8019AEB8[26];
-static u32 g_CutsceneFlags;
+u32 g_CutsceneFlags;
 STATIC_PAD_BSS(4);
-u16 g_Statues[];
-static s16 D_us_8019AF2A;
+u16 g_Statues[2];
 static s32 D_us_8019AF2C;
 
 #include "../../st/cutscene_unk1.h"
@@ -34,20 +45,13 @@ static s32 D_us_8019AF2C;
 
 #include "../../st/cutscene_scale_avatar.h"
 
-extern u8 D_us_801805D4[];
-extern u8 D_us_801805D8[];
-extern u16 D_us_801805DC[];
-extern u16 D_us_801805E4[];
-extern u16 D_us_801805E8[];
-extern s16 D_us_801805F0[];
-
 extern u8 cutscene_data[];
 #include "../../st/cutscene_mod_rt.h"
 
 void EntityCutscene(Entity* self) {
     const int PrimCount = 72;
     Primitive* prim;
-#if defined(VERSION_PC) || defined(VERSION_PSP)
+#if TARGET == TARGET_PSP || defined(PLATFORM_PSYZ)
     RECT rect;
 #else
     // BUG! the PSX version uses this uninitialized `rect` pointer
@@ -173,7 +177,7 @@ void EntityCutscene(Entity* self) {
                 // fake reuse of i?
                 i = *g_Dialogue.scriptCur++;
                 nextChar2 = *g_Dialogue.scriptCur++;
-                prim = g_Dialogue.prim[5];
+                prim = g_Dialogue.primPortrait;
                 x = D_us_801805D4[nextChar2 & 1];
                 y = D_us_801805D8[nextChar2 & 1];
                 prim->clut = D_us_801805DC[i];
@@ -223,7 +227,7 @@ void EntityCutscene(Entity* self) {
                 }
                 g_Dialogue.startX = *g_Dialogue.scriptCur++;
                 g_Dialogue.startY = *g_Dialogue.scriptCur++;
-                prim = g_Dialogue.prim[5];
+                prim = g_Dialogue.primPortrait;
                 prim = prim->next;
                 prim->y0 = prim->y1 = g_Dialogue.startY;
                 prim->y2 = prim->y3 = g_Dialogue.startY + 0x48;
@@ -299,7 +303,7 @@ void EntityCutscene(Entity* self) {
                 ptr |= *g_Dialogue.scriptCur++;
                 // This needs help. Casting the const to short is good.
                 ptr += (u16)0x100000;
-                g_Dialogue.scriptCur += *(u16*)ptr << 2;
+                g_Dialogue.scriptCur += *CS_NEXT(ptr) << 2;
 
                 ptr = *g_Dialogue.scriptCur++;
                 ptr <<= 4;
@@ -308,7 +312,7 @@ void EntityCutscene(Entity* self) {
                 ptr |= *g_Dialogue.scriptCur++;
                 ptr <<= 4;
                 ptr |= *g_Dialogue.scriptCur;
-                g_Dialogue.scriptCur = (const char*)ptr + 0x100000;
+                g_Dialogue.scriptCur = CS_PTR(ptr);
                 continue;
 
             case 15:
@@ -319,7 +323,7 @@ void EntityCutscene(Entity* self) {
                 ptr |= *g_Dialogue.scriptCur++;
                 ptr <<= 4;
                 ptr |= *g_Dialogue.scriptCur;
-                g_Dialogue.scriptCur = (const char*)ptr + 0x100000;
+                g_Dialogue.scriptCur = CS_PTR(ptr);
                 continue;
 
             case 16:
@@ -350,7 +354,7 @@ void EntityCutscene(Entity* self) {
                     ptr |= *g_Dialogue.scriptCur++;
                     ptr <<= 4;
                     ptr |= *g_Dialogue.scriptCur++;
-                    ptr += 0x100000;
+                    ptr = (u_long)CS_PTR(ptr);
                     nextChar2 = g_Dialogue.scriptCur++[0];
                     LoadTPage((u_long*)ptr, 1, 0, D_us_801805E4[nextChar2],
                               0x100, 0x30, 0x48);
@@ -387,7 +391,12 @@ void EntityCutscene(Entity* self) {
             }
 
             if (g_SkipCutscene) {
+#if !defined(MOD_PSP_SCRIPT)
+                // SOTN Ultimate: a skip stepped two bytes a letter here (the
+                // JP text's), so it could read the middle of a command: the
+                // retranslation's script then ran garbage events and hung
                 g_Dialogue.scriptCur++;
+#endif
                 continue;
             }
             g_Dialogue.nextCharTimer = g_Dialogue.unk17;
@@ -405,23 +414,23 @@ void EntityCutscene(Entity* self) {
             return;
         }
 
-#if defined(VERSION_PC) || defined(VERSION_PSP)
+#if TARGET == TARGET_PSP || defined(PLATFORM_PSYZ)
         rect.x = ((nextChar & 0xF) * 2) + 0x380;
         rect.y = ((nextChar & 0xF0) >> 1) + 0xF0;
         rect.w = 2;
         rect.h = 8;
+
+        y = ((g_Dialogue.nextCharY * 0xC) + 0x180);
+        x = g_Dialogue.nextCharX;
+        MoveImage(&rect, x, y);
 #else
         rect->x = ((nextChar & 0xF) * 2) + 0x380;
         rect->y = ((nextChar & 0xF0) >> 1) + 0xF0;
         rect->w = 2;
         rect->h = 8;
-#endif
 
         y = ((g_Dialogue.nextCharY * 0xC) + 0x180);
         x = g_Dialogue.nextCharX;
-#if defined(VERSION_PC) || defined(VERSION_PSP)
-        MoveImage(&rect, x, y);
-#else
         MoveImage(rect, x, y);
 #endif
         g_Dialogue.nextCharX += 2;
@@ -436,7 +445,7 @@ void EntityCutscene(Entity* self) {
         break;
 
     case 3:
-        prim = g_Dialogue.prim[5];
+        prim = g_Dialogue.primPortrait;
         prim->x0 = prim->x2 -= 4;
         prim->x1 = prim->x3 += 4;
         prim->y0 = prim->y1 -= 6;
@@ -451,7 +460,7 @@ void EntityCutscene(Entity* self) {
         break;
 
     case 4:
-        prim = g_Dialogue.prim[5];
+        prim = g_Dialogue.primPortrait;
         prim->x0 = prim->x2 += 4;
         prim->x1 = prim->x3 -= 4;
         prim->y0 = prim->y1 += 6;
@@ -510,7 +519,7 @@ void EntityCutscene(Entity* self) {
             if (!j) {
                 g_api.FreePrimitives(g_Dialogue.primIndex[0]);
                 g_Dialogue.primIndex[0] = -1;
-                prim = g_Dialogue.prim[5];
+                prim = g_Dialogue.primPortrait;
                 prim = prim->next;
                 prim->drawMode = DRAW_TPAGE | DRAW_TRANSP;
                 prim = prim->next;
@@ -521,7 +530,7 @@ void EntityCutscene(Entity* self) {
 
         case 2:
             j = false;
-            prim = g_Dialogue.prim[5];
+            prim = g_Dialogue.primPortrait;
             prim = prim->next;
             if (prim->r0 < 0x10) {
                 prim->r0 = prim->r1 = prim->r2 = prim->r3 = 0;
@@ -550,7 +559,7 @@ void EntityCutscene(Entity* self) {
         break;
 
     case 6:
-        prim = g_Dialogue.prim[5];
+        prim = g_Dialogue.primPortrait;
         prim = prim->next;
         if (--g_Dialogue.portraitAnimTimer >= 0xC) {
             prim = prim->next;

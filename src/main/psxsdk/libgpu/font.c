@@ -27,7 +27,7 @@ static s32 D_8002B810 = 0;
 static s32 D_8002B814 = 0;
 // SOTN Ultimate (step 6b): the debug font's CLUT and glyphs (read by
 // FntLoad only, which nothing calls) hold the stages' shared text code
-// instead (mods/sotn-ultimate/src/menu/main_text.c, include/game_mod.h
+// instead (mods/sotn-ultimate/src/pause_menu/main_text.c, include/game_mod.h
 // MOD_MAIN_TEXT_ADDR): the same sizes, so main.exe's layout is retail's.
 // build_main_text.sh writes these two (build_disc.sh runs it first).
 static u16 kanjiclut[] = {

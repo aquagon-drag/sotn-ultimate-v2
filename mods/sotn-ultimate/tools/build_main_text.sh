@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # SOTN Ultimate (step 6b): the stages' shared text code
-# (mods/sotn-ultimate/src/menu/main_text.c) -> the boot executable's debug
+# (mods/sotn-ultimate/src/pause_menu/main_text.c) -> the boot executable's debug
 # font arrays (src/main/psxsdk/libgpu/font.c includes the two headers this
 # writes: kanjiclut, 0x200 bytes, and D_8002BA18, 0x800, at
 # MOD_MAIN_TEXT_ADDR). Fixed addresses only (g_api, the graphics globals, the
@@ -10,19 +10,18 @@ set -euo pipefail
 cd "$(dirname "$0")/../../.."
 OUT=build/us/mod/main_text
 mkdir -p "$OUT"
-ADDR=$(grep -hoE "#define MOD_MAIN_TEXT_ADDR 0x[0-9A-Fa-f]+" mods/sotn-ultimate/include/game_mod.h | awk '{print $3}')
-LEN=$(grep -hoE "#define MOD_MAIN_TEXT_LEN 0x[0-9A-Fa-f]+" mods/sotn-ultimate/include/game_mod.h | awk '{print $3}')
+ADDR=$(grep -hoE "#define MOD_MAIN_TEXT_ADDR 0x[0-9A-Fa-f]+" mods/sotn-ultimate/include/mod/addon.h | awk '{print $3}')
+LEN=$(grep -hoE "#define MOD_MAIN_TEXT_LEN 0x[0-9A-Fa-f]+" mods/sotn-ultimate/include/mod/addon.h | awk '{print $3}')
 
 VERSION=us mipsel-linux-gnu-cpp -Iinclude -Iinclude/psxsdk -Isrc/dra -lang-c \
     -undef -Wall -fno-builtin -Dmips -D__GNUC__=2 -D__OPTIMIZE__ -D__mips__ -D__mips \
     -Dpsx -D__psx__ -D__psx -D_PSYQ -D__EXTENSIONS__ -D_MIPSEL -D_LANGUAGE_C \
     -DLANGUAGE_C -DNO_LOGS -DHACKS -DUSE_INCLUDE_ASM -D_internal_version_us -DSOTN_STR \
-    mods/sotn-ultimate/src/menu/main_text.c | tools/sotn_str/target/release/sotn_str process |
-    iconv --from-code=UTF-8 --to-code=Shift-JIS |
+    mods/sotn-ultimate/src/pause_menu/main_text.c | tools/sotn_str/target/release/sotn_str process --sjis |
     bin/cc1-psx-26 -G0 -w -funsigned-char -fpeephole -ffunction-cse \
         -fpcc-struct-return -fcommon -fverbose-asm -msoft-float -g -quiet \
         -mcpu=3000 -fgnu-linker -mgas -gcoff -O2 |
-    python3 tools/maspsx/maspsx.py --expand-div --aspsx-version=2.34 |
+    bin/cmaspsx 2.34 |
     mipsel-linux-gnu-as -Iinclude -march=r3000 -mtune=r3000 -no-pad-sections \
         -O1 -G0 -o "$OUT/main_text.o"
 

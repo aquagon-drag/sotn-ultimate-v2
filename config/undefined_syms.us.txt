@@ -31,8 +31,8 @@ D_us_801B80A0 = 0x801B80A0;
 D_us_801BFB20 = 0x801BFB20;
 D_us_801CC998 = 0x801CC998;
 D_us_801DDBD4 = 0x801DDBD4;
-ModRtText = 0x8013B6A0; /* SOTN Ultimate: include/game_mod.h MOD_RT_FONT_ADDR (mods/sotn-ultimate/src/menu/rt_font.c) */
-ModRt8Char = 0x8013BF3C; /* SOTN Ultimate: include/game_mod.h MOD_RT8_ADDR (mods/sotn-ultimate/src/menu/rt_font8.c) */
+ModRtText = 0x8013B6A0; /* SOTN Ultimate: include/game_mod.h MOD_RT_FONT_ADDR (mods/sotn-ultimate/src/pause_menu/rt_font.c) */
+ModRt8Char = 0x8013BF3C; /* SOTN Ultimate: include/game_mod.h MOD_RT8_ADDR (mods/sotn-ultimate/src/pause_menu/rt_font8.c) */
 ModMapFrame = 0x80011710; /* SOTN Ultimate add-on: mods/sotn-ultimate/include/map_note.h MOD_MAP_ADDR (src/castle/map_note.c, over main.exe's FntFlush) */
 /* SOTN Ultimate add-on: libgte for the Retrans drum banner (src/st/mod_stage_name_drum.h) */
 SetLightMatrix = 0x80017E6C;
@@ -46,3 +46,16 @@ SetGeomOffset = 0x8001803C;
 TransMatrix = 0x80017CDC;
 SetRotMatrix = 0x80017E3C;
 SetTransMatrix = 0x80017ECC;
+
+/* SOTN Ultimate add-on: main.exe's, for the overlays that draw straight into
+   the frame's list (mods/sotn-ultimate/src/castle/e_life_up_mod_sparkles.h,
+   hippogryph_death.h); only where an overlay's own list lacks them */
+PROVIDE(g_CurrentBuffer = 0x8006C37C);
+PROVIDE(g_cameraOffsetX = 0x8006C39C);
+PROVIDE(g_cameraOffsetY = 0x8006C3A0);
+PROVIDE(g_GpuUsage = 0x8009792C);
+PROVIDE(g_ClutIds = 0x8003C104);
+PROVIDE(g_DemoMode = 0x80097914);
+PROVIDE(SetDrawMode = 0x800135F0);
+PROVIDE(rsin = 0x80016C9C);
+PROVIDE(rcos = 0x80016D68);

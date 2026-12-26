@@ -15,7 +15,7 @@ static void func_801AA218(s16 arg0) {
 }
 
 extern s32 g_SkipCutscene;
-#ifdef VERSION_PSP
+#if TARGET == TARGET_PSP
 extern u32 g_CutsceneFlags;
 extern s32 g_IsCutsceneDone;
 #else
@@ -53,7 +53,7 @@ void EntityCutsceneSupport(Entity* self) {
     self->posY.i.hi = player->posY.i.hi - 1;
 
     if ((self->step != 14) && g_SkipCutscene && g_IsCutsceneDone &&
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
         // step 16 (below) comes after the skip's step 15: not back to it
         (self->step != 16) &&
 #endif
@@ -240,7 +240,7 @@ void EntityCutsceneSupport(Entity* self) {
         player->animCurFrame = 7;
         if (g_CutsceneFlags & 4) {
             g_Player.padSim = PAD_LEFT;
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
             // Saturn port: START skips the dialogue (MOD_SKIP_ANY_CUTSCENE),
             // which reaches this flag while the cutscene still runs: a START
             // then paused the game under it (no HUD, so it looked frozen)
@@ -253,7 +253,7 @@ void EntityCutsceneSupport(Entity* self) {
             g_PauseAllowed = true;
         }
         break;
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
     case 16:
         if (!g_CutsceneHasControl) {
             DestroyEntity(self);

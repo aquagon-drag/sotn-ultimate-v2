@@ -5,6 +5,36 @@
 // (mk_headers.py); included by mod_stage_name_rt.h only, after
 // e_stage_name_us.h (clashing names renamed or #undef'd first).
 
+// Script = PSP: two 128x32 halves. The inverted castle's areas
+// (MOD_BANNER_WIDE) draw both Scripts' art with this one: the
+// retranslation's lettering in two 128x39 halves (rows 0 and 40), as long
+// names need, with the Japanese banner's heights.
+#undef SH_ROWS
+#undef SH_V2
+#undef SH_MID
+#if MOD_BANNER_WIDE
+#if MOD_BANNER_RT && MOD_BANNER_PSP
+#define SH_RT (MOD_BANNER_MODE(self) == (Primitive*)1)
+#define SH_BANK (SH_RT ? g_ModBannerRtBank : g_ModBannerPspBank)
+#elif MOD_BANNER_RT
+#define SH_RT 1
+#define SH_BANK g_ModBannerRtBank
+#else
+#define SH_RT 0
+#define SH_BANK g_ModBannerPspBank
+#endif
+#define SH_ROWS (SH_RT ? 39 : 32)
+#define SH_V2 (SH_RT ? 40 : 32)
+#define SH_MID (SH_RT ? 20 : 16)
+#define SH_STAR_ON SH_RT
+#else
+#define SH_ROWS 32
+#define SH_V2 32
+#define SH_MID 16
+#define SH_BANK g_ModBannerPspBank
+#define SH_STAR_ON 0
+#endif
+
 extern EInit g_EInitInteractable;
 
 
@@ -30,21 +60,21 @@ extern EInit g_EInitInteractable;
 #undef TEXT_X
 #define TEXT_X 128
 #undef TEXT_Y
-#define TEXT_Y 173
+#define TEXT_Y (157 + SH_MID)
 #undef TEXT_V
-#define TEXT_V 16
+#define TEXT_V SH_MID
 #undef BOX_BOTTOM_Y
-#define BOX_BOTTOM_Y 191
+#define BOX_BOTTOM_Y (159 + SH_ROWS)
 #undef BOX_INITIAL_Y
-#define BOX_INITIAL_Y 173
+#define BOX_INITIAL_Y (157 + SH_MID)
 #undef PRIM_LEFT_SIDE_X
 #define PRIM_LEFT_SIDE_X 0
 #undef PRIM_RIGHT_SIDE_X
 #define PRIM_RIGHT_SIDE_X 256
 #undef PRIM_BOTTOM_Y
-#define PRIM_BOTTOM_Y 189
+#define PRIM_BOTTOM_Y (157 + SH_ROWS)
 #undef PRIM_BOTTOM_V
-#define PRIM_BOTTOM_V 32
+#define PRIM_BOTTOM_V SH_ROWS
 
 enum ModStageNamePspSteps {
     PSP_STAGE_NAME_INIT = 0,
@@ -85,7 +115,7 @@ static void ModStageNamePsp(Entity* self) {
             return;
         }
         InitializeEntity(g_EInitInteractable);
-        ModBannerLoad(g_ModBannerPspBank);
+        ModBannerLoad(SH_BANK);
         // This is the only time stpopupj.unk8C is ever referenced
         self->ext.stpopupj.unk8C = 0;
         primIndex = g_api.AllocPrimitives(PRIM_GT4, NUM_PRIMS);
@@ -103,7 +133,7 @@ static void ModStageNamePsp(Entity* self) {
         }
         prim = &g_PrimBuf[primIndex];
         for (i = 0; i < 2; i++) {
-            prim->tpage = 17;
+            prim->tpage = SN_TPAGE;
             prim->clut = PAL_UNK_19F; // Black to white gradient
             if (i != 0) {
                 prim->clut = PAL_UNK_19D; // Light grey to black gradient
@@ -114,11 +144,11 @@ static void ModStageNamePsp(Entity* self) {
 // functionally.  The two prims for psp together have the same left and right
 // sides (conceptually) as the single prim for hd.
             prim->x3 = prim->x1 = 128;
-            prim->y3 = prim->y2 = 173;
+            prim->y3 = prim->y2 = TEXT_Y;
             prim->u2 = prim->u0 = 0;
             prim->v0 = prim->v1 = 0;
             prim->u1 = prim->u3 = 128;
-            prim->v2 = prim->v3 = 32;
+            prim->v2 = prim->v3 = SH_ROWS;
             prim->r0 = 120;
             prim->g0 = 120;
             prim->b0 = 168;
@@ -129,7 +159,7 @@ static void ModStageNamePsp(Entity* self) {
             LOW(prim->r2) = LOW(prim->r0);
             LOW(prim->r3) = LOW(prim->r0);
 
-            prim->priority = 192 - i;
+            prim->priority = SN_PRI(192 - i);
             prim->drawMode = DRAW_COLORS;
             if (i != 0) {
                 prim->drawMode =
@@ -138,13 +168,13 @@ static void ModStageNamePsp(Entity* self) {
             prim = prim->next;
         }
         for (i = 0; i < 2; i++) {
-            prim->tpage = 17;
+            prim->tpage = SN_TPAGE;
             prim->clut = PAL_UNK_19F; // Black to white gradient
             if (i != 0) {
                 prim->clut = PAL_UNK_19D; // Light grey to black gradient
             }
             prim->x2 = prim->x0 = 128;
-            prim->y1 = prim->y0 = 173;
+            prim->y1 = prim->y0 = TEXT_Y;
             prim->x3 = prim->x1 = PRIM_RIGHT_SIDE_X;
             prim->y3 = prim->y2 = PRIM_BOTTOM_Y;
             prim->u2 = prim->u0 = 0;
@@ -161,7 +191,7 @@ static void ModStageNamePsp(Entity* self) {
             LOW(prim->r2) = LOW(prim->r0);
             LOW(prim->r3) = LOW(prim->r0);
 
-            prim->priority = 192 - i;
+            prim->priority = SN_PRI(192 - i);
             prim->drawMode = DRAW_COLORS;
             if (i != 0) {
                 prim->drawMode =
@@ -185,7 +215,7 @@ static void ModStageNamePsp(Entity* self) {
         LOH(prim->next->r2) = 14;
         LOH(prim->next->b2) = 14;
         prim->next->b3 = 128;
-        prim->priority = 192;
+        prim->priority = SN_PRI(192);
         prim->drawMode = DRAW_HIDE;
         prim = prim->next;
         prim = prim->next;
@@ -215,7 +245,7 @@ static void ModStageNamePsp(Entity* self) {
         prim->g2 = 0;
         prim->b2 = 56;
         LOW(prim->r3) = LOW(prim->r2);
-        prim->priority = 176;
+        prim->priority = SN_PRI(176);
         prim->drawMode = DRAW_TRANSP | DRAW_TPAGE | DRAW_COLORS;
         prim = prim->next;
         self->step = PSP_STAGE_NAME_RENDER;
@@ -236,11 +266,11 @@ static void ModStageNamePsp(Entity* self) {
 
             for (i = 0; i < 2; i++) {
                 prim->u0 = prim->u2 = 128;
-                prim->v0 = prim->v1 = 48;
+                prim->v0 = prim->v1 = SH_V2 + SH_MID;
                 prim->v2 = prim->v3 = prim->v0 + 2;
                 prim->x3 = prim->x1 = i * 3 + 256;
                 prim->x0 = prim->x2 = i * 3 + 256;
-                prim->y1 = prim->y0 = i * 2 + 173;
+                prim->y1 = prim->y0 = i * 2 + TEXT_Y;
                 prim->y3 = prim->y2 = prim->y0 + 2;
                 prim = prim->next;
             }
@@ -305,8 +335,12 @@ static void ModStageNamePsp(Entity* self) {
                     prim->x0 -= 16;
                     prim->x2 = prim->x0;
                 }
-                starRightX = prim->x0;
-                starTopY = prim->y0;
+                // (the PSP's star waits at the halves' joint once the right
+                // one is drawn; the Japanese PS1's goes on to the left end)
+                if (!SH_STAR_ON || self->ext.stpopupj.timer <= 64) {
+                    starRightX = prim->x0;
+                    starTopY = prim->y0;
+                }
                 prim = prim->next;
             }
 

@@ -10,7 +10,7 @@ typedef struct {
 } EInitUnk22;
 
 extern EInit g_EInitParticle;
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE_CASTLE)
 extern s32 g_BossMgrState; // unk_210A8.c
 #endif
 
@@ -44,7 +44,7 @@ static EInitUnk22 D_pspeu_092683B0[] = {
     {ANIMSET_OVL(5), 0x0059, 0x0006, BLEND_ADD | BLEND_TRANSP, anim1},
 };
 
-#ifdef VERSION_PSP
+#if TARGET == TARGET_PSP
 extern s32 E_ID(EXPLOSION_FLAME);
 #endif
 
@@ -85,7 +85,7 @@ void EntityExplosionFlame(Entity* self) {
         self->blendMode = initEntry->blendMode;
         self->animSet = initEntry->animSet;
         self->unk5A = initEntry->unk5A;
-        self->ext.et_801A518C.anim = (u8*)initEntry->anim;
+        self->ext.et_801A518C.anim = initEntry->anim;
         self->step = var_s3 + 1;
         if (self->params & 0xFF00) {
             self->zPriority = (self->params & 0xFF00) >> 8;
@@ -195,16 +195,20 @@ void EntityExplosionFlame(Entity* self) {
         MoveEntity();
         self->velocityY += (s32)self->ext.et_801A518C.acceleration;
         self->opacity -= 1;
-#if defined(MOD_SATURN) // SOTN Ultimate add-on: Legion burn ends with the reward
-        // Each burn flame (params 6) spawns the next at pose 8, so the fire
-        // fills slots 64-255 and keeps going after the Max HP Up light
-        // starts: slowdown on POPS. Granfaloon sets g_BossMgrState idle as it
-        // spawns the reward; from then on no new flames, the last ones fade.
-        if (self->pose == 8 && !self->poseTimer && g_BossMgrState) {
+#if defined(MOD_ULTIMATE_CASTLE)
+        // SOTN Ultimate: each burn flame (params 6) spawns the next at pose
+        // 8, so the fire filled slots 64-255 and kept going over the Max HP
+        // Up light: slowdown. Granfaloon sets g_BossMgrState idle as the
+        // reward spawns: no new flames from then, the last ones fade
+        // (Gerardo, aquagon-drag/sotn-ultimate-v2, 1866836e5)
+        // (and in a demo the retail flames: the Librarian's tactics replay
+        // retail's entity slots, 2026-12-17)
+        if (self->pose == 8 && !self->poseTimer &&
+            (g_BossMgrState || g_DemoMode != Demo_None)) {
 #else
         if (self->pose == 8 && !self->poseTimer) {
 #endif
-            newEntity = AllocEntity(&g_Entities[64], &g_Entities[256]);
+            newEntity = AllocEntity(&g_Entities[64], MOD_BURN_SLOTS_END);
             if (newEntity != NULL) {
                 CreateEntityFromEntity(E_ID(EXPLOSION_FLAME), self, newEntity);
                 newEntity->params = 6;

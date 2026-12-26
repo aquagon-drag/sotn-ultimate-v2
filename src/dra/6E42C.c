@@ -103,7 +103,7 @@ void func_8010E6AC(bool forceAnim13) {
 #if defined(MOD_GODSPEED)
     // Saturn func_060A59E0: a second walk start within the tap window
     // becomes a sprint
-    if (g_GodspeedTapTimer && !g_Player.unk7A &&
+    if (g_GodspeedTapTimer && !g_Player.runDisable &&
         IsRelicActive(RELIC_GODSPEED_SHOES)) {
         GodspeedStartSprint();
         return;
@@ -692,7 +692,7 @@ block_45:
         PlaySfx(SFX_VO_ALU_ATTACK_B);
         goto block_98;
     case 23: // Unknown, not a direct equippable item (but there are 4 of them)
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
     // Saturn port: Alucard spear's back-forward special (record 224), a
     // dash; the Saturn's jump table (0x060A71FC) sends 32 here too
     case 32:
@@ -733,7 +733,7 @@ block_45:
         PlaySfx(SFX_VO_ALU_ATTACK_B);
         goto block_98;
     case 26: // Unknown, not a direct equippable item (but there are 2 of them)
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
     // Saturn port: Alucard spear's QCF special (record 225), standing still
     // (D_80139824 holds pose 4 in step_s 0x61); Saturn sends 33 here too
     case 33:

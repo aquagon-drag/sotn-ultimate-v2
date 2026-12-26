@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #include "demon.h"
-#include "../mod_sub_api.h" // SOTN Ultimate add-on: subtitles
 #include "../servant_private.h"
 
+static s32 g_PlaySfxStep;
 static s32 s_ServantId;
 static FamiliarStats s_DemonStats;
 static s16 D_us_801786A0[3][8];
@@ -14,9 +14,12 @@ static s32 s_LastTargetedEntityIndex;
 
 #include "demon_data.h"
 
-#ifdef VERSION_PSP
+#if TARGET == TARGET_PSP
 extern s16 D_092F2810[];
 #define buggyPtr D_092F2810
+#elif defined(PLATFORM_PSYZ)
+static s16* EventsAsS16(void);
+#define buggyPtr (EventsAsS16())
 #else
 extern ServantEvent g_Events[];
 #define buggyPtr ((s16*)g_Events)
@@ -595,7 +598,7 @@ void ServantInit(InitializeMode mode) {
     entity->params = 0;
 
     if (mode == MENU_SWITCH_SERVANT) {
-#ifdef VERSION_PSP
+#if TARGET == TARGET_PSP
         if ((D_8003C708.flags & LAYOUT_RECT_PARAMS_UNKNOWN_20) ||
             (D_8003C708.flags & LAYOUT_RECT_PARAMS_UNKNOWN_40)) {
 #else
@@ -873,15 +876,15 @@ void UpdateServantBasicAttack(Entity* self) {
         rnd = rand() % 8;
         switch (rnd) {
         case 0:
-            ModPlaySfx(g_DemonSfxMap[0]);
+            g_api.PlaySfx(g_DemonSfxMap[0]);
             break;
 
         case 1:
-            ModPlaySfx(g_DemonSfxMap[1]);
+            g_api.PlaySfx(g_DemonSfxMap[1]);
             break;
 
         case 2:
-            ModPlaySfx(g_DemonSfxMap[2]);
+            g_api.PlaySfx(g_DemonSfxMap[2]);
             break;
         }
         self->step++;
@@ -986,7 +989,7 @@ void UpdateServantSpecialAttack(Entity* self) {
 
         SetAnimationFrame(
             self, g_DemonAttackIdSfxLookup[attackIdx].animationIndex);
-        ModPlaySfx(
+        g_api.PlaySfx(
             g_DemonSfxMap[g_DemonAttackIdSfxLookup[attackIdx].sfxIndex]);
 
         g_api.GetServantStats(
@@ -1079,7 +1082,7 @@ void UpdateServantPressSwitch(Entity* self) {
 
     case 2:
         sfxFlag = ((s16*)sfxEvent)[0];
-#ifndef VERSION_PSP
+#if TARGET != TARGET_PSP
         pauseAllowed = false;
 #endif
         self->step++;
@@ -1088,7 +1091,7 @@ void UpdateServantPressSwitch(Entity* self) {
         if (sfxFlag < 0) {
             if (g_PlaySfxStep > 4) {
                 SetAnimationFrame(self, sfxEvent->animIndex);
-#ifndef VERSION_PSP
+#if TARGET != TARGET_PSP
                 pauseAllowed = true;
 #endif
                 self->step++;
@@ -1120,7 +1123,7 @@ void UpdateServantPressSwitch(Entity* self) {
     }
 
     if (s_CurrentSwitch && !s_CurrentSwitch->entityId) {
-#ifndef VERSION_PSP
+#if TARGET != TARGET_PSP
         pauseAllowed = true;
 #endif
         self->entityId = DEMON_MODE_DEFAULT_UPDATE;
@@ -1824,11 +1827,14 @@ void func_us_80177690(Entity* self) {
     DestroyEntity(self);
 }
 
-#ifdef VERSION_PSP
+#if TARGET == TARGET_PSP
 s16 D_092F2810[4] = {0};
 #endif
 
 #include "../shared_events.h"
+#ifdef PLATFORM_PSYZ
+static s16* EventsAsS16(void) { return (s16*)g_Events; }
+#endif
 #include "../shared_globals.h"
 #include "../servant_update_anim.h"
 #include "../../destroy_entity.h"
@@ -1843,7 +1849,3 @@ s16 D_092F2810[4] = {0};
 #include "../is_movement_allowed.h"
 #include "../check_all_entities_valid.h"
 #include "../servant_unk0.h"
-
-// SOTN Ultimate add-on (step 15): the subtitles (mod_sub.h)
-#define MOD_SUB_DATA "mod_sub_demon.h"
-#include "../mod_sub.h"

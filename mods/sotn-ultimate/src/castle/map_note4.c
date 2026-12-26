@@ -37,12 +37,15 @@ void ModMapBand(s32 x0, s32 y0, s32 x1, s32 y1) {
     g_GpuUsage.drawModes++;
 }
 
-// the % explored as the file select shows it (rooms * 1000 / 942: "NN.N%",
-// _S codes '0' 0x10, '.' 0x0E, '%' 0x05) in m->pct
+// the % explored as the file select shows it ("NN.N%", _S codes '0' 0x10,
+// '.' 0x0E, '%' 0x05) in m->pct: the mod's map cells counted as the
+// Saturn's, 211.2% at most (mod/resident.h MOD_MAP_ROOMS, minimap.c
+// ModResFileTag), then rooms * 1000 / 942
 const u8* ModMapPct(ModMapRam* m) {
-    s32 v = g_RoomCount * 1000 / 942;
+    s32 v = g_RoomCount < MOD_MAP_ROOMS ? g_RoomCount : MOD_MAP_ROOMS;
     u8* p = m->pct + 8;
 
+    v = v * MOD_MAP_ROOMS_SAT / MOD_MAP_ROOMS * 1000 / 942;
     *--p = 0;
     *--p = 0xFF;
     *--p = 0x05;

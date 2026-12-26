@@ -3,7 +3,6 @@
 // Monster vial 3
 #include "weapon_private.h"
 extern u16* g_WeaponCluts[];
-extern s32 g_HandId;
 #include "shared.h"
 #include "gen/w_042_1.h"
 #include "gen/w_042_2.h"
@@ -65,7 +64,7 @@ void func_12A000_8017AC08(void) {
     LoadImage(&rect, (u_long*)dst);
 }
 
-static void EntityWeaponAttack(Entity* self) {
+void EntityWeaponAttack(Entity* self) {
     Collider col;
     s32 var_a2;
     s16 xMod;
@@ -91,7 +90,7 @@ static void EntityWeaponAttack(Entity* self) {
         D_12A000_8017B5F0 %= 4;
         SetSpeedX(D_12A000_8017A6F4[D_12A000_8017B5F0]);
         self->velocityY = -FIX(2.5);
-        g_Player.timers[10] = 4;
+        g_Player.timers[ALU_T_USE_SUBWPN] = 4;
         D_12A000_8017B5F0++;
         self->step++;
         break;
@@ -108,7 +107,16 @@ static void EntityWeaponAttack(Entity* self) {
             self->blendMode = BLEND_TRANSP | BLEND_ADD;
             g_api.PlaySfxVolPan(SFX_GLASS_BREAK_A, 0x50, 0);
             // TODO: FACTORY()
+#if defined(MOD_ULTIMATE)
+            // (every balance, 2026-12-15: retail passed 0 here and the
+            // creature copied the vial's id a second later, from the vial
+            // then destroyed: the empty hand's attack. The spawner now
+            // gives it the vial's id: ext.factory.unkAE = equipId)
+            g_api.CreateEntFactoryFromEntity(
+                self, WFACTORY(56, 0), self->ext.weapon.equipId);
+#else
             g_api.CreateEntFactoryFromEntity(self, WFACTORY(56, 0), 0);
+#endif
             self->step++;
             return;
         }
@@ -172,9 +180,14 @@ s32 func_ptr_80170004(Entity* self) {
             self->anim = D_12A000_8017A620;
             self->pose = 0;
             self->poseTimer = 0;
+#if !defined(MOD_ULTIMATE) // (its id is its own since the spawn)
             self->ext.weapon.equipId =
                 self->ext.weapon.parent->ext.weapon.equipId;
+#endif
             SetWeaponProperties(self, 0);
+#if defined(MOD_ULTIMATE)
+            MOD_HIT_GROUP_VIAL(self);
+#endif
             self->step++;
         }
         self->scaleY = self->scaleX;
@@ -216,7 +229,7 @@ s32 func_ptr_80170004(Entity* self) {
     func_12A000_8017AC08();
 }
 
-static void func_ptr_80170008(Entity* self) {
+void func_ptr_80170008(Entity* self) {
     s16 unk;
     s32 modX;
 
@@ -247,6 +260,9 @@ static void func_ptr_80170008(Entity* self) {
         self->anim = D_12A000_8017A6AC;
         self->ext.weapon.equipId = self->ext.weapon.parent->ext.weapon.equipId;
         SetWeaponProperties(self, 0);
+#if defined(MOD_ULTIMATE)
+        MOD_HIT_GROUP_VIAL(self);
+#endif
         g_api.PlaySfx(SFX_ARROW_SHOT_D);
         self->step++;
         break;
@@ -278,7 +294,7 @@ static void func_ptr_80170008(Entity* self) {
     g_api.UpdateAnim(D_12A000_8017A6DC, NULL);
 }
 
-static void func_ptr_8017000C(Entity* self) {
+void func_ptr_8017000C(Entity* self) {
     if (self->step == 0) {
         self->animSet = self->ext.weapon.parent->animSet;
         self->unk5A = self->ext.weapon.parent->unk5A;
@@ -294,24 +310,24 @@ static void func_ptr_8017000C(Entity* self) {
     }
 }
 
-static s32 func_ptr_80170010(Entity* self) {}
+s32 func_ptr_80170010(Entity* self) {}
 
-static s32 func_ptr_80170014(Entity* self) {}
+s32 func_ptr_80170014(Entity* self) {}
 
-static int GetWeaponId(void) { return 42; }
+int GetWeaponId(void) { return 42; }
 
-static void EntityWeaponShieldSpell(Entity* self) {}
+void EntityWeaponShieldSpell(Entity* self) {}
 
-static void func_ptr_80170024(Entity* self) {}
+void func_ptr_80170024(Entity* self) {}
 
-static void func_ptr_80170028(Entity* self) {}
+void func_ptr_80170028(Entity* self) {}
 
-static void WeaponUnused2C(void) {}
+void WeaponUnused2C(void) {}
 
-static void WeaponUnused30(void) {}
+void WeaponUnused30(void) {}
 
-static void WeaponUnused34(void) {}
+void WeaponUnused34(void) {}
 
-static void WeaponUnused38(void) {}
+void WeaponUnused38(void) {}
 
-static void WeaponUnused3C(void) {}
+void WeaponUnused3C(void) {}

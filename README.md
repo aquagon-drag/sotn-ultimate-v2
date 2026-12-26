@@ -1,3 +1,13 @@
+# SOTN Ultimate (Alternate)
+
+This repository is **SOTN Ultimate (Alternate)** by aquagon: belaLugosiIsDead's
+[SOTN Ultimate (PS1 Version)](https://github.com/renanbianchi/sotn-ultimate)
+v1.6 with an add-on for the script, the endings, the banners, the maps and
+more. What the add-on brings, and the four discs its builder page takes, are in
+[the mod's README](mods/sotn-ultimate/README.md#sotn-ultimate-alternate). The
+text below is SOTN Ultimate's own; its Releases link leads to the mod without
+the add-on.
+
 # SOTN Ultimate (PS1 Version)
 
 A mod of *Castlevania: Symphony of the Night* for the PlayStation that brings
@@ -10,6 +20,12 @@ The mod lives in [`mods/sotn-ultimate`](mods/sotn-ultimate); its
 [README](mods/sotn-ultimate/README.md) covers the discs it takes, building
 from source, the tests, how it sits on top of sotn-decomp (the developer
 notes), the licence and the credits.
+
+Please do NOT join the sotn-decomp oficial discord to talk about this mod.
+There is no oficial discord for this mod.
+
+If you want to talk about it, i'm checking frequently on [RetroGameTalk forums](https://retrogametalk.com/threads/released-castlevania-symphony-of-the-night-true-ultimate-mod-for-psx-ps1-psx-emulator-its-not-a-pc-port.72408/).
+
 
 ---
 
@@ -36,10 +52,6 @@ This repo does not include any assets or assembly code necessary for compiling t
 * [Decompilation guide](https://github.com/Xeeynamo/sotn-decomp/wiki/Decompilation)
 * [Progress report](https://sotn.xee.dev/)
 * [decomp.dev progress](https://decomp.dev/Xeeynamo/sotn-decomp)
-
-Decompiling a game is a mastodontic task. If you have some basic programming skills, please join us in this journey. Any contribution will be very appreciated!
-
-[![Join to our Discord server](https://discord.com/api/guilds/1079389589950705684/widget.png?style=banner2)](https://sotn-discord.xee.dev/)
 
 ## Special thanks
 

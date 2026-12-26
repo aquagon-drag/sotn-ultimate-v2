@@ -3,7 +3,6 @@
 // Basilard, Unknown#174
 #include "weapon_private.h"
 extern u16* g_WeaponCluts[];
-extern s32 g_HandId;
 #include "shared.h"
 #include "gen/w_031_1.h"
 #include "gen/w_031_2.h"
@@ -16,7 +15,7 @@ void EntityWeaponAttack(Entity* self) {
     WeaponAnimation* anim;
     s16 animIndex;
 
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
     // Saturn port: the Saturn Basilard: its second swing's last frame uses
     // hitbox 5 (retail 4); hitbox 15 reaches 22 forward (Saturn 27,
     // retail 17)
@@ -24,7 +23,7 @@ void EntityWeaponAttack(Entity* self) {
     {
         extern u8 D_DD000_8017A7DC[];
         extern s8 D_DD000_8017A848[];
-        s32 sat = !MOD_PS1_BALANCE();
+        s32 sat = !MOD_PS1_WEAPONS();
         D_DD000_8017A7DC[0x11] = sat ? 0x0A : 0x08;
         D_DD000_8017A848[15 * 4] = sat ? 22 : 17;
     }
@@ -85,28 +84,28 @@ void EntityWeaponAttack(Entity* self) {
 
 s32 func_ptr_80170004(Entity* self) {}
 
-static void func_ptr_80170008(Entity* self) {}
+void func_ptr_80170008(Entity* self) {}
 
-static void func_ptr_8017000C(Entity* self) {}
+void func_ptr_8017000C(Entity* self) {}
 
-static s32 func_ptr_80170010(Entity* self) {}
+s32 func_ptr_80170010(Entity* self) {}
 
-static s32 func_ptr_80170014(Entity* self) {}
+s32 func_ptr_80170014(Entity* self) {}
 
-static int GetWeaponId(void) { return 31; }
+int GetWeaponId(void) { return 31; }
 
-static void EntityWeaponShieldSpell(Entity* self) {}
+void EntityWeaponShieldSpell(Entity* self) {}
 
-static void func_ptr_80170024(Entity* self) {}
+void func_ptr_80170024(Entity* self) {}
 
-static void func_ptr_80170028(Entity* self) {}
+void func_ptr_80170028(Entity* self) {}
 
-static void WeaponUnused2C(void) {}
+void WeaponUnused2C(void) {}
 
-static void WeaponUnused30(void) {}
+void WeaponUnused30(void) {}
 
-static void WeaponUnused34(void) {}
+void WeaponUnused34(void) {}
 
-static void WeaponUnused38(void) {}
+void WeaponUnused38(void) {}
 
-static void WeaponUnused3C(void) {}
+void WeaponUnused3C(void) {}

@@ -99,7 +99,7 @@ static void ModStageNameRt(Entity* self) {
         prim = &g_PrimBuf[primIndex];
         self->ext.stpopupj.firstTextPrim = prim;
         for (i = 0; i < 2; i++) {
-            prim->tpage = 17;
+            prim->tpage = SN_TPAGE;
             prim->clut = PAL_UNK_19F; // Black to white gradient
             if (i != 0) {
                 prim->clut = PAL_UNK_19D; // Light grey to black gradient
@@ -125,7 +125,7 @@ static void ModStageNameRt(Entity* self) {
             LOW(prim->r2) = LOW(prim->r0);
             LOW(prim->r3) = LOW(prim->r0);
 
-            prim->priority = 192 - i;
+            prim->priority = SN_PRI(192 - i);
             prim->drawMode = DRAW_COLORS;
             if (i != 0) {
                 prim->drawMode =
@@ -149,7 +149,7 @@ static void ModStageNameRt(Entity* self) {
         LOH(prim->next->r2) = 14;
         LOH(prim->next->b2) = 14;
         prim->next->b3 = 128;
-        prim->priority = 192;
+        prim->priority = SN_PRI(192);
         prim->drawMode = DRAW_HIDE;
         prim = prim->next;
         prim = prim->next;
@@ -179,7 +179,7 @@ static void ModStageNameRt(Entity* self) {
         prim->g2 = 0;
         prim->b2 = 56;
         LOW(prim->r3) = LOW(prim->r2);
-        prim->priority = 176;
+        prim->priority = SN_PRI(176);
         prim->drawMode = DRAW_TRANSP | DRAW_TPAGE | DRAW_COLORS;
         prim = prim->next;
         self->step = RT_STAGE_NAME_RENDER;

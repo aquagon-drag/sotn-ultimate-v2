@@ -10,8 +10,8 @@ PS1 table without the three consecutive blocks that credit the song:
 Recorded / Mixed by) and the second -Musicians- (CYNTHIA HARRELL ... LOUIS
 CONTE), 31 text lines. Everything else stays in the PS1's order and words.
 
-The copy is derived here from assets/st/sel/credits.yaml, the table that
-makes src/st/sel/gen/credits.h, so the two cannot drift apart: the same
+The copy is derived here from assets/st/sel/us/credits.yaml, the table that
+makes src/st/sel/gen/us/credits.h, so the two cannot drift apart: the same
 encoding as tools/sotn-assets/assets/credits/handler.go (checked against the
 retail bytes of SEL.BIN: the full yaml must encode to them), minus the rows
 from the Ending Theme heading up to Special Thanks, whose heading then
@@ -28,7 +28,7 @@ import re
 import sys
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", ".."))
-YAML = os.path.join(ROOT, "assets/st/sel/credits.yaml")
+YAML = os.path.join(ROOT, "assets/st/sel/us/credits.yaml")
 RETAIL_SEL = os.path.join(ROOT, "disks/us/ST/SEL/SEL.BIN")
 RETAIL_OFF, RETAIL_LEN = 0xBC54, 1968
 OUT = os.path.join(ROOT, "build/us/credits_psp.bin")
@@ -83,7 +83,7 @@ def tables():
 
 
 def area():
-    t = open(os.path.join(ROOT, "mods/sotn-ultimate/include/game_mod.h")).read()
+    t = open(os.path.join(ROOT, "mods/sotn-ultimate/include/mod/addon.h")).read()
     return int(re.search(r"#define MOD_CREDITS_PSP_AREA (\w+)", t)[1], 0)
 
 

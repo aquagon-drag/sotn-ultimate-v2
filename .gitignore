@@ -5,6 +5,7 @@ sotn_calltree.txt
 __pycache__
 .idea/
 .venv/
+.venv
 asm/
 build/
 release/
@@ -49,6 +50,7 @@ recordings/
 # own discs (disks/), never committed
 src/**/mod_psp_script.h
 src/**/mod_banner_rt.h
+/mods/sotn-ultimate/src/**/mod_banner_rt.h
 src/st/st0/mod_title_card.h
 src/st/st0/mod_prologue_scroll.h
 src/**/mod_layout.h
@@ -67,6 +69,7 @@ src/dra/mod_xa_music.h
 # the retranslation pack's switch (text_packs.py --header: whether the
 # builder had disks/jpre, the patched Japanese disc's files)
 mods/sotn-ultimate/include/mod_text_rt.h
+src/st/sel/mod_char_banks.h
 # the builder: its bundle, and pages with a patch in them
 mods/sotn-ultimate/tools/builder/dist/
 mods/sotn-ultimate/tools/builder/web/*.generated.html
@@ -79,8 +82,12 @@ src/st/lib/mod_lib_rt.h
 /mods/sotn-ultimate/include/mod_ptbr_build.h
 /src/st/lib/mod_ptbr_lib.h
 /src/st/lib/mod_ptbr_lib_text.h
-/mods/sotn-ultimate/src/menu/mod_ptbr_sysopt.h
-/mods/sotn-ultimate/src/menu/mod_ptbr_charmenu.h
+/mods/sotn-ultimate/src/pause_menu/mod_ptbr_sysopt.h
+/mods/sotn-ultimate/src/pause_menu/mod_ptbr_charmenu.h
 /mods/sotn-ultimate/include/mod_ptbr_sel.h
 /mods/sotn-ultimate/include/mod_ptbr_names.h
+/mods/sotn-ultimate/include/mod_inv_names.h
+/mods/sotn-ultimate/include/mod_credits.h
 mod_ptbr_script.h
+/config/saturn/weapon/*.ld
+/config/saturn/weapon/*.gen.txt

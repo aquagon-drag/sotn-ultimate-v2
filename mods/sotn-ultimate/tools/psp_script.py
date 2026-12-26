@@ -116,7 +116,7 @@ def rt_with_saturn(rtd):
     return out
 # asm-only cutscene entities: --apply points the character's `jal MoveImage`
 # at ModRtMoveImage (cutscene_mod_rt.h MOD_RT_CUT_ASM)
-RT_ASM = {"bo2", "bo5", "bo6", "rbo2", "rbo6"}
+RT_ASM = {"bo2", "rbo2"}  # (BO5, BO6 and RBO6 are C since upstream's v1.6 tree)
 MOVE_IMAGE_JAL = bytes.fromhex("FB4A000C")  # jal 0x80012BEC (config/symbols.us.txt)
 # overlay -> (columns, lines per box) where the box differs (see above)
 BOX_LIMITS = {"no4": (22, 3)}
@@ -148,17 +148,17 @@ OVERLAYS = {
         {"c": "src/st/top/mod_top_talk.h", "sym": "g_ModTopTalkRic"},
         {"c": "src/st/top/mod_top_talk.h", "sym": "g_ModTopTalkMar"}]),
     # C arrays (no jumps): the retail script and the Saturn fight's two
-    # (mods/sotn-ultimate/src/maria_saturn/mod_maria_boss_data.h; CENP.BIN compiles cutscene.c too)
+    # (mods/sotn-ultimate/src/characters/maria_saturn/mod_maria_boss_data.h; CENP.BIN compiles cutscene.c too)
     "cen": ("ST/CEN/CEN.BIN", "stcen", [
         {"yaml": "assets/st/cen/cutscene_data.yaml", "sym": "cutscene_data"},
-        {"c": "mods/sotn-ultimate/src/maria_saturn/mod_maria_boss_data.h", "sym": "g_MbScriptPre"},
-        {"c": "mods/sotn-ultimate/src/maria_saturn/mod_maria_boss_data.h", "sym": "g_MbScriptPost"}]),
+        {"c": "mods/sotn-ultimate/src/characters/maria_saturn/mod_maria_boss_data.h", "sym": "g_MbScriptPre"},
+        {"c": "mods/sotn-ultimate/src/characters/maria_saturn/mod_maria_boss_data.h", "sym": "g_MbScriptPost"}]),
     "rcen": ("ST/RCEN/RCEN.BIN", "strcen", [{"yaml": "assets/st/rcen/cutscene_script_psx.yaml",
                                              "split": [0x129]}]),
     "no4": ("ST/NO4/NO4.BIN", "stno4", [
         {"yaml": "assets/st/no4/cutscene_data_ferryman_left_psx.yaml"},
         {"yaml": "assets/st/no4/cutscene_data_ferryman_right_psx.yaml"}]),
-    "sel": ("ST/SEL/SEL.BIN", "stsel", [{"yaml": "assets/st/sel/cutscene_endings.yaml"}]),
+    "sel": ("ST/SEL/SEL.BIN", "stsel", [{"yaml": "assets/st/sel/us/cutscene_endings.yaml"}]),
     "mar": ("BOSS/MAR/MAR.BIN", "bomar", [{"yaml": "assets/boss/mar/cutscene_data.yaml"}]),
     # SetCutsceneScript arguments in the asm (asm/us/boss/*/nonmatchings)
     "bo2": ("BOSS/BO2/BO2.BIN", "bobo2", [{"addr": 0x80181CCC}, {"addr": 0x80181DC5}]),
@@ -185,7 +185,7 @@ SPILL_C = {
     "mar": "src/boss/mar/cutscene.c",
     "bo2": "src/boss/bo2/e_cutscene_dialogue.c",
     "bo5": "src/boss/bo5/e_cutscene_dialogue.c",
-    "bo6": "src/boss/bo6/cutscene.c",
+    "bo6": "src/boss/bo6/e_cutscene_dialogue.c",
     "rbo2": "src/boss/rbo2/e_cutscene_dialogue.c",
     "rbo6": "src/boss/rbo6/e_cutscene_dialogue.c",
 }
@@ -282,10 +282,14 @@ def rt_items():
     (its boxes become line breaks; wrap() refills them)"""
     if not os.path.exists(RT_JSON):
         return {}
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    from jp_retrans_wording import RENAME, DIALOGUE_FIXES  # (the fork's names)
     out = {}
     for k, boxes in rt_names.rename_json(json.load(open(RT_JSON, encoding="utf-8")))["lines"].items():
         items = []
         for b in boxes:
+            for a, r in DIALOGUE_FIXES + RENAME:
+                b = b.replace(a, r)
             for n, ln in enumerate(b.split("\n")):
                 if items:
                     items.append(("BR",))
@@ -1736,9 +1740,9 @@ def repick_fn(fn, offs):
 
 
 def sel_psp_copy():
-    """include/game_mod.h MOD_SEL_PSP_COPY / _LEN: the endings' (RT_EXT's)
+    """include/mod/addon.h MOD_SEL_PSP_COPY / _LEN: the endings' (RT_EXT's)
     Script = PSP copy, in SEL's dead config copy (text_packs.py)"""
-    src = open(os.path.join(ROOT, "mods/sotn-ultimate/include/game_mod.h")).read()
+    src = open(os.path.join(ROOT, "mods/sotn-ultimate/include/mod/addon.h")).read()
     a = int(re.search(r"#define MOD_SEL_PSP_COPY (0x[0-9A-Fa-f]+)", src).group(1), 16)
     n = int(re.search(r"#define MOD_SEL_PSP_COPY_LEN (0x[0-9A-Fa-f]+)", src).group(1), 16)
     return a, n
@@ -1871,7 +1875,7 @@ def write_spill_headers(spills):
                 s += repick_fn(fn, offs)
         if sp:
             s = s.replace("#define MOD_PSP_SCRIPT\n",
-                          "#if defined(MOD_SATURN) && defined(VERSION_US)\n"
+                          "#if defined(MOD_ULTIMATE) && VERSION == VER_US\n"
                           "#define MOD_PSP_SCRIPT\n", 1) + "#endif\n"
         if not os.path.exists(path) or open(path).read() != s:
             open(path, "w").write(s)

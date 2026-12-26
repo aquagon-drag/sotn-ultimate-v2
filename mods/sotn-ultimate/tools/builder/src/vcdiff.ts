@@ -118,6 +118,8 @@ export interface VcdiffProgress {
     (done: number, total: number): void;
 }
 
+const BIG_SEGMENT = 32 << 20;
+
 // patch: the whole .xdelta; source: the original; out: the target buffer
 // (its size known from the manifest). Returns the bytes written.
 export async function vcdiffDecode(patch: Uint8Array, source: ByteSource, out: Uint8Array,
@@ -136,6 +138,22 @@ export async function vcdiffDecode(patch: Uint8Array, source: ByteSource, out: U
     if (hdr & 0x04) {
         r.bytes(r.varint()); // xdelta3's application header (file names)
     }
+    // xdelta3's windows each copy from most of the source: read it once, at
+    // the first big one (which would hold about as much), not once a window
+    let whole: Uint8Array | null = null;
+    const segment = async (at: number, len: number): Promise<Uint8Array> => {
+        if (!whole && len < BIG_SEGMENT) {
+            return source.read(at, len);
+        }
+        if (!whole) {
+            const all = new Uint8Array(source.size);
+            for (let o = 0; o < all.length; o += BIG_SEGMENT) {
+                all.set(await source.read(o, Math.min(BIG_SEGMENT, all.length - o)), o);
+            }
+            whole = all;
+        }
+        return whole.subarray(at, at + len);
+    };
     let tpos = 0;
     while (r.pos < r.end) {
         const win = r.byte();
@@ -144,7 +162,7 @@ export async function vcdiffDecode(patch: Uint8Array, source: ByteSource, out: U
             const len = r.varint();
             const at = r.varint();
             if (win & 0x01) {
-                seg = await source.read(at, len);
+                seg = await segment(at, len);
                 if (seg.length !== len) {
                     throw new Error("vcdiff: the source is too short");
                 }

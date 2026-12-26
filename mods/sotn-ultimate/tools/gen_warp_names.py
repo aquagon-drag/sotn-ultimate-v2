@@ -203,14 +203,14 @@ def dra_header():
 
 
 # --- the Select map's names (Build C): build/us/mod/map_names.h, for SEL's
-# ModMapNames (src/menu/2C048_mod_player_select.h; include/map_note.h) ----
+# ModMapNames (src/pause_menu/2C048_mod_player_select.h; include/map_note.h) ----
 # g_MnArea: each stage id's area (a boss stage's: the stage whose files its
 # graphics file is, DRA's g_StagesLba gfxName as src/dra/lba_stage.c gives
 # it for this build); g_MnExtra: the names SEL's list lacks (Gerardo,
 # 2026-12-03: the same in all three Scripts); g_MnPsp: Script = PSP's
 # Abandoned Mine; the warp rooms' areas (ROOMS above)
 LBA_SRC = os.path.join(ROOT, "src/dra/lba_stage.c")
-LBA_DEFINED = {"MOD_SATURN", "VERSION_US"}
+LBA_DEFINED = {"MOD_ULTIMATE", "_internal_version_us"}
 MN_EXTRAS = [(0x08, "Castle", "Center"), (0x0D, "Clock", "Tower"),
              (0x28, "Reverse", "Castle Center"), (0x2D, "Reverse", "Clock Tower")]
 MN_PSP = ("Abandoned Pit", "to the Catacomb")  # (the note shows each line)

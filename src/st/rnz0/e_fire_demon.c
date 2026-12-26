@@ -59,7 +59,7 @@ void EntityFireDemonFlames(Entity* self) {
 
 typedef struct fireDemonPrim {
     struct fireDemonPrim* next;
-#ifdef VERSION_PSP
+#if TARGET == TARGET_PSP
     s32 : 32;
 #endif
     s32 : 32;
@@ -480,7 +480,7 @@ void ent20Helper1(Primitive* prim) {
 }
 
 void ent20Helper2(Primitive* prim) {
-#ifdef VERSION_PSP
+#if TARGET == TARGET_PSP
     u16 sp10[2];
     s16 sp14[2];
 #define VAR(x) (x)
@@ -520,7 +520,7 @@ void ent20Helper2(Primitive* prim) {
             LOW(VAR(sp10)) = (prim->x0 << 0x10) + X1(prim->x1);
             LOW(prim->x3) += 0x400;
         }
-#ifdef VERSION_PSP
+#if TARGET == TARGET_PSP
         LOW(sp10) += LOW(prim->x2);
         prim->x0 = sp10[1];
         prim->x1 = sp10[0];
@@ -561,7 +561,7 @@ void EntityFireDemonPopoutEffect(Entity* self) {
     switch (self->step) {
     case 0:
         InitializeEntity(g_EInitInteractable);
-        primIndex = g_api.func_800EDB58(0x11, 0x42);
+        primIndex = g_api.func_800EDB58(PRIM_TILE_ALT, 0x42);
         if (primIndex != -1) {
             self->flags |= FLAG_HAS_PRIMS;
             self->primIndex = primIndex;
@@ -736,7 +736,7 @@ typedef enum {
 } FireDemonSteps;
 
 // PSP uses 15E for everything. US has a mix of 15E and 15F.
-#ifdef VERSION_PSP
+#if TARGET == TARGET_PSP
 #define SECONDARY_PAL PAL_FIREDEMON_15E
 #else
 #define SECONDARY_PAL PAL_FIREDEMON_15F
@@ -982,6 +982,14 @@ void EntityFireDemon(Entity* self) {
             }
             break;
         case 2:
+#if defined(MOD_ULTIMATE)
+            // its scratch area (sp30, where it draws itself to dissolve) is
+            // empty in retail; here the mod's first-visit area name card
+            // (MOD_LAYOUT_ID, tpages 16-17) waits there, and the dissolve's
+            // first frame showed it as a block behind him (player report and
+            // VRAM dumps, 2026-12-08): cleared first, as retail finds it
+            ClearImage(&sp30, 0, 0, 0);
+#endif
             primIndex = g_api.AllocPrimitives(PRIM_GT4, 3);
             if (primIndex == -1) {
                 DestroyEntity(self);
@@ -1001,7 +1009,7 @@ void EntityFireDemon(Entity* self) {
             sp38 = g_CurrentBuffer->draw;
             sp38.isbg = 1;
             sp38.clip = sp30;
-#ifdef VERSION_PSP
+#if TARGET == TARGET_PSP
             sp38.r0 = sp38.g0 = sp38.b0 = 0;
 #endif
             sp38.ofs[0] = 0;

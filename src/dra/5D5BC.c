@@ -28,13 +28,20 @@ bool CalcPlayerDamage(DamageParam* damage) {
 }
 
 s32 func_800FD664(s32 arg0) {
+#if defined(MOD_ULTIMATE)
+    // (only Richter's and the Marias' attacks come here; the PSP Maria boss
+    // only in Alucard's games) their level's bonus (game_mod.h MOD_LEVEL_*)
+    if (MOD_LEVEL_ON()) {
+        arg0 += arg0 * MOD_LEVEL_DMG_PCT * (g_Status.level - 1) / 100;
+    }
+#endif
     if (g_StageId & STAGE_INVERTEDCASTLE_FLAG) {
         arg0 *= 2;
     }
     return arg0;
 }
 
-#ifdef VERSION_PSP
+#if TARGET == TARGET_PSP
 bool CalcPlayerDamageMaria(DamageParam* damage) {
     if (damage->damageKind != DAMAGEKIND_5) {
         if (damage->damageKind >= DAMAGEKIND_16) {
@@ -327,7 +334,7 @@ u32 CheckAndDoLevelUp(void) {
     }
     if (g_ExpNext[g_Status.level + 1] <= g_Status.exp) {
         g_Status.level++;
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
         // Saturn CheckAndDoLevelUp (src/saturn/game_3b.c): full MP stays
         // full at the new maximum (Saturn balance)
         i = g_Status.mp == g_Status.mpMax && !MOD_PS1_BALANCE();
@@ -378,7 +385,7 @@ s32 func_800FE044(s32 amount, s32 type) {
     s32 levelDiff;
     s32 i;
     u32 playerXPBoost;
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
     FamiliarStats famStats;
 #endif
 
@@ -437,11 +444,24 @@ s32 func_800FE044(s32 amount, s32 type) {
     }
 
     // Gain XP from defeating enemy
+#if defined(MOD_ULTIMATE)
+    // (Richter / the Marias on Classic: none, retail has no use for it)
+    if (amount != 0 && g_Status.level != 99 && !MOD_LEVEL_FROZEN()) {
+#else
     if (amount != 0 && g_Status.level != 99) {
+#endif
         playerXPBoost = amount;
         // from here on, "type" is really the enemy's level
         if (g_Status.level > type) {
             levelDiff = g_Status.level - type;
+#if defined(MOD_ULTIMATE)
+            // Richter / the Marias on Ultimate, from level 50: at most 5
+            // levels count (game_mod.h MOD_LEVEL_EXP_*)
+            if (MOD_LEVEL_ON() && g_Status.level >= MOD_LEVEL_EXP_FROM &&
+                levelDiff > MOD_LEVEL_EXP_CAP) {
+                levelDiff = MOD_LEVEL_EXP_CAP;
+            }
+#endif
             for (i = 0; i < levelDiff; i++) {
                 playerXPBoost = playerXPBoost * 2 / 3;
             }
@@ -467,7 +487,7 @@ s32 func_800FE044(s32 amount, s32 type) {
             return;
         }
         activeFamiliar = g_Servant - 1;
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
         ModGetFamiliarStats(activeFamiliar, &famStats);
         playerXPBoost = amount / famStats.level;
 #else
@@ -480,13 +500,13 @@ s32 func_800FE044(s32 amount, s32 type) {
             i++;
             playerXPBoost >>= 1;
         }
-#if defined(VERSION_HD)
+#if VERSION < VER_JP10
         i -= 2;
 #endif
         if (i <= 0) {
             i = 1;
         }
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
         famStats.exp += i;
         if (famStats.exp > 9899) {
             famStats.exp = 9899;
@@ -504,7 +524,7 @@ s32 func_800FE044(s32 amount, s32 type) {
     }
 }
 
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
 // Saturn port: the stats of the JP-only familiars (Sprite, Nose Devil) were
 // dropped from g_Status by the inventory expansion; they live in castle flag
 // bytes (MOD_CF_FAMILIARS in include/game.h), saved with the castle flags and
@@ -592,9 +612,9 @@ s32 func_800FE3C4(SubweaponDef* subwpn, s32 subweaponId, bool useHearts) {
         if (CheckEquipmentItemCount(ITEM_BRILLIANT_MAIL, EQUIP_ARMOR) != 0) {
             subwpn->attack += 10;
         }
-#if defined(VERSION_US)
+#if VERSION >= VER_JP11 && TARGET != TARGET_PSP
         if (subweaponId == 4 || subweaponId == 12) {
-#elif defined(VERSION_HD) || defined(VERSION_PSP)
+#else
         if (subweaponId == 4) {
 #endif
             accessoryCount =
@@ -1033,7 +1053,7 @@ u16 DealDamage(Entity* enemyEntity, Entity* attackerEntity) {
             damage += SquareRoot0(g_RoomCount);
             break;
         case STAT_LCK:
-#if defined(VERSION_US)
+#if VERSION >= VER_JP11 && TARGET != TARGET_PSP
             damage += (rand() % g_Status.statsTotal[STAT_LCK]) + 1;
 #else
             damage += (rand() % g_Status.statsTotal[STAT_LCK]);

@@ -9,7 +9,11 @@ PSP *Dracula X Chronicles* additions to the PS1, on one CD:
 - the Saturn Maria as a playable character;
 - the PSP's English dub and revised script, a Japanese dub, and the PSP
   Maria, playable and as an optional boss;
-- a Balance option (Saturn or PS1 values) and many fixes.
+- a Balance option: the original game's values, the Saturn's, or Ultimate,
+  which adds a minimap, a Bestiary, levels for Richter and both Marias, new
+  moves for Richter, music options and more;
+- a full-screen picture, DualShock analog and rumble, seamless loops for the
+  Saturn music, and many fixes.
 
 **This repository contains no game data.** Players build the game from their
 own discs of all three versions with the builder page (`builder.html`, on
@@ -30,14 +34,66 @@ The discs it takes:
 The release's README.txt covers playing it (emulators, real hardware, the
 options and the controls).
 
+## SOTN Ultimate (Alternate)
+
+This fork, [sotn-ultimate-v2](https://github.com/aquagon-drag/sotn-ultimate-v2),
+is SOTN Ultimate v1.6 with aquagon's add-on. The Releases link above leads to
+the mod without it. The current version is **v1.2**.
+
+What it adds:
+
+- **Script**: PS1, PSP or Retrans, for every dub. Retrans is the English fan
+  retranslation of the Japanese version, with its own fonts: menus, items,
+  relics, enemies, cutscenes, area names and banners.
+- **Ending**: the PS1's song, or the PSP's "Mournful Serenade" with a staff
+  roll timed to it.
+- **Subtitles** for lines that are only spoken, in the three dubs: the
+  confessional's priest and the familiars, with the Faerie's and the
+  Half-Faerie's call-outs.
+- **Area banners** with their entry effects, in the lettering of the chosen
+  Script, in the inverted castle, the Gardens and the Prisons too.
+- **Warp rooms** open the castle map to choose where to go. L1 / R1 switch
+  to the other castle once one of its warp rooms has been found.
+- **The Select map** shows the area's name and the percentage explored
+  (Triangle hides or shows them), and L1 / R1 switch castles there too.
+- **The Castle Keep talks** with Richter and Maria, as on the PSP.
+- **Alucard's Bestiary** in the pause menu, with every Balance.
+
+Script, Ending and Subtitles are chosen when a game starts, and again in the
+System menu. They do not depend on the Balance.
+
+New in v1.2:
+
+- Merged with SOTN Ultimate v1.6.
+- Banners for the inverted castle, the Gardens and the Prisons in the three
+  Scripts. The Retrans banners are in Title Case.
+- The Castle Keep talks follow the PSP's order. Circle closes the Select map
+  as well.
+- Less slowdown when a boss leaves its reward, and in the deaths of the
+  Doppelgangers, the Hippogryph and Legion.
+- Fixed: a hang when skipping Maria's first meeting with Script = Retrans;
+  "Now Loading" could not be twisted with an analog controller; black flames
+  on the Entrance's mermen after turning back inside a loading room.
+
+The Alternate's builder page takes a **fourth disc** besides the three above:
+
+| Disc | Image | MD5 |
+|---|---|---|
+| Akumajou Dracula X: Gekka no Yasoukyoku, PS1, Japan (SLPM-86023, Rev 2) with the English retranslation patch v1.2 ([romhacking.net #1427](https://www.romhacking.net/translations/1427/)) applied | Track 1 `.bin` | `a79f24c94d9843ef903564a9e9c56356` |
+
+The page carries none of the retranslation: it makes that text, its fonts and
+its banners from this disc, as it does the Saturn's and the PSP's content from
+theirs.
+
 ## This repository
 
 This is a modified version of [sotn-decomp](https://github.com/Xeeynamo/sotn-decomp)
 (the decompilation of Symphony of the Night), forked at commit `698aab2`
-(2026-10-14) and changed from October 2026 on for this mod. The mod-only code
+(2026-10-14), last merged with upstream at `4a5c289` (2026-12-21), and changed
+from October 2026 on for this mod. The mod-only code
 is in this folder, one folder per feature (see
 [Where the mod lives](#0-where-the-mod-lives)); the changes to the game
-itself are in upstream's `src/` and `include/`, behind `MOD_SATURN`
+itself are in upstream's `src/` and `include/`, behind `MOD_ULTIMATE`
 (`include/game.h`; `-DNO_MOD_ULTIMATE` builds the vanilla game). The
 [developer notes](#developer-notes) below list every upstream file touched and
 why.
@@ -58,29 +114,31 @@ the PS1 disc as sotn-decomp expects it, the Saturn disc's files in
 `disks/saturn`, and the US UMD's `PSP_GAME/USRDIR/res/ps` in `disks/psp`
 (`mods/sotn-ultimate/tools/extract_psp.sh PSP.iso`). The European UMD is not used.
 
-Optional: Script = Retrans (the English fan retranslation of the Japanese
-version, romhacking.net #1427) needs the files of your own patched Japanese
-disc (SLPM-86023 Rev 2 with that patch applied) extracted in `disks/jpre`
-(only `DRA.BIN` is read, checked by SHA-1; `MOD_JPRE_DIR` points elsewhere).
-Nothing of that translation is in this repository: the build makes its text
-pack from those files (`mods/sotn-ultimate/tools/text_rt.py`), and the pack also
+Script = Retrans (the English fan retranslation of the Japanese version,
+romhacking.net #1427) needs the files of your own patched Japanese disc
+(SLPM-86023 Rev 2 with that patch applied) extracted in `disks/jpre`
+(`MOD_JPRE_DIR` points elsewhere; its `DRA.BIN` is checked by SHA-1). The
+build takes that script from those files: the text pack
+(`mods/sotn-ultimate/tools/text_rt.py`), the cutscenes (`rt_script.py`), the 8 px
+font (`gen_rt_font8.py`) and the banners (`gen_banner_rt.py`). The pack also
 carries that patch's 12 px proportional font (glyphs and widths from the same
 `DRA.BIN`), with which DRA then draws descriptions, help lines, relic and
-spell names and save messages (`mods/sotn-ultimate/src/menu/rt_font.c`).
-Without them the build still succeeds and Script = Retrans shows the dub's
-text in the BIOS font. The fit report for
+spell names and save messages (`mods/sotn-ultimate/src/pause_menu/rt_font.c`).
+Without them the build still succeeds and Script = Retrans shows the PS1
+text. The fit report for
 translators: `python3 mods/sotn-ultimate/tools/text_rt.py --report FILE` (write it
 outside the repository: it quotes the text); wording decisions go in
 `disks/jpre/rt_overrides.tsv` (format:
-`mods/sotn-ultimate/tools/text_rt_overrides.template.tsv`). `make_release.sh` always
-builds without them, so a release never carries the retranslation.
+`mods/sotn-ultimate/tools/text_rt_overrides.template.tsv`). `make_release.sh`
+needs them: it blanks everything made from them in the patch, and stops if
+any of the retranslation's text is left there (`builder/node/rt_leak_scan.py`).
 
 ```sh
 # the disc: build/sotn_ultimate.bin (MOD_OUT=... to put it elsewhere)
 bash mods/sotn-ultimate/tools/build_disc.sh
 # the release: the disc, the patch, builder.html, and the builder run on the
-# three discs, whose result must be the disc above
-bash mods/sotn-ultimate/tools/make_release.sh PS1_TRACK1.bin SATURN_TRACK1.bin PSP.iso out/
+# four discs, whose result must be the disc above
+bash mods/sotn-ultimate/tools/make_release.sh PS1_TRACK1.bin SATURN_TRACK1.bin PSP.iso JP_TRACK1.bin out/
 ```
 
 Work files (renders, caches, the compiled audio and Saturn map converter
@@ -101,8 +159,8 @@ node mods/sotn-ultimate/tools/builder/node/test_go_png.ts          # needs Go
 ## Developer notes
 
 This part is for sotn-decomp developers who want to know what this fork
-changes relative to upstream, and why. The fork is based on upstream commit
-`698aab2`. It ports the Sega Saturn version's exclusive content (stages,
+changes relative to upstream, and why. The fork started from upstream commit
+`698aab2` and is up to date with `4a5c289`. It ports the Sega Saturn version's exclusive content (stages,
 enemies, bosses, items, a playable Maria, music) and content from the PSP
 *Dracula X Chronicles* (English and Japanese dubs, the revised script, the
 PSP Maria) into the PS1 US build (SLUS-00067).
@@ -122,32 +180,41 @@ to be in them.
 | `mods/sotn-ultimate/tools` | The generators, `build_disc.sh`, the checks, the builder (`tools/builder`). |
 | `mods/sotn-ultimate/config` | The new stages' asset configs (`mod_*assets.us.yaml`), `mod_rel_syms.*`. |
 | `mods/sotn-ultimate/src` | Mod-only C, one folder per feature (below). |
-| `mods/sotn-ultimate/include` | The blocks moved out of `include/game.h` (`game_mod.h`: the switches, ids, flags and the expanded `PlayerStatus`; `game_mod_status.h`: the retail layout used to convert saves). |
+| `mods/sotn-ultimate/include` | The blocks moved out of `include/game.h`: `game_mod.h` (test switches), `mod/*.h` (items, stages, characters, dubs, options, the menus, the resident module) and `game_mod_status.h` (the retail layout used to convert saves). |
 
 #### The source folders
 
-The mod is one mod, organised by feature. Each folder is one part of it and
-has a switch in `include/game.h`, defined with `MOD_SATURN`. The parts are
-not separate toggles: they share DRA's layout (section 2), the disc
-(section 5) and the save format (section 4), and the builder makes one disc.
-A switch names the part a hook belongs to: where a guard in an upstream file
-wraps only one part's include, it is that part's switch.
+The mod is one mod, organised by feature. The folders are not separate
+toggles: they share DRA's layout (section 2), the disc (section 5) and the save
+format (section 4), and the builder makes one disc. Some have a switch in
+`include/game.h` (`MOD_ULTIMATE_AUDIO`, `_CASTLE`, `_DISC`, `_ENEMIES`, `_ITEMS`,
+`_MENU`), defined with `MOD_ULTIMATE`: it names the part a hook in an upstream
+file belongs to.
 
-| Folder | What | Switch |
-|---|---|---|
-| `garden/gdn`, `garden/rgdn` | The Underground Garden and the Hell Garden (stage sources, built by `build_gdn.sh` / `build_rgdn.sh`). | `MOD_SATURN` |
-| `prison/prs`, `prison/rprs` | The Cursed Prison and the Soul Prison (`build_prs.sh` / `build_rprs.sh`). | `MOD_SATURN` |
-| `enemies` | The Saturn enemies the four stages share, the Cave Troll for the Hell Garden, their collision table entries, the bestiary list. | `MOD_SATURN_ENEMIES` |
-| `castle` | Edits to retail stages: the Entrance shaft (`np3`, `no3`, `rno3`), the candles and sconces, the sixth warp room, the Ghost, the horse ride. | `MOD_SATURN_CASTLE` |
-| `items` | The Saturn weapons (`weapon/w_060`-`063.c`, built by `build_saturn_weapon.sh`), the capes, the spear's animations, Glaring Cloth, the third hand. | `MOD_SATURN_ITEMS` |
-| `maria_saturn` | The Saturn Maria: her deltas to Richter's code, her HUD, her boss fight. | `MOD_SATURN_MARIA` |
-| `maria_psp` | The PSP Maria on the PS1 (`mar2.c`, `MARIA2.BIN`, `build_mar2.sh`) and the PSP boss glue (`mod_cenp.c`, `build_cenp.sh`). | `MOD_CENP_BOSS` |
-| `richter_saturn` | The kneeling Richter in the coat. | `MOD_SATURN` |
-| `menu` | The Ultimate settings popup (`sysopt.c`, `build_sysopt.sh`), the Balance row, the Player Select, the sound mode. | `MOD_ULTIMATE_MENU` |
-| `godspeed` | God Speed Shoes' sprint. | `MOD_GODSPEED` |
-| `familiars` | The JP familiars' stats. | `MOD_SATURN` |
-| `audio` | The Saturn music table, the CD pause. | `MOD_SATURN_AUDIO` |
-| `disc` | The new disc files and their loaders. | `MOD_SATURN_DISC` |
+| Folder | What |
+|---|---|
+| `garden/gdn`, `garden/rgdn`, `garden/slb` | The Underground Garden, the Hell Garden, and the Skeleton Leader's stage: the Garden's room 2 as a stage of its own (`build_gdn.sh`, `build_rgdn.sh`, `build_slb.sh`). |
+| `prison/prs`, `prison/rprs` | The Cursed Prison and the Soul Prison (`build_prs.sh`, `build_rprs.sh`). |
+| `enemies` | The Saturn enemies the new stages share, the Cave Troll for the Hell Garden, their collision table entries, enemy names. |
+| `castle` | Edits to retail stages: the Entrance shaft (`np3`, `no3`, `rno3`), candles and sconces, the horse ride, the PSP's Castle Keep talks. |
+| `items` | The Saturn weapons (`weapon/w_060`-`063.c`, `build_saturn_weapon.sh`), the capes, the spear's animations, Glaring Cloth, the third hand. |
+| `characters/maria_saturn` | The Saturn Maria: her deltas to Richter's code, her HUD, her boss fight. |
+| `characters/maria_psp` | The PSP Maria on the PS1 (`mar2.c`, `build_mar2.sh`) and the PSP boss glue (`mod_cenp.c`, `build_cenp.sh`). |
+| `characters/richter` | gledson999's moves, the stairs stance, the coat. |
+| `characters/shared` | The per-character sound banks of a stage. |
+| `resident` | The resident module: its header, loader and frame entry ([2.5](#25-code-placed-outside-dra)). |
+| `balance` | The Saturn / PS1 balance tables, the Entrance's Jewel Sword room. |
+| `progression` | Levels, heart limits and Max Up effects for Richter and the Marias. |
+| `pause_menu` | Richter's and the Marias' menu (`charmenu.c`), Alucard's extra rows (`sysopt.c`), the options table both share (`options.c`), Exit (`exit.c`); the text packs (`text_pack*`), the retranslation's fonts (`rt_*`), Alucard's Bestiary (`bestiary.c`). |
+| `main_menu` | The Player Select, the sound mode, the file screens' labels and centring. |
+| `minimap`, `bestiary`, `hud` | The minimap and the map's colours and percentage; the Bestiary; the hearts counter. |
+| `screen` | Screen: Full (paul_met's Quality Hack values and area tiles). |
+| `input` | The controller read (DualShock analog mode) and rumble. |
+| `subtitles`, `banners` | Subtitles for the lines that are only spoken, in every dub; the banners' art kept in the language area (`banner_lang.c`). `jp_banner*.c` are v1.6's, not built here. |
+| `audio` | The Saturn music table, the loop caches, Reverse OST and Save music, the Librarian's sound test. |
+| `credits` | The staff roll's additions in v1.6, not built here (Ending chooses the roll: `gen_credits_psp.py`). |
+| `demo` | The rules the title's and the Librarian's demos play with. |
+| `godspeed`, `familiars`, `disc` | God Speed Shoes' sprint; the JP familiars' stats; the new disc files and their loaders. |
 
 The header files keep the upstream file they belong to in their name
 (`<file>_mod_<topic>.h`, below).
@@ -164,7 +231,7 @@ Two exceptions:
   compiled like.
 - `mod_cenp.c` is compiled in `build_cenp.sh`'s mirror tree
   (`build/us/mod/cenp/st`), where `../cen/cen.h` forwards to CEN's own, so it
-  keeps `"../cen/..."` includes (it lives in `maria_psp`).
+  keeps `"../cen/..."` includes (it lives in `characters/maria_psp`).
 
 Generated files follow their sources: `mods/sotn-ultimate/src/.gitignore`
 has the asset tool's `gen/` rules (as `src/.gitignore`) and the mod's
@@ -178,7 +245,7 @@ folder and included at the same spot, e.g. `src/st/sel/2C048.c` has
 
 ```c
 #if defined(MOD_ULTIMATE_MENU)
-#include "../../../mods/sotn-ultimate/src/menu/2C048_mod_player_select.h"
+#include "../../../mods/sotn-ultimate/src/main_menu/2C048_mod_player_select.h"
 #endif
 ```
 
@@ -189,7 +256,7 @@ the binaries. 35 blocks (about 3,200 lines) moved this way.
 
 Edits inside retail functions stay inline, under their switch. Turning them
 into calls to mod functions would cost DRA bytes the layout does not have
-(`MOD_DRA_PAD` is 4: section 2.2), and the overlays' sizes are as tight. The
+(`MOD_DRA_PAD` is 352: section 2.2), and the overlays' sizes are as tight. The
 `FntPrint` stub in `src/dra/dra.h` (`MOD_DRA_STRIP`) also stays, because it
 changes how upstream code compiles.
 
@@ -199,22 +266,24 @@ Tools that parse an upstream file (`include/game.h` switches, `src/dra/cd.c`,
 
 ### 1. Build switches
 
-The main switches are in `include/game.h`, near `NUM_AVAIL_RELICS`.
+The main switches are in `include/game.h`, near `NUM_AVAIL_RELICS`; the test
+aids and a few others are in `mods/sotn-ultimate/include/game_mod.h` and
+`include/mod/*.h`.
 
 | Switch | Where | Meaning |
 |---|---|---|
-| `MOD_SATURN` | `include/game.h` | Every Saturn-only feature. Defined for `VERSION_US` unless `NO_MOD_ULTIMATE` is defined. |
-| `MOD_GODSPEED` | `include/game.h` | Always defined together with `MOD_SATURN`. The God Speed Shoes code: relic 30, its sprint, and the 31-relic menu. |
+| `MOD_ULTIMATE` | `include/game.h` | The whole mod (every one of its hooks). Defined for `VERSION_US` unless `NO_MOD_ULTIMATE` is defined. |
+| `MOD_GODSPEED` | `include/game.h` | Always defined together with `MOD_ULTIMATE`. The God Speed Shoes code: relic 30, its sprint, and the 31-relic menu. |
 | `NO_MOD_ULTIMATE` | command line | `-DNO_MOD_ULTIMATE` turns the whole mod off: the vanilla game. |
 | `MOD_GODSPEED_TEST_START` | `include/game.h` (commented out) | Test builds only: Alucard starts with the shoes. |
 | `MOD_ULTIMATE_DEBUG` | `include/game.h` (commented out) | Test builds only: an on-screen readout of the player state. It also keeps `FntPrint` and `FntFlush`. |
-| `MOD_SATURN_STAGE_TEST` | `include/game.h` (off) | Test aids: the Library card warps along the dialogue scenes, plus extra teleports `MOD_TP_DLG_*`. |
-| `MOD_SATURN_ITEMS_TEST` | `include/game.h` (off) | Test aid: loading a save adds the new items (`src/save_mgr.h` `ModItemsTestGift`). |
-| `MOD_OUTER_WALL_GHOST` | `include/game.h` (off) | Puts the cut Outer Wall "Ghost" (NO1 entity 0x51) in NO1 room 13, with a name and a bestiary entry. Off leaves NO1 exactly as before. |
+| `MOD_ULTIMATE_STAGE_TEST` | `include/game.h` (off) | Test aids: the Library card warps along the dialogue scenes, plus extra teleports `MOD_TP_DLG_*`. |
+| `MOD_ULTIMATE_ITEMS_TEST` | `include/game.h` (off) | Test aid: loading a save adds the new items (`src/save_mgr.h` `ModItemsTestGift`). |
+| `MOD_OUTER_WALL_GHOST` | `mods/sotn-ultimate/include/game_mod.h` | The cut Outer Wall ghost (NO1 entity 0x51, "Ghost Skull"), with a name and a bestiary entry. It appears with the Ultimate balance only. |
 | `MOD_HAS_RGDN` | `include/game.h` | The Hell Garden stage exists on the disc. |
 | `MOD_WIGHT_PS1_SPIRIT`, `MOD_WIGHT_PS1_GLOW` | `include/game.h` | PS1-style effects for the Soul Prison Wight (`mods/sotn-ultimate/src/enemies/e_mod_wight.h`). |
-| `MOD_GDN_PS1_TILES`, `MOD_PRS_PS1_TILES` | `include/game.h` | Asset tools only. They redraw the Garden and Prison stairs and stonework from PS1 tiles (`mods/sotn-ultimate/tools/gdn_tile_swap.py`, the cells in `mods/sotn-ultimate/tools/gdn_ps1_tiles`, `prs_ps1_tiles`). |
-| `MOD_SATURN_MARIA` | `include/game.h` | Shows Maria on the Saturn-style character select and makes her playable. |
+| `MOD_GDN_PS1_TILES`, `MOD_PRS_PS1_TILES` | `mods/sotn-ultimate/include/game_mod.h` | Asset tools only (the Prisons' is off since v1.6). They redraw the Garden and Prison stairs and stonework from PS1 tiles (`mods/sotn-ultimate/tools/gdn_tile_swap.py`, the cells in `mods/sotn-ultimate/tools/gdn_ps1_tiles`, `prs_ps1_tiles`). |
+| `MOD_ULTIMATE_MARIA` | `include/game.h` | Shows Maria on the Saturn-style character select and makes her playable. |
 | `MOD_SKIP_ANY_CUTSCENE` | `include/game.h` | START skips any scene from a fresh game. DRA starts with every "scene seen" bit set (`MOD_ALL_SCENES_SEEN`). Those bits are read only by the skip checks. |
 | `MOD_DRA_STRIP` | `src/dra/dra.h` | US DRA code that can never run is left out (section 2.4). |
 | `MOD_DRA_CONFIG` | `src/dra/config_us.c` | Only DRA's copy of `src/config_us.h` gets the modded tables. SEL includes the same header and must stay byte-identical to retail. |
@@ -223,7 +292,7 @@ The main switches are in `include/game.h`, near `NUM_AVAIL_RELICS`.
 | `MOD_MARIA_SAT` | `mods/sotn-ultimate/tools/build_mar.sh` (`-D`) | Builds `src/ric` a second time as the Saturn Maria. |
 | `MOD_CENP`, `MOD_CENP_BOSS` | `mods/sotn-ultimate/tools/build_cenp.sh` (`-D`) | Builds CEN with the PSP Maria boss fight (`BIN/CENP.BIN`). |
 | `MOD_MARIA_BOSS` | `src/st/cen/cen.h` | The Saturn Maria boss fight in CEN. |
-| Per stage: `MOD_LAYOUT_ID`, `MOD_EXTRA_PRIZE_INDEX`, `MOD_SATURN_CANDLES`, `MOD_NEW_HAND_DROPS`, `MOD_SCONCE_TABLES`, `MOD_HORSE_TABLES`, `MOD_BLOOD_ONLY`, `MOD_PSP_SCRIPT` | stage headers | Turn on the shared helpers in `src/st/*.h` for one overlay. |
+| Per stage: `MOD_LAYOUT_ID`, `MOD_EXTRA_PRIZE_INDEX`, `MOD_ULTIMATE_CANDLES`, `MOD_NEW_HAND_DROPS`, `MOD_SCONCE_TABLES`, `MOD_HORSE_TABLES`, `MOD_BLOOD_ONLY`, `MOD_PSP_SCRIPT` | stage headers | Turn on the shared helpers in `src/st/*.h` for one overlay. |
 
 #### Runtime choices (not build switches)
 
@@ -238,10 +307,21 @@ layout.
 | 0x01 | `MOD_FLAG_BOSS_RIC_SATURN` | Alucard game: boss Richter in his Saturn look (`BIN/BO6RIC2.BIN`). |
 | 0x02 | `MOD_FLAG_MARIA_PSP` | Maria game: the PSP Maria (`BIN/MARIA2.BIN`). |
 | 0x04 | `MOD_FLAG_MARIA_BOSS_PSP` | Alucard game: the PSP Maria boss fight (`BIN/CENP.BIN`). |
-| 0x08 | `MOD_FLAG_PS1_DUB` | PS1 dub and script. Clear means the PSP dub, so retail saves (0) get the PSP dub. |
+| 0x08 | `MOD_FLAG_PS1_DUB` | PS1 dub. Clear means the PSP dub, so retail saves (0) get the PSP dub. |
 | 0x10 | `MOD_FLAG_MARIA_SUB2` | PSP Maria's two-subweapon layout is in use. |
-| 0x20 | `MOD_FLAG_JP_DUB` | With 0x08 clear: Japanese voices and the PSP English script. |
-| 0x40 | `MOD_FLAG_PS1_BALANCE` | PS1 balance. Clear means the Saturn balance. |
+| 0x20 | `MOD_FLAG_JP_DUB` | With 0x08 clear: Japanese voices. |
+| 0x40 | `MOD_FLAG_PS1_BALANCE` | PS1 / Classic balance. Clear means the Saturn balance (Alucard) or Ultimate (Richter, the Marias). |
+
+The add-on's choices are in `g_Status.saveName[9]` (`MOD_STATUS_FLAGS2`,
+`mods/sotn-ultimate/include/mod/addon.h`): 0x01 Ending = PSP, 0x02 Script =
+Retrans, 0x08 Script = PSP (neither: PS1), 0x04 Subtitles on. The text follows
+the Script, not the dub.
+
+Alucard's Ultimate balance and every Ultimate option (the minimap, music,
+levels, weapons, Screen, subtitles, rumble...) are bits in the castle flag bytes
+from `MOD_CF_ULTIMATE` (`mods/sotn-ultimate/include/mod/options.h`). Most are
+"off" bits, so an option starts on. `src/pause_menu/options.c` has the table
+both pause menus draw and change them from.
 
 Other stored state:
 
@@ -271,8 +351,8 @@ Overlays never call DRA code directly; they go through `g_api`, a data table
 
 | Pad | File | Section | Keeps in place |
 |---|---|---|---|
-| `MOD_DATA_PAD` (`g_ModDataPad`, currently 64 bytes) | value in `src/dra/config_us.c`, array in `src/config_us.h` | DRA data, before sound_data | `sound_data` (so `g_SfxScripts`) |
-| `MOD_DRA_PAD` (`g_ModDraPad`, currently 4 bytes) | `src/dra/42398.c` | rodata | `dra_BSS_START` |
+| `MOD_DATA_PAD` (`g_ModDataPad`, currently 24 bytes) | value in `src/dra/config_us.c`, array in `src/config_us.h` | DRA data, before sound_data | `sound_data` (so `g_SfxScripts`) |
+| `MOD_DRA_PAD` (`g_ModDraPad`, currently 352 bytes) | `src/dra/42398.c` | rodata | `dra_BSS_START` |
 
 Each pad makes up the difference between the bytes the mod adds and the bytes
 it removes. When a number is off, `check_dra_layout.sh` prints the value to
@@ -302,7 +382,7 @@ enemy and item records, and `MOD_DATA_PAD` keeps sound_data where it was.
 
 #### 2.4 Every `MOD_DRA_STRIP` removal
 
-`src/dra/dra.h` defines `MOD_DRA_STRIP` for `MOD_SATURN && VERSION_US`. The
+`src/dra/dra.h` defines `MOD_DRA_STRIP` for `MOD_ULTIMATE && VERSION_US`. The
 reason it gives: code the US disc build can never run is dropped to make room
 for the mod, and each removal states why it is dead. The same block defines
 `g_UseDisk` as `1`. `main.c` sets `g_UseDisk = 1` whenever DRA.BIN came from
@@ -310,14 +390,14 @@ the CD (0 and 2 are the dev-kit "sim:" PC loader), and DRA never writes it,
 so every PC-file branch folds away.
 
 `FntPrint` (in `dra.h`, above the `MOD_DRA_STRIP` define) uses that define's
-own condition, `MOD_SATURN && VERSION_US`, and the palette viewer block in
-`42398.c` is gated by `MOD_SATURN`. They are listed here too.
+own condition, `MOD_ULTIMATE && VERSION_US`, and the palette viewer block in
+`42398.c` is gated by `MOD_ULTIMATE`. They are listed here too.
 
 **Dev-kit / PC-loader paths (dead because `g_UseDisk` is 1 on a disc boot)**
 
 | File | Removed | Stated reason |
 |---|---|---|
-| `src/dra/47BB8.c` | `SimFile` tables, `LoadFileSimToMem`, `LoadFileSim` (now a stub returning -1), `func_800E7D08`, the VSync line upload in `VSyncHandler` (`!MOD_SATURN`) | The "sim:" loader only runs when DRA itself was loaded from a PC. |
+| `src/dra/47BB8.c` | `SimFile` tables, `LoadFileSimToMem`, `LoadFileSim` (now a stub returning -1), `func_800E7D08`, the VSync line upload in `VSyncHandler` (`!MOD_ULTIMATE`) | The "sim:" loader only runs when DRA itself was loaded from a PC. |
 | `src/dra/47BB8.c` | `LoadStageTileset` | Only the removed sim loader called it. |
 | `src/dra/game_handlers.c` | `func_800E6250` | PC familiar loader; only the `g_UseDisk == 0` branches called it. |
 | `src/dra/demo.c` | demo key reader from a PC file | The PC (sim:) reader; `g_UseDisk` is 1. |
@@ -328,10 +408,10 @@ own condition, `MOD_SATURN && VERSION_US`, and the palette viewer block in
 
 | File | Removed | Stated reason |
 |---|---|---|
-| `src/dra/dra.h` | `FntPrint` becomes a no-op (`MOD_SATURN && VERSION_US`, unless `MOD_ULTIMATE_DEBUG`) | US never calls `FntFlush`, so DRA's `FntPrint` lines never reach the screen. |
+| `src/dra/dra.h` | `FntPrint` becomes a no-op (`MOD_ULTIMATE && VERSION_US`, unless `MOD_ULTIMATE_DEBUG`) | US never calls `FntFlush`, so DRA's `FntPrint` lines never reach the screen. |
 | `src/dra/42398.c` | `DebugShowWaitInfo`; `DebugInputWait` becomes empty | On US it only shows a message when a compressed graphics bank overflows (a data error that never happens) and in the HD/PC capture tools. No overlay uses `g_api.DebugInputWait`. |
 | `src/dra/42398.c` | `DebugCaptureScreen`, `DebugCaptureVideo` | Dev-kit capture tools, only called on HD/PC. |
-| `src/dra/42398.c` | palette viewer, colour editor (`D_800A0144` to `DebugEditColorChannel`), `PrintGpuInfo`, `PrintHBlankInfo` (`MOD_SATURN`) | Only called from the HD/PC parts of `DebugUpdate` and `MainGame`. |
+| `src/dra/42398.c` | palette viewer, colour editor (`D_800A0144` to `DebugEditColorChannel`), `PrintGpuInfo`, `PrintHBlankInfo` (`MOD_ULTIMATE`) | Only called from the HD/PC parts of `DebugUpdate` and `MainGame`. |
 | `src/dra/42398.c` | `MainGame`: the `g_GpuMaxUsage` resets and peak updates | Only `PrintGpuInfo` (HD) reads the peaks. |
 | `src/dra/42398.c` | `MainGame`: the debug-menu variable resets (`D_801362B4`, `g_DebugCurPal`, hitbox view mode, colour channel, and others) | Only the HD/PC debug menus read them. |
 | `src/dra/42398.c`, `src/dra/66590.c` | the `DrawEntitiesHitbox` call and the function | Only HD's `DebugUpdate` sets `g_DebugHitboxViewMode`; it is always 0 on US. |
@@ -375,10 +455,23 @@ To check a removal, grep for `MOD_DRA_STRIP` in `src/dra` and `src/save_mgr.h`.
 
 #### 2.5 Code placed outside DRA
 
-DRA has no room for some features, so they live elsewhere:
+DRA has no room for most features, so they live elsewhere:
 
+- **The resident module** (`BIN/ULTIMATE.BIN`, `mods/sotn-ultimate/tools/build_resident.sh`).
+  DRA reads it once at boot. Its low part (28 KB at `0x80099000`, between
+  `main.exe`'s BSS and DRA) starts with a table of functions
+  (`include/mod/resident.h` `ModResHeader`) that DRA, the menus and the stages
+  call through, after a check of its magic word. Its high part sits under the
+  stack at `0x801F7800`; the 30 KB before it, the language area at
+  `0x801F0000`, hold code of the add-on and the subtitles
+  (`gen_lang_area.py`; in v1.6 the Japanese dub's text pack).
+  `build_resident.sh` fails when a part is too big, and `build_disc.sh` checks
+  the sizes first, before the game builds.
+- **The Bestiary and Richter's and the Marias' pause menu**
+  are read from the disc when they open, over buffers the game is not using
+  then.
 - **The System screen "Ultimate settings" popup.** The code is in
-  `mods/sotn-ultimate/src/menu/sysopt.c`, built by `mods/sotn-ultimate/tools/build_sysopt.sh`. It is
+  `mods/sotn-ultimate/src/pause_menu/sysopt.c`, built by `mods/sotn-ultimate/tools/build_sysopt.sh`. It is
   appended after Alucard's sprites as `BIN/ARC_F2.BIN` (a copy of
   `ARC_F.BIN` plus the code), loaded up to `0x80170000`. That RAM is only
   used this way in Alucard games. DRA has three stubs in its *data* section
@@ -393,8 +486,8 @@ DRA has no room for some features, so they live elsewhere:
   chosen pack from its own RAM at every game start and load; the System
   popup (Alucard games) reads the same sectors from the disc through DRA's
   `CdFile_DemoKey` entry (`g_LoadOvlIdx` picks the sector) into
-  `DEMO_KEY_PTR` and applies it when the Dub row changes. The applier is
-  `mods/sotn-ultimate/src/menu/text_pack.h`; DRA has no code for it.
+  `DEMO_KEY_PTR` and applies it when the Script row changes. The applier is
+  `mods/sotn-ultimate/src/pause_menu/text_pack.h`; DRA has no code for it.
   `check_text_packs.py` checks the chunks in SEL and on the disc and proves
   the PS1 / PSP packs equal the per-frame mechanism they replaced.
   Script = Retrans adds two packs (only when `disks/jpre` was there:
@@ -406,7 +499,7 @@ DRA has no room for some features, so they live elsewhere:
   restore pack in SEL's dead copy that puts back every byte and pointer the
   retranslation pack writes, applied before a dub's pack whenever the RAM is
   not already a dub's. The retranslation pack also writes the retranslation
-  font's code (`mods/sotn-ultimate/src/menu/rt_font.c`, built by
+  font's code (`mods/sotn-ultimate/src/pause_menu/rt_font.c`, built by
   `build_rtfont.sh`), width table and glyphs into the 2,400 B between DRA's
   BSS end and the player file (`MOD_RT_FONT_ADDR`, DRA.BIN's boot-time sound
   bank, dead after boot); DRA's BIOS-font renderer (`func_800F99B8`) calls it
@@ -421,7 +514,7 @@ DRA has no room for some features, so they live elsewhere:
 
 ### 3. g_Status layout shift (HAND_ITEMS_CAP)
 
-`include/game.h`: under `MOD_SATURN`, `PlayerStatus` holds the Saturn's 7 new
+`include/game.h`: under `MOD_ULTIMATE`, `PlayerStatus` holds the Saturn's 7 new
 hand items and 3 new body items.
 
 - `HAND_ITEMS_CAP` is 176 (retail 169). `BODY_ITEMS_CAP` is 93 (retail 90).
@@ -492,7 +585,7 @@ Defined in `src/save_mgr.h` and `include/game.h`.
 | `0x2F0` | `MOD_CF_GODSPEED` | God Speed Shoes' `RELIC_FLAG_*` bits. The shoes are relic 30, one past `g_Status.relics[]`; code that may see relic 30 goes through `MOD_RELIC_FLAGS()`. |
 | `0x2F1`-`0x2F8` | `MOD_CF_FAMILIARS` | The JP familiars' stats (Sprite, then Nose Devil): exp and summon count as little-endian u16. Level is always `exp / 100 + 1`, so it is not stored. |
 | `0xF9` | `MOD_PRS_SWITCH_FLAG` (`mods/sotn-ultimate/src/prison/prs/e_mod_switch.h`) | The Prison switch, as the Saturn's `g_CastleFlags[0xF9]`, unused on PS1. |
-| `0x167` bit 7 | `MOD_GDN_BOSS_FLAG` 831 (`mods/sotn-ultimate/src/garden/gdn/e_mod_boss.h`) | Garden boss defeated (collectible bit numbering, `0x100 + bit / 8`). |
+| `0x167` bit 7 | `MOD_GDN_BOSS_FLAG` 831 (`mods/sotn-ultimate/src/garden/slb/e_mod_boss.h`) | Garden boss defeated (collectible bit numbering, `0x100 + bit / 8`). |
 | `WRP_UNLOCKS` / `RWRP_UNLOCKS` bit 5 | `src/st/wrp/warp.c`, `src/st/rwrp/warp.c` | The sixth warp room, next to the Garden or Hell Garden. |
 
 `include/game.h` states that 0x2F0 and up are bytes no overlay uses: static
@@ -505,7 +598,7 @@ New prize items use extra prize indices with their own collected flags
 
 #### New files
 
-`config/disk.us.lba` appends 18 files after the last stage directory and
+`config/disk.us.lba` appends 20 files after the last stage directory and
 before `XA`:
 
 | File | Content | Made by |
@@ -523,9 +616,15 @@ before `XA`:
 | `BIN/MONSTER2.BIN` | Saturn-only bestiary pictures | `build_monster2.py` / builder |
 | `BIN/JP_SD.BIN` | JP-dub banks | `gen_jp_sd.py` |
 | `BIN/ARC_F2.BIN` | Alucard sprites plus the System popup code | `build_sysopt.sh` |
-| `BIN/NO3RIDE.BIN` | NO3 bank for the horse ride | `gen_no3_sounds.py` |
+| `BIN/NO3RIDE.BIN` | NO3 banks for the horse ride and per character | `gen_no3_sounds.py` |
+| `BIN/ULTIMATE.BIN` | The resident module and the language area | `build_resident.sh`, `gen_lang_area.py` |
+| `BIN/FS.BIN` | What changes in RAM and VRAM when Screen is switched in place | `gen_fullscreen_stages.py` |
 
-The new stages use the four unused `TE1`-`TE4` stage slots, so they need no
+50 more files hold the areas' copies for Screen: Full (`FS_<area>.BIN`,
+`FF_<area>.BIN`). Each sits right after the area's own file, so loading it costs
+no long seek.
+
+The new stages use the five unused `TE1`-`TE5` stage slots, so they need no
 new files (section 7).
 
 Two more files go after everything else: `SD/TXT_RT.BIN`, the
@@ -583,6 +682,10 @@ unchanged and unused.
 - Slot `0x10` (`STAGE_NO0_ALT`, which nothing references) holds the Cursed
   Prison, using the TE2 files.
 - Slot `0x11` holds the Underground Garden, using the TE1 files.
+- Slot `0x4A` (`STAGE_TE5`) holds the Skeleton Leader's boss stage
+  (`MOD_STAGE_SLB`), using the TE5 files. Its music is set by the Garden
+  before the door: none while he lives (his fight starts his theme), the
+  Garden's once he is beaten.
 - Slot `0x30` holds the Soul Prison (TE4 files) and `0x31` the Hell Garden
   (TE3 files). Those two were unused fillers. Each inverted stage must be its
   normal stage `| 0x20` because the teleport table serves both castles;
@@ -591,6 +694,11 @@ unchanged and unused.
   slot.
 - New teleports `MOD_TP_*` (from 0x83) are appended after the 131 retail
   ones in `D_800A245C` (`src/dra/5087C.c`, which asserts the count).
+- The boss stage's door has no teleport of its own: both ways use the retail
+  debug teleport `0x7E` (`MOD_TP_BOSS_STAGE`), which only the TE rows'
+  start-in-stage field names. The stage being left writes it in RAM every
+  frame (the Garden's and the boss stage's `st_update.c`); the arriving
+  stage has read it before its own first update.
 
 #### Build-system changes
 
@@ -667,7 +775,8 @@ A stage bank (vab 3) is reached through `g_SfxData`. Each sound id names a
 loaded. So:
 
 - **New stages** (`gen_gdn_sounds.py`, `gen_prs_sounds.py`,
-  `gen_rgdn_sounds.py`, `gen_rprs_sounds.py`). The Saturn sounds are rendered
+  `gen_rgdn_sounds.py`, `gen_rprs_sounds.py`, `gen_slb_sounds.py`; the build
+  runs their port, `builder/src/stage_sounds.ts`). The Saturn sounds are rendered
   to WAV by `mods/sotn-ultimate/tools/saturn_sfx.py`, a small SCSP-style synth. Saturn-only
   sounds take ids whose slots are free in that bank (`MOD_SFX_*` in the
   generated `mod_*_sfx.h`). Sounds the PS1 code already plays go in the slots
@@ -702,6 +811,7 @@ loops on channels 22/23.
 | `mods/sotn-ultimate/src/prison/prs` | Cursed Prison (Saturn STAGE_16) | `0x10`, TE2 | `mods/sotn-ultimate/tools/build_prs.sh` | `mods/sotn-ultimate/tools/prs_assets.py` |
 | `mods/sotn-ultimate/src/garden/rgdn` | Hell Garden (Saturn RSTAGE15) | `0x31`, TE3 | `mods/sotn-ultimate/tools/build_rgdn.sh` | `mods/sotn-ultimate/tools/rgdn_assets.py` |
 | `mods/sotn-ultimate/src/prison/rprs` | Soul Prison (Saturn RSTAGE16) | `0x30`, TE4 | `mods/sotn-ultimate/tools/build_rprs.sh` | `mods/sotn-ultimate/tools/rprs_assets.py` |
+| `mods/sotn-ultimate/src/garden/slb` | Skeleton Leader's room (Saturn STAGE_15 room 2) | `0x4A`, TE5 | `mods/sotn-ultimate/tools/build_slb.sh` | `mods/sotn-ultimate/tools/slb_assets.py` |
 
 How they are built:
 
@@ -754,7 +864,7 @@ The deltas are under `MOD_MARIA_SAT` in:
 
 - `src/ric/*.c`: her attacks, specials, double jump, backdash. She has no item
   crash and no whip, and the whip code is dropped from her file for room.
-- `mods/sotn-ultimate/src/maria_saturn/mar_attacks.h`, `mar_specials.h`: new files.
+- `mods/sotn-ultimate/src/characters/maria_saturn/mar_attacks.h`, `mar_specials.h`: new files.
 - `ric.h`: entity ids as on the Saturn.
 - `ric_shared.h`: input bits.
 
@@ -765,9 +875,9 @@ real hardware traps a misaligned access.
 #### PSP Maria (`MOD_MARIA_PSP()`)
 
 `mods/sotn-ultimate/tools/build_mar2.sh` builds `BIN/MARIA2.BIN` from `src/maria` (the PSP
-player overlay) plus the PS1 glue `mods/sotn-ultimate/src/maria_psp/mar2.c`. It uses mipsel gcc,
+player overlay) plus the PS1 glue `mods/sotn-ultimate/src/characters/maria_psp/mar2.c`. It uses mipsel gcc,
 as upstream's `mods/mariapsp-forpsx` does, and links at `0x8013C000`
-(`mods/sotn-ultimate/src/maria_psp/mar2.ld`). It differs from the upstream mod in two ways:
+(`mods/sotn-ultimate/src/characters/maria_psp/mar2.ld`). It differs from the upstream mod in two ways:
 
 - Nothing in DRA is patched in place, so the Saturn Maria and Richter can
   follow in the same session. The HUD icon table is the DRA pointer
@@ -776,7 +886,7 @@ as upstream's `mods/mariapsp-forpsx` does, and links at `0x8013C000`
 
 The script links against DRA's actual addresses for any symbol the mod moved.
 `build_disc.sh` checks again after the final DRA link. One fix in
-`src/maria/pl_setstep.c` (crouch after a landing) is under `MOD_SATURN`.
+`src/maria/pl_setstep.c` (crouch after a landing) is under `MOD_ULTIMATE`.
 
 The PSP Maria boss in CEN, `BIN/CENP.BIN` (`mods/sotn-ultimate/tools/build_cenp.sh`), is
 CEN's own sources with `-DMOD_CENP` plus `src/st/cen_psp/e_maria*.c` and
@@ -810,8 +920,8 @@ CEN's own sources with `-DMOD_CENP` plus `src/st/cen_psp/e_maria*.c` and
 
 ### 10. Upstream files touched
 
-These are the tracked files that differ from `698aab2`. All mod code is under
-`MOD_SATURN` / `MOD_GODSPEED` (or a narrower switch). Where a file's whole
+These are the main tracked files that differ from upstream. All mod code is under
+`MOD_ULTIMATE` / `MOD_GODSPEED` (or a narrower switch). Where a file's whole
 blocks moved to `mods/sotn-ultimate` (section 0), what is listed here is in
 the included header.
 
@@ -822,7 +932,7 @@ the included header.
 | `.gitignore` | Ignores generated mod headers, builder output and atlases (section 9). |
 | `README.md` | A short pointer to the mod, in front of the upstream README. |
 | `mods/sotn-ultimate/README.md` | This file: the discs, building, tests, these notes, licence, credits. |
-| `config/disk.us.lba` | The 18 new disc files (section 5). |
+| `config/disk.us.lba` | The new disc files (section 5). |
 | `tools/builds/gen.py` | Links `mods/sotn-ultimate/config/mod_rel_syms.*` (stale absolute splat symbols). |
 | `tools/dirt_patcher.py` | `SOTN_MOD_NO_DIRT` skip (retail dirt would land on moved data). |
 | `tools/sotn-assets/mods/lba.go` | `OFF_BIN_*` / `LEN_BIN_*` for the new files. |
@@ -905,7 +1015,7 @@ the included header.
 | `src/st/no1/*` | The optional cut Ghost (`MOD_OUTER_WALL_GHOST`). |
 | `src/st/no3/*` | Richter's and Maria's horse ride, Death's music, first-room layout; the Entrance shaft to the Garden on the first visit too (as the Saturn's STAGE_0X), the forest run on row 46, the moved save room. |
 | `src/st/cen/*` | Saturn Maria boss fight; `MOD_CENP` hooks. |
-| `src/st/cen_psp/*` | PS1 build of the PSP boss (`MOD_CENP_BOSS`); its glue is `mods/sotn-ultimate/src/maria_psp/mod_cenp.c`. |
+| `src/st/cen_psp/*` | PS1 build of the PSP boss (`MOD_CENP_BOSS`); its glue is `mods/sotn-ultimate/src/characters/maria_psp/mod_cenp.c`. |
 | `src/st/lib/e_shop.c` | Saturn 164-entry bestiary list. |
 | `src/st/{np3,no3,rno3}/e_breakable.c` | Saturn candle tables (retail tables kept in place). |
 | `src/st/no0/e_slinger.c`, `src/st/rnz0/e_bitterfly.c` | Bodies moved to `src/st/e_slinger.h` / `e_bitterfly.h` so the new stages can share them. |
@@ -916,7 +1026,7 @@ the included header.
 | `src/st/top/post_richter_cutscene.c` | Kneeling Richter in the coat. |
 | `*/cutscene.c`, `*/e_cutscene_dialogue.c` in `bo2`, `bo5`, `bo6`, `mar`, `rbo2`, `rbo6`, `dai`, `dre`, `lib`, `no3`, `no4`, `nz0`, `rcen`, `sel`, `st0`, `top`, `cen` | Include `mod_psp_script.h` (the PSP script copies) and room for overflow lines. |
 
-For the exact list, run `git diff --stat 698aab2`.
+For the exact list, run `git diff --stat 4a5c289`.
 
 ### 11. The builder (`mods/sotn-ultimate/tools/builder`)
 
@@ -928,9 +1038,9 @@ release build and the tests, and in the page.
 
 | Script | Does |
 |---|---|
-| `node/make_hollow.ts FULL.bin US_TRACK1.bin SATURN.bin PSP.iso OUTDIR` | Release side. It blanks every Saturn or PSP span of the full image and writes the xdelta3 patch from the US Track 1 to that "hollow" image (`-S none`), plus `manifest.json`. There are three kinds of span. File spans lose their user data and EDC/ECC. XA spans are re-encoded exactly as the builder will make them and located in XA_STR1. Array spans are the generated C arrays inside compiled files (`node/array_spans.ts`). A final sweep removes any remaining Saturn or PSP byte runs. |
+| `node/make_hollow.ts FULL.bin US_TRACK1.bin SATURN.bin PSP.iso JP_TRACK1.bin OUTDIR` | Release side. It blanks every span of the full image made from the Saturn, PSP or patched Japanese disc and writes the xdelta3 patch from the US Track 1 to that "hollow" image (`-S none`), plus `manifest.json`. There are three kinds of span. File spans lose their user data and EDC/ECC. XA spans are re-encoded exactly as the builder will make them and located in XA_STR1. Array spans are the generated C arrays inside compiled files (`node/array_spans.ts`). A final sweep removes any remaining Saturn or PSP byte runs. |
 | `node/make_builder_page.ts PATCHDIR OUT.html` | Joins `web/builder.html`, the bundled modules (`node/bundle.ts` strips types into one classic script, so the page works from `file://`) and the manifest. The page holds no game data. |
-| `node/build_disc.ts PATCHDIR PS1.bin SATURN.bin PSP.iso OUT.bin` | Runs the page's whole flow (`src/build.ts`) from Node: identify the discs, apply the patch (`src/vcdiff.ts`), fill each span from the Saturn and PSP discs, then check each span and the whole disc against the manifest's MD5s. |
+| `node/build_disc.ts PATCHDIR PS1.bin SATURN.bin PSP.iso JP_TRACK1.bin OUT.bin` | Runs the page's whole flow (`src/build.ts`) from Node: identify the discs, apply the patch (`src/vcdiff.ts`), fill each span from the other three discs, then check each span and the whole disc against the manifest's MD5s. |
 
 Parity tests:
 
@@ -942,20 +1052,23 @@ Parity tests:
 - `test_sector.ts` recomputes EDC/ECC.
 - `test_*.cjs` run the bundled `dist/builder_core.js` the way the page runs it.
 
-`mods/sotn-ultimate/tools/make_release.sh PS1_TRACK1.bin SATURN_TRACK1.bin PSP.iso OUTDIR`
+`mods/sotn-ultimate/tools/make_release.sh PS1_TRACK1.bin SATURN_TRACK1.bin PSP.iso JP_TRACK1.bin OUTDIR`
 does the whole release:
 
 1. `build_disc.sh`, which builds the full disc.
 2. `make_hollow.ts`, which writes the patch and manifest.
 3. `make_builder_page.ts`, which writes `builder.html`.
-4. `build_disc.ts` on the three discs. Its result must be the release disc,
+4. `build_disc.ts` on the four discs. Its result must be the release disc,
    matching the manifest's MD5.
+5. `test_builder_bundle.cjs`, the same through the page's own bundle.
+6. `rt_leak_scan.py`: none of the retranslation's text is in the patch.
 
 `mods/sotn-ultimate/tools/build_disc.sh` runs every generator, balances the DRA pads, builds
 the extra overlays and files, and runs `make disk`. It then runs the checks:
 `check_dra_layout.sh`, `check_cd_lba.py`, `check_no_dirt.sh`,
 `check_stage_data.py`, `check_status_shift.py`, `check_text_packs.py`,
-`check_psp_dub.py`, `check_abs_syms.py`, `check_weapon_hands.py`. Output
+`check_psp_dub.py`, `check_abs_syms.py`, `check_weapon_hands.py`,
+`check_music_loops.py`, `check_bss_align.py`, `check_credits_roll.py`. Output
 goes to `build/sotn_ultimate.bin` (or `$MOD_OUT`).
 
 ## Licence
@@ -978,7 +1091,7 @@ affiliated with or endorsed by Konami.
   it, this mod would not exist.
 - Xeeynamo: the upstream `mods/mariapsp-forpsx` mod (sotn-decomp #2638),
   the first playable PSP Maria on the PS1. This mod's PSP Maria glue
-  (`src/maria_psp/mar2.c`) is adapted from its `maria.c`.
+  (`src/characters/maria_psp/mar2.c`) is adapted from its `maria.c`.
 - sozud: upstream's `tools/maria-sfx` and the PSP Maria's voice support
   (sotn-decomp #3457), which this mod uses for her PSP voice.
 - Knight0fDragon: the Saturn English fan translation (v1.021), the source of
@@ -990,5 +1103,22 @@ affiliated with or endorsed by Konami.
   used with their permission.
 - Sakitoshi: Saturn Maria's Circle kick / Triangle backdash layout, first
   made in his fork of this mod (adopted in v1.4).
+- gledson999: Richter's Spin Kick, Double Jump and Soul Fly
+  (`src/characters/richter/ric_moves.c`), from his own mod, used with his
+  permission.
+- paul_met: the Quality Hack, whose code values and area tiles the Screen: Full
+  option is made from, used with his permission.
+- aquagon (Gerardo), [sotn-ultimate-v2](https://github.com/aquagon-drag/sotn-ultimate-v2):
+  the Bestiary, the priest's and the familiars' subtitles, the Saturn hand item
+  order and several fixes, ported from his add-on.
+- Gemini (hacking), throughhim413 (translation) and Tom (editing), for the
+  Alternate: Script = Retrans is their English retranslation of the PlayStation
+  version ([romhacking.net #1427](https://www.romhacking.net/translations/1427/)),
+  with some lines reworded, re-broken or shortened to fit by aquagon. It is
+  made from the player's own patched disc.
+- Soldjermon: his PS1-proportioned rips of the Saturn areas (The Spriters
+  Resource), the reference for the Gardens' and the Prisons' narrowing. Only
+  numbers measured on them are here, none of his art.
+- Paulo_Ricardo92: testing.
 - The Castlevania Wiki (Fandom): reference for the Saturn-only items.
 - Redump: the reference checksums.

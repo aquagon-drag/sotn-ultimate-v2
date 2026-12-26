@@ -15,14 +15,14 @@ u8 aPbav_1[] = {
 #include GEN_VERSION(vh_3.h)
 };
 
-#if defined(MOD_SATURN_AUDIO)
+#if defined(MOD_ULTIMATE_AUDIO)
 #include "../../mods/sotn-ultimate/src/audio/sound_mod_music.h"
 #else
 #define XA_CONFIG(i) g_XaMusicConfigs[i]
 #endif
 
 // files included as headers as data should not be aligned by 4
-#if !defined(VERSION_PC)
+#ifndef PLATFORM_PSYZ
 __asm__(".pushsection .data\n"
         ".globl aPqes_1\n"
         "aPqes_1:\n"
@@ -34,6 +34,10 @@ __asm__(".pushsection .data\n"
         "aPqes_0:\n"
         ".incbin \"assets/dra/sd_eve2.seq\"\n"
         ".popsection\n");
+#endif
+
+#if VERSION == VER_JP12
+u8 D_800BD1E4 = 0;
 #endif
 
 s16 g_CdVolumeTable[] = {
@@ -56,12 +60,19 @@ static s16 D_800BD17C[][2] = {
 s32 g_DebugEnabled = 0;
 s32 D_800BD1C4 = 0;
 
-#ifdef VERSION_US
+#if IS_VER_INTL
 s32 g_VabAddrs[] = {0x00001010, 0x00042CC0, 0x00050E50,
                     0x00060A40, 0x00060A40, 0x00060A40};
-#else // VERSION_HD
+#else
 s32 g_VabAddrs[] = {0x00001010, 0x00042CC0, 0x00050E90,
                     0x00060D40, 0x00060D40, 0x00060D40};
+#endif
+
+#if defined(MOD_ULTIMATE)
+// the PSP Maria's voice lines' DRA sound index (0x6F9-0x708)
+#define MOD_MAR_LINE(x) ((u16)((x) - (0x6F9 - SFX_START)) < 16)
+// their sound mode (unused in retail): a free pair of their own
+#define MOD_SFX_MODE_MAR_LINE 4
 #endif
 
 void func_80131EBC(const char* str, s16 id) { D_80138784[id + 1] = str; }
@@ -78,7 +89,7 @@ void UnMuteCd(void) {
     D_8013B694++;
 }
 
-#if defined(MOD_SATURN_AUDIO)
+#if defined(MOD_ULTIMATE_AUDIO)
 #include "../../mods/sotn-ultimate/src/audio/sound_mod_pause_cd.h"
 #endif
 
@@ -122,6 +133,38 @@ void func_80131FCC(void) {
     }
     D_8013B680 = 0;
 }
+
+#if VERSION == VER_JP12
+u8 DoCdCommandF(u_char com, u_char* param, u_char* result) {
+    g_CdCommandStatus = CdSync(CdlNop, g_CdCommandResult);
+
+    if (D_800BD1E4 == CdlGetlocL) {
+        if (g_CdCommandStatus != CdlComplete) {
+            CdControlF(CdlNop, NULL);
+            D_8013B680 = 2;
+            return D_8013B680;
+        }
+    } else if (*g_CdCommandResult & CdlStatShellOpen) {
+        CdControlF(CdlNop, NULL);
+        D_8013B680 = 2;
+        return D_8013B680;
+    } else if (*g_CdCommandResult & CdlStatSeekError) {
+        CdControlF(CdlNop, NULL);
+        D_8013B680 = 2;
+        return D_8013B680;
+    }
+
+    if (g_CdCommandStatus == CdlComplete) {
+        CdControlF(com, param);
+        D_800BD1E4 = com;
+        D_8013B680 = 0;
+        return D_8013B680;
+    }
+
+    D_8013B680 = 1;
+    return D_8013B680;
+}
+#endif
 
 u8 DoCdCommand(u_char com, u_char* param, u_char* result) {
 #if defined(MOD_DRA_STRIP) // g_CdCommandStatus: read only here (now a local)
@@ -477,7 +520,7 @@ void CdSoundCommand4(void) {
     case 0:
         D_801390A0 = 1;
         g_CurrentXaConfigId = g_QueuedXaBgmId;
-#ifdef VERSION_HD
+#if REGION == REGION_JP
         if (g_QueuedXaBgmId < 0x3D) {
 #else
         if (g_QueuedXaBgmId < 0x40) {
@@ -533,6 +576,23 @@ void CdSoundCommand4(void) {
         break;
 
     case 7:
+#if VERSION == VER_JP12
+        if (DoCdCommandF(CdlNop, NULL, NULL) == 0) {
+            g_CdSoundCommandStep++;
+        }
+        break;
+
+    case 8:
+        CdSync(CdlNop, g_CdCommandResult);
+        if (*g_CdCommandResult & CdlStatSeek) {
+            g_CdSoundCommandStep--;
+        } else {
+            g_CdSoundCommandStep++;
+        }
+        break;
+
+    case 9:
+#else
         if (DoCdCommand(CdlNop, NULL, g_CdCommandResult) == 0) {
             if ((*g_CdCommandResult & CdlStatSeek) == 0) {
                 g_CdSoundCommandStep++;
@@ -541,6 +601,7 @@ void CdSoundCommand4(void) {
         break;
 
     case 8:
+#endif
         SsSetSerialAttr(SS_SERIAL_A, SS_MIX, SS_SON);
         D_8013AEF4 = VSync(-1);
         g_PlayingXaBgmId = g_CurrentXaConfigId;
@@ -560,6 +621,12 @@ void CdSoundCommand4(void) {
 void CdSoundCommand6(void) {
     u32 cd_pos;
 
+#if defined(MOD_ULTIMATE)
+    // the loop cache (mods/sotn-ultimate/src/audio/xa_loop.c)
+    if (MOD_RES_XA_LOOP()) {
+        return;
+    }
+#endif
     switch (g_CdSoundCommandStep) {
     case 0:
         D_801390A0 = 1;
@@ -583,6 +650,23 @@ void CdSoundCommand6(void) {
         break;
 
     case 3:
+#if VERSION == VER_JP12
+        if (DoCdCommandF(CdlNop, NULL, NULL) == 0) {
+            g_CdSoundCommandStep++;
+        }
+        break;
+
+    case 4:
+        CdSync(CdlNop, g_CdCommandResult);
+        if (*g_CdCommandResult & CdlStatSeek) {
+            g_CdSoundCommandStep--;
+        } else {
+            g_CdSoundCommandStep++;
+        }
+        break;
+
+    case 5:
+#else
         if (DoCdCommand(CdlNop, NULL, g_CdCommandResult) == 0) {
             if ((*g_CdCommandResult & CdlStatSeek) == 0) {
                 g_CdSoundCommandStep++;
@@ -591,6 +675,7 @@ void CdSoundCommand6(void) {
         break;
 
     case 4:
+#endif
         D_8013AEF4 = VSync(-1);
         D_8013AE90 = XA_CONFIG(D_8013845C + 1).unk228;
         SetReverbDepth(g_ReverbDepth);
@@ -863,6 +948,23 @@ void CdSoundStartXaPlayback(void) {
         break;
 
     case 5:
+#if VERSION == VER_JP12
+        if (DoCdCommandF(CdlNop, NULL, NULL) == 0) {
+            g_CdSoundCommandStep++;
+        }
+        break;
+
+    case 6:
+        CdSync(CdlNop, g_CdCommandResult);
+        if (*g_CdCommandResult & CdlStatSeek) {
+            g_CdSoundCommandStep--;
+        } else {
+            g_CdSoundCommandStep++;
+        }
+        break;
+
+    case 7:
+#else
         if (DoCdCommand(CdlNop, NULL, g_CdCommandResult) == 0) {
             if ((*g_CdCommandResult & CdlStatSeek) == 0) {
                 g_CdSoundCommandStep++;
@@ -871,6 +973,7 @@ void CdSoundStartXaPlayback(void) {
         break;
 
     case 6:
+#endif
         D_8013AEF4 = VSync(-1);
         SsSetSerialAttr(SS_SERIAL_A, SS_MIX, SS_SON);
         D_8013AE90 = D_8013B5F4[g_CdSoundCommand16 - 1].unk8;
@@ -878,7 +981,11 @@ void CdSoundStartXaPlayback(void) {
         g_CdSoundCommandStep++;
         break;
 
+#if VERSION == VER_JP12
+    case 8:
+#else
     case 7:
+#endif
         if (g_CdVolume < g_XaMusicVolume) {
             g_CdVolume += 12;
         }
@@ -889,7 +996,11 @@ void CdSoundStartXaPlayback(void) {
         SetCdVolume(0, g_CdVolume, g_CdVolume);
         break;
 
+#if VERSION == VER_JP12
+    case 9:
+#else
     case 8:
+#endif
         g_CdSoundCommand16--;
         D_801390A0 = 0;
         D_8013980C = 0;
@@ -905,7 +1016,9 @@ void CdSoundStartXaPlayback(void) {
     }
 }
 
+#if VERSION < VER_JP12
 const u32 padding_CdSoundCommand14 = 0;
+#endif
 
 void func_80133FCC(void) {
     if (g_PlayingXaBgmId == 0) {
@@ -915,7 +1028,7 @@ void func_80133FCC(void) {
     if (D_801390A0 != 0) {
         return;
     }
-#ifdef MOD_SATURN
+#ifdef MOD_ULTIMATE
     // Saturn port: not while a file loads (UpdateCd): the end's CdlPause
     // (CdFadeOut2) or loop's Setloc + ReadN (CdSoundCommand6) would take
     // the drive from the read, which then never ends. The PSP / JP dubs'
@@ -1306,11 +1419,13 @@ void ExecSoundCommands(void) {
             continue;
         }
 
-#ifdef VERSION_HD
+#ifdef PLATFORM_PSYZ
+        if (id > 0x300 && id < 0x535) {
+#elif REGION == REGION_JP
         if (id > 0x300 && id < 0x531) {
-#elif defined(VERSION_PSP)
+#elif TARGET == TARGET_PSP
         if (id > 0x300 && id < 0x532) {
-#elif defined(MOD_SATURN)
+#elif defined(MOD_ULTIMATE)
         if (id > 0x300 && id < 0x300 + MOD_XA_RETAIL_CONFIGS + MOD_XA_CONFIGS) {
 #else
         if (id > 0x300 && id < 0x533) {
@@ -1434,6 +1549,13 @@ void ExecSoundCommands(void) {
             break;
 
         case SET_KEY_ON_20_21:
+#if defined(MOD_ULTIMATE)
+            // (SOTN Ultimate: the PSP Maria's lines are not resumed, only
+            // the loops: the rain, the prologue's ambience)
+            if (MOD_MAR_LINE(g_CurSfxId20_21)) {
+                g_CurSfxId20_21 = 0;
+            }
+#endif
             if (g_CurSfxId20_21 != 0) {
                 KeyOnChannels20_21();
             }
@@ -1451,6 +1573,11 @@ void ExecSoundCommands(void) {
             break;
 
         case SET_KEY_ON_22_23:
+#if defined(MOD_ULTIMATE)
+            if (MOD_MAR_LINE(g_CurSfxId22_23)) {
+                g_CurSfxId22_23 = 0;
+            }
+#endif
             if (g_CurSfxId22_23 != 0) {
                 KeyOnChannels22_23();
             }
@@ -1474,7 +1601,7 @@ void ExecSoundCommands(void) {
 
         case SET_UNK_0B:
             AddCdSoundCommand(CD_SOUND_COMMAND_FADE_OUT_2);
-#ifdef VERSION_PSP
+#if TARGET == TARGET_PSP
             func_psp_0892A620(0, false);
             func_psp_0892A620(1, false);
 #endif
@@ -1484,7 +1611,7 @@ void ExecSoundCommands(void) {
 
         case SET_UNK_0C:
             AddCdSoundCommand(CD_SOUND_COMMAND_FADE_OUT_2);
-#ifdef VERSION_PSP
+#if TARGET == TARGET_PSP
             func_psp_0892A620(0, false);
             func_psp_0892A620(1, false);
 #endif
@@ -1702,6 +1829,26 @@ void func_8013572C(s16 arg0, u16 volume, s16 distance) {
         }
     } else {
         switch (g_SfxData[arg0].mode) {
+#if defined(MOD_ULTIMATE)
+        case MOD_SFX_MODE_MAR_LINE:
+            // SOTN Ultimate: the PSP Maria's voice lines (0x6F9-0x708, this
+            // mode set for her: mods/sotn-ultimate/src/disc/cd_mod_files.h
+            // ModMarSfxPrio) on a pair of their own, apart from her attacks'
+            // sounds: 20/21 while free, else 22/23, else the shared 12-19. A
+            // pair is busy while its second voice sounds (key status not 0:
+            // libsnd's key-ons read 2, never SPU_ON; DRA's own 12-19 test
+            // is the same, func_80136010): the rain,
+            // the Saturn stages' loop cache, the waterfall, the elevator are
+            // stereo; her lines are mono (their second voice a blank that
+            // ends at once)
+            if (g_KeyStatus[21] == 0) {
+                goto mod_mar_20_21;
+            }
+            if (g_KeyStatus[23] != 0) {
+                goto mod_mar_12_19;
+            }
+            // fallthrough: 22/23
+#endif
         case SFX_MODE_CHANNELS_22_23:
             g_CurSfxId22_23 = arg0;
             if (volume == 0xFFFF) {
@@ -1714,6 +1861,9 @@ void func_8013572C(s16 arg0, u16 volume, s16 distance) {
             break;
 
         case SFX_MODE_CHANNELS_20_21:
+#if defined(MOD_ULTIMATE)
+        mod_mar_20_21:
+#endif
             g_CurSfxId20_21 = arg0;
             if (volume == 0xFFFF) {
                 g_CurSfxVol20_21 = 0x7F;
@@ -1730,6 +1880,9 @@ void func_8013572C(s16 arg0, u16 volume, s16 distance) {
             break;
 
         case SFX_MODE_CHANNELS_12_19:
+#if defined(MOD_ULTIMATE)
+        mod_mar_12_19:
+#endif
             g_CurSfxVol12_19 =
                 (g_SfxVolumeMultiplier * g_SfxData[arg0].volume) >> 7;
             if (volume == 0xFFFF) {

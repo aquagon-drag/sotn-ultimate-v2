@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #include <stage.h>
 
-#if defined(MOD_MAIN_TEXT_ADDR) && defined(VERSION_US) && !defined(VERSION_PSP) &&  \
+#if defined(MOD_MAIN_TEXT_ADDR) && VERSION == VER_US && TARGET != TARGET_PSP &&  \
     !defined(VERSION_BETA)
 // SOTN Ultimate: the shared copy in the boot executable (include/
 // game_mod.h MOD_MAIN_TEXT_ADDR; the RT 8 px font under Script = Retrans)
@@ -40,7 +40,7 @@ void BottomCornerText(u8* str, u8 leftAlign) {
             }
         }
         *chIdx++ = ch;
-#if defined(VERSION_US) && !defined(VERSION_BETA)
+#if REGION != REGION_JP
         if (ch) {
             xPos++;
         }
@@ -95,7 +95,7 @@ void BottomCornerText(u8* str, u8 leftAlign) {
         prim->g0 = prim->g1 = 0x5F;
     }
 
-#if !defined(VERSION_US) || defined(VERSION_BETA)
+#if REGION == REGION_JP
     textWidth <<= 3;
 #endif
 
@@ -174,7 +174,13 @@ void BottomCornerText(u8* str, u8 leftAlign) {
             prim->y0 = 0xD4;
             prim = prim->next;
         }
-#if !defined(VERSION_US) || defined(VERSION_BETA)
+#if REGION != REGION_JP
+        if (ch) {
+            xPos2 += 8;
+        } else {
+            xPos2 += 4;
+        }
+#else
         ch = *chIdx++;
         if (ch) {
             prim->tpage = 0x1E;
@@ -192,12 +198,6 @@ void BottomCornerText(u8* str, u8 leftAlign) {
             xPos2 += 12;
         } else {
             xPos2 += 8;
-        }
-#else
-        if (ch) {
-            xPos2 += 8;
-        } else {
-            xPos2 += 4;
         }
 #endif
     }

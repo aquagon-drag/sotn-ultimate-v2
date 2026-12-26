@@ -15,7 +15,7 @@ static u8 g_eRedDoorUV[][8] = {
     {0xA8, 0x88, 0xA8, 0x88, 0x21, 0x21, 0x5F, 0x5F},
 };
 
-#if defined(MOD_SATURN) && defined(MOD_RED_DOOR_WARP)
+#if defined(MOD_ULTIMATE) && defined(MOD_RED_DOOR_WARP)
 // SOTN Ultimate add-on: a cross-castle warp lands at a warp room's door
 // (src/castle/warp_picker.h, MOD_DUB_STATE->warpTo until he has landed):
 // not an arrival through it
@@ -24,15 +24,15 @@ static u8 g_eRedDoorUV[][8] = {
 #define RED_DOOR_ARRIVAL_NEAR(self) EntityIsNearPlayer(self)
 #endif
 
-static int EntityIsNearPlayer(Entity* self) {
+static s32 EntityIsNearPlayer(Entity* self) {
     s16 distanceX;
-    s16 diffX;
+    s16 dx;
     s16 distanceY;
-    s16 diffY;
+    s16 dy;
 
-    diffX = PLAYER.posX.i.hi - self->posX.i.hi;
-    distanceX = abs(diffX);
-#ifdef STAGE_IS_TEK
+    dx = PLAYER.posX.i.hi - self->posX.i.hi;
+    distanceX = abs(dx);
+#if VERSION < VER_BETA_MAD
     if (distanceX > 24) {
 #else
     if (distanceX > 16) {
@@ -40,8 +40,8 @@ static int EntityIsNearPlayer(Entity* self) {
         return 0;
     }
 
-    diffY = PLAYER.posY.i.hi - self->posY.i.hi;
-    distanceY = abs(diffY);
+    dy = PLAYER.posY.i.hi - self->posY.i.hi;
+    distanceY = abs(dy);
     if (distanceY > 32) {
         return 0;
     }
@@ -150,7 +150,7 @@ void EntityRedDoor(Entity* self) {
         }
         break;
     case 1:
-#if defined(VERSION_BETA) || defined(STAGE_IS_TEK)
+#if VERSION < VER_BETA_HD
         if (PLAYER.step != 1) {
             break;
         }
@@ -167,7 +167,7 @@ void EntityRedDoor(Entity* self) {
             break;
         }
         if ((PLAYER.step != 0x19 || g_PlayableCharacter == PLAYER_ALUCARD) &&
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
             !MOD_SPRINTING() &&
 #endif
             PLAYER.step != 1) {

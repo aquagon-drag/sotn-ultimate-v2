@@ -150,7 +150,7 @@ void EntityRedDoor(Entity* self) {
             break;
         }
         if ((PLAYER.step != 0x19 || g_PlayableCharacter == PLAYER_ALUCARD) &&
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
             !MOD_SPRINTING() &&
 #endif
             PLAYER.step != 1) {
@@ -243,7 +243,7 @@ void EntityRedDoor(Entity* self) {
                 PLAYER.zPriority = g_unkGraphicsStruct.g_zEntityCenter;
             }
             self->step++;
-#ifdef VERSION_PSP
+#if TARGET == TARGET_PSP
             g_Player.demo_timer = 0;
 #endif
         }

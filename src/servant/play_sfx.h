@@ -21,11 +21,7 @@ void ProcessSfxState(Entity* entity) {
         break;
 
     case 2:
-#ifdef SERVANT_PLAY_SFX
-        SERVANT_PLAY_SFX(entity->params); // mod_sub_api.h
-#else
         g_api.PlaySfx(entity->params);
-#endif
         entity->step++;
         break;
 
@@ -42,7 +38,7 @@ void ProcessSfxState(Entity* entity) {
         break;
 
     case 5:
-#ifdef VERSION_PSP
+#if TARGET == TARGET_PSP
         if (D_8003C708.flags & FLAG_UNK_20 || D_8003C708.flags & FLAG_UNK_40) {
 #else
         if (LOW(D_8003C708.flags) & (FLAG_UNK_20 | FLAG_UNK_40)) {

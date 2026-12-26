@@ -1,40 +1,26 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# SOTN Ultimate add-on: the pause menu Bestiary's screen
-# (mods/sotn-ultimate/src/menu/bestiary.c) -> 12 sectors after charmenu.c's
-# in build/us/ARC_F2.BIN (game_mod.h OFF_BIN_BESTIARY). Run after
-# build_charmenu.sh, which appends its 12 sectors after MOD_ARC_F_LEN.
+# SOTN Ultimate: the pause menu Bestiary's screen (a port of Gerardo
+# (aquagon)'s: mods/sotn-ultimate/src/bestiary/bestiary.c) (Richter's and
+# the Marias'; Alucard's: build_bestiary_alu.sh) -> build/us/ARC_F2.BIN (build_disc.sh appends it there, after
+# build_charmenu.sh's 12 sectors and credits.bin's).
 #
-# sysopt.c (bestiary_menu.h) reads it into the familiar's code area
-# (bestiary_blob.h MOD_BEST_ADDR) when the Bestiary opens: linked there
-# against DRA's symbols, header first, no .bss, at most MOD_BEST_SIZE bytes.
-# Run after DRA's final link (build_disc.sh checks the addresses again).
+# The resident (src/bestiary/bestiary_row.c) reads it into the demo-key and
+# save buffers (bestiary.h MOD_BEST_ADDR) when the Bestiary opens: linked
+# there against DRA's symbols, header first, no .bss, at most MOD_BEST_SIZE
+# bytes. Its sector in ARC_F2.BIN goes to build/us/mod/bestiary/best_loc.h
+# for the resident (so run it before build_resident.sh, with
+# build_charmenu.sh's and the credits' parts already in ARC_F2.BIN; usage:
+# build_bestiary.sh [--append]: --append adds the file to ARC_F2.BIN).
 set -euo pipefail
 cd "$(dirname "$0")/../../.."
 OUT=build/us/mod/bestiary
 mkdir -p "$OUT"
-H=mods/sotn-ultimate/include/game_mod.h
-B=mods/sotn-ultimate/src/menu/bestiary_blob.h
+B=mods/sotn-ultimate/src/bestiary/bestiary.h
 num() { grep -hoE "#define $1 0x[0-9A-Fa-f]+" "$2" | awk '{print $3}'; }
 ADDR=$(num MOD_BEST_ADDR $B)
 MAGIC=$(num MOD_BEST_MAGIC $B)
-SIZE=$(num MOD_BEST_SIZE $H)
-LEN=$(num MOD_ARC_F_LEN $H)
-CMSIZE=24576 # (build_charmenu.sh: g_Pix[1..3])
-if [ "$((ADDR))" -ne "$(($(num MOD_BEST_OVL_ADDR $H)))" ]; then
-    echo "FAIL bestiary: MOD_BEST_ADDR is not game_mod.h's MOD_BEST_OVL_ADDR"; exit 1
-fi
-# LIB.BIN's chunks (the screen's description reads, demo-key loads too) must
-# not use MOD_BEST_OVL or MOD_CHARMENU_OVL as their index
-LIBOFF=$(grep -hoE "#define ST_LIB_BIN_OFF 0x[0-9A-Fa-f]+" include/lba_us.h | awk '{print $3}')
-LIBLEN=$(grep -hoE "#define ST_LIB_BIN_LEN 0x[0-9A-Fa-f]+" include/lba_us.h | awk '{print $3}')
-DEMO=$(num MOD_TEXT_DEMOKEY_LBA $H)
-lo=$(( (LIBOFF - DEMO) >> 2 )); hi=$(( (LIBOFF - DEMO + (LIBLEN + 0x7FF) / 0x800) >> 2 ))
-for o in $(($(num MOD_BEST_OVL $H))) 126; do
-    if [ "$o" -ge "$lo" ] && [ "$o" -le "$hi" ]; then
-        echo "FAIL bestiary: LIB.BIN's chunk indices $lo..$hi include $o"; exit 1
-    fi
-done
+SIZE=$(num MOD_BEST_SIZE $B)
 
 # the description tables in LIB.BIN: their addresses in the built stlib.elf
 lib_sym() {
@@ -42,36 +28,31 @@ lib_sym() {
 }
 BEST_DEFS=""
 for p in BEST_LIB_DESC:D_us_80180FB4 BEST_LIB_DESC_S:g_ModLibDesc \
-    BEST_LIB_DESC_P:g_ModLibDescPsp BEST_LIB_RT:g_ModLibRtDesc \
-    BEST_LIB_RT_S:g_ModLibRtDescSat; do
+    BEST_LIB_DESC_P:g_ModLibDescPsp; do
     a=$(lib_sym "${p#*:}")
-    case "${p%%:*}" in BEST_LIB_RT*) a=${a:-0} ;; esac
     if [ -z "$a" ]; then
         echo "FAIL bestiary: ${p#*:} not in build/us/stlib.elf"; exit 1
     fi
     BEST_DEFS="$BEST_DEFS -D${p%%:*}=${a}u"
 done
-BEST_RT_W=$(cd mods/sotn-ultimate/tools && python3 -c "import text_rt as t; print(t.rt8_width(t.to_s('Bestiary')) if t.rt8_on() else 64)")
-BEST_DEFS="$BEST_DEFS -DBEST_RT_W=$BEST_RT_W"
 
-python3 mods/sotn-ultimate/tools/gen_best_desc.py "$OUT"
+python3 mods/sotn-ultimate/tools/gen_best_desc.py "$OUT" --no-rt
 VERSION=us mipsel-linux-gnu-cpp $BEST_DEFS -I"$OUT" -Iinclude -Iinclude/psxsdk -Isrc/dra -lang-c \
     -undef -Wall -fno-builtin -Dmips -D__GNUC__=2 -D__OPTIMIZE__ -D__mips__ -D__mips \
     -Dpsx -D__psx__ -D__psx -D_PSYQ -D__EXTENSIONS__ -D_MIPSEL -D_LANGUAGE_C \
     -DLANGUAGE_C -DNO_LOGS -DHACKS -DUSE_INCLUDE_ASM -D_internal_version_us -DSOTN_STR \
-    mods/sotn-ultimate/src/menu/bestiary.c | tools/sotn_str/target/release/sotn_str process |
-    iconv --from-code=UTF-8 --to-code=Shift-JIS |
+    mods/sotn-ultimate/src/bestiary/bestiary.c | tools/sotn_str/target/release/sotn_str process --sjis |
     bin/cc1-psx-26 -G0 -w -funsigned-char -fpeephole -ffunction-cse \
         -fpcc-struct-return -fcommon -fverbose-asm -msoft-float -g -quiet \
         -mcpu=3000 -fgnu-linker -mgas -gcoff -O2 |
-    python3 tools/maspsx/maspsx.py --expand-div --aspsx-version=2.34 |
+    bin/cmaspsx 2.34 |
     mipsel-linux-gnu-as -Iinclude -march=r3000 -mtune=r3000 -no-pad-sections \
         -O1 -G0 -o "$OUT/bestiary.o"
 
 : > "$OUT/syms.txt"
 for s in $(mipsel-linux-gnu-nm -u "$OUT/bestiary.o" | awk '{print $2}'); do
     a=$(mipsel-linux-gnu-nm build/us/dra.elf | awk -v s="$s" '$3==s{print $1}')
-    if [ -z "$a" ]; then
+    if [ -z "$a" ]; then # (main / SDK symbols: config/symbols.us.txt)
         a=$(awk -v s="$s" '$1==s{sub(/;/,"",$3); sub(/^0x/,"",$3); print $3}' config/symbols.us.txt)
     fi
     if [ -z "$a" ] || [ "$(echo "$a" | wc -l)" != 1 ]; then
@@ -90,7 +71,7 @@ SECTIONS {
 }
 LD
 mipsel-linux-gnu-ld -nostdlib --no-check-sections -Map "$OUT/bestiary.map" \
-    -T "$OUT/bestiary.ld" -T config/undefined_syms.us.txt -T "$OUT/syms.txt" \
+    -T "$OUT/bestiary.ld" -T "$OUT/syms.txt" \
     -o "$OUT/bestiary.elf" "$OUT/bestiary.o"
 sz=$(mipsel-linux-gnu-objdump -h "$OUT/bestiary.elf" | awk '$2==".bss"{print $3}')
 if [ -n "$sz" ] && [ $((16#$sz)) -ne 0 ]; then
@@ -104,9 +85,29 @@ fi
 if [ "$size" -gt "$((SIZE))" ]; then
     echo "FAIL bestiary: $size bytes, $((size - SIZE)) over MOD_BEST_SIZE"; exit 1
 fi
-if [ "$(stat -c %s build/us/ARC_F2.BIN)" -ne $((LEN + CMSIZE)) ]; then
-    echo "FAIL bestiary: build/us/ARC_F2.BIN is not MOD_ARC_F_LEN + charmenu long (run build_sysopt.sh, build_charmenu.sh first)"; exit 1
+# its sector in ARC_F2.BIN: after what is there now (the char menu's and
+# the staff roll's parts), sector-aligned
+cur=$(stat -c %s build/us/ARC_F2.BIN)
+if [ $((cur % 0x800)) -ne 0 ]; then
+    echo "FAIL bestiary: build/us/ARC_F2.BIN is not whole sectors ($cur)"; exit 1
 fi
-cat "$OUT/bestiary.bin" >> build/us/ARC_F2.BIN
-truncate -s $((LEN + CMSIZE + SIZE)) build/us/ARC_F2.BIN
-echo "bestiary: $size bytes at $ADDR, $((SIZE - size)) free"
+sec=$((cur / 0x800))
+nsec=$(( (size + 0x7FF) / 0x800 ))
+cat > "$OUT/best_loc.h" <<H
+// Generated by mods/sotn-ultimate/tools/build_bestiary.sh
+#define MOD_BEST_SECTOR $sec // in BIN/ARC_F2.BIN
+#define MOD_BEST_LEN $((nsec * 0x800))
+H
+# (the resident reads it from include/mod/addon.h OFF_BIN_BESTCHAR: right
+# after charmenu.c's 12 sectors; the staff roll's additions are not in this
+# build)
+ARCLEN=$(num MOD_ARC_F_LEN mods/sotn-ultimate/include/mod/alucard_menu.h)
+if [ "$sec" -ne $((ARCLEN / 0x800 + 12)) ]; then
+    echo "FAIL bestiary: ARC_F2.BIN sector $sec, the resident reads $((ARCLEN / 0x800 + 12))"; exit 1
+fi
+if [ "${1:-}" = "--append" ]; then
+    # (all MOD_BEST_SIZE bytes: the resident reads that many)
+    cat "$OUT/bestiary.bin" >> build/us/ARC_F2.BIN
+    truncate -s $((cur + SIZE)) build/us/ARC_F2.BIN
+fi
+echo "bestiary: $size bytes at $ADDR, $((SIZE - size)) free, ARC_F2.BIN sector $sec"

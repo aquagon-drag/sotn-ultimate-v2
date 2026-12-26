@@ -34,13 +34,13 @@ static void CutsceneCameraPan(s16 arg0) {
         g_Tilemap.height = arg0;
     }
 
-#ifdef VERSION_PSP
+#if TARGET == TARGET_PSP
     g_Tilemap.x = 0;
     g_Tilemap.width = 0x300;
 #endif
 }
 
-#ifdef VERSION_PSP
+#if TARGET == TARGET_PSP
 extern s32 E_ID(CUTSCENE);
 
 static void SetTilemap(void) {
@@ -86,7 +86,9 @@ void EntityPlatform(Entity* self) {
 
     switch (self->step) {
     case 0:
-#ifdef VERSION_PSP
+#if TARGET == TARGET_PSP || defined(MOD_ULTIMATE)
+        // (SOTN Ultimate: as the PSP; it unlocks the Librarian's Maria
+        // tactics, lib/e_shop.c LIB_TACTICS)
         g_api.TimeAttackController(
             TIMEATTACK_EVENT_FIRST_MARIA_MEET, TIMEATTACK_SET_VISITED);
 #endif
@@ -97,7 +99,7 @@ void EntityPlatform(Entity* self) {
             self->animCurFrame = 9;
             self->zPriority = 0x80;
 
-#ifndef VERSION_PSP
+#if TARGET != TARGET_PSP
             if (CEN_MARIA_DONE()) {
                 self->step = 9;
             }
@@ -116,7 +118,7 @@ void EntityPlatform(Entity* self) {
             prim->priority = 0x7F;
             prim->drawMode = DRAW_UNK02;
 
-#ifdef VERSION_PSP
+#if TARGET == TARGET_PSP
             if (g_CastleFlags[INVERTED_CASTLE_UNLOCKED]) {
                 self->step = 9;
             } else if (PlayerAlucardMetMaria()) {
@@ -137,7 +139,7 @@ void EntityPlatform(Entity* self) {
                 g_Player.padSim = PAD_BAT;
             } else if (g_Player.status & PLAYER_STATUS_MIST_FORM) {
                 // Strange difference here on PSP, is this a bug?
-#ifdef VERSION_PSP
+#if TARGET == TARGET_PSP
                 g_Player.padSim = PAD_NONE;
 #else
                 g_Player.padSim = PAD_MIST;
@@ -199,7 +201,7 @@ void EntityPlatform(Entity* self) {
             g_api.PlaySfx(SFX_METAL_CLANG_A);
             g_CutsceneFlags |= 1;
             tilemap->height = ((s16)tilemap->scrollY.i.hi + 0x100);
-#ifndef VERSION_PSP
+#if TARGET != TARGET_PSP
             func_8018F8EC(0);
 #endif
         }
@@ -216,7 +218,7 @@ void EntityPlatform(Entity* self) {
             player->posY.i.hi--;
             g_unkGraphicsStruct.shoveY.i.hi--;
         } else {
-#ifdef VERSION_PSP
+#if TARGET == TARGET_PSP
             func_8018F8EC(1);
 #endif
             g_api.PlaySfx(SFX_DOOR_CLOSE_A);
@@ -224,7 +226,7 @@ void EntityPlatform(Entity* self) {
                 g_Player.padSim = PAD_LEFT;
             }
             g_CutsceneFlags |= 4;
-#ifdef VERSION_PSP
+#if TARGET == TARGET_PSP
             self->ext.platformUnk.unk7C = 0;
 #endif
             self->step++;
@@ -242,7 +244,7 @@ void EntityPlatform(Entity* self) {
         CutsceneCameraPan(0x200);
         g_Player.padSim = PAD_NONE;
         g_Player.demo_timer = 1;
-#ifdef VERSION_PSP
+#if TARGET == TARGET_PSP
         if (g_Tilemap.height == 0x200 && g_CutsceneFlags & 8) {
             self->ext.platformUnk.unk7C++;
             if (self->ext.platformUnk.unk7C > 3) {
@@ -267,7 +269,7 @@ void EntityPlatform(Entity* self) {
         break;
 
     case 6:
-#ifdef VERSION_PSP
+#if TARGET == TARGET_PSP
         SetTilemap();
         if (g_CutsceneFlags & 0x200) {
             g_Player.padSim = PAD_NONE;
@@ -298,7 +300,7 @@ void EntityPlatform(Entity* self) {
 #endif
         break;
 
-#ifdef VERSION_PSP
+#if TARGET == TARGET_PSP
     case 10:
         g_Player.padSim = PAD_NONE;
         if (g_Player.status &
@@ -436,7 +438,7 @@ void EntityPlatform(Entity* self) {
     case 8:
         CutsceneCameraPan(0x300);
         if (tilemap->height == 0x300) {
-#ifdef VERSION_PSP
+#if TARGET == TARGET_PSP
             g_Tilemap.y = 0;
 #endif
             self->step++;
@@ -448,7 +450,94 @@ void EntityPlatform(Entity* self) {
         }
         break;
 
-#ifdef VERSION_PSP
+#if defined(MOD_MARIA_BOSS)
+    // Saturn port: the Saturn's Maria fight (its platform's steps 10-13)
+    case 10:
+        // 060DE134: the first script's end (its SET_FLAG(1)) starts the fight,
+        // once the camera's pan is done too: a script skipped while the
+        // elevator still moved started it with a short height, and the
+        // camera stayed below the arena (Gerardo,
+        // aquagon-drag/sotn-ultimate-v2, 7c6586aba)
+        CutsceneCameraPan(0x200);
+        g_Player.padSim = PAD_NONE;
+        g_Player.demo_timer = 1;
+        if ((g_CutsceneFlags & 2) && g_Tilemap.height == 0x200) {
+            g_PauseAllowed = true;
+            // a START that skipped the dialogue ends the script this frame:
+            // used up here, or the engine's pause check (later in the frame)
+            // opened the pause menu with it
+            g_pads[0].tapped &= ~PAD_START;
+            g_unkGraphicsStruct.pauseEnemies = 0;
+            g_ModMariaFight = 1;
+            func_8018F8EC(1);
+            self->step = 11;
+        }
+        break;
+    case 11:
+        // the fight (her death sets step 12)
+        // the PSP's step 6 SetTilemap(): the camera locked on the room's
+        // middle screen (scroll 0x100) for the whole fight. The Saturn locks
+        // it too: its STAGE_14 func_060DEAE4 sets the bounds to x 0x140-0x280,
+        // y 0x100-0x200 (its 320 px screen) on cutscene flag 2, the room's
+        // 0-0x3C0 back on flag 16 (player report 2026-12-10: the Saturn boss's
+        // camera followed Alucard over the whole room). The PSP Maria's logic's
+        // positions (e_maria.c: 0x146/0x1B9 around 0x180) assume it; with
+        // the camera following Alucard she was pushed to the screen edge
+        // (her x >= 5 clamp) and he stayed 0x80 from it: never far enough
+        // (0x90) to walk, only her mid-range subweapons
+        g_Tilemap.y = 0x100;
+        g_Tilemap.x = 0x100;
+        g_Tilemap.width = 0x200;
+        g_Tilemap.height = 0x200; // (as the PSP's SetTilemap)
+        break;
+    case 12:
+        // 060DE1D8: Alucard walks to the room's middle
+        g_Tilemap.y = 0; // the room's own bounds back (PS1: x 0, y 0, 0x300)
+        g_Tilemap.x = 0;
+        g_Tilemap.width = 0x300;
+        g_PauseAllowed = false;
+        g_unkGraphicsStruct.pauseEnemies = 1;
+        g_Player.padSim = PAD_NONE;
+        if (g_Player.status & PLAYER_STATUS_TRANSFORM) {
+            if (g_Timer & 1) {
+                if (g_Player.status & PLAYER_STATUS_BAT_FORM) {
+                    g_Player.padSim = PAD_BAT;
+                } else if (g_Player.status & PLAYER_STATUS_MIST_FORM) {
+                    g_Player.padSim = PAD_MIST;
+                } else if (g_Player.status & PLAYER_STATUS_WOLF_FORM) {
+                    g_Player.padSim = PAD_WOLF;
+                }
+            }
+        } else if (isPlayerTouching || (g_Player.vram_flag & TOUCHING_GROUND)) {
+            if (posX > 384) {
+                g_Player.padSim = PAD_LEFT;
+            } else {
+                g_Player.padSim = PAD_RIGHT;
+            }
+            self->step = 13;
+        }
+        g_Player.demo_timer = 1;
+        break;
+    case 13:
+        // 060DE28A: there, the platform's floor back (then as retail: the
+        // Holy Glasses at the second script's SET_FLAG(3))
+        if (g_Player.padSim == PAD_LEFT && posX <= 384) {
+            g_Player.padSim = PAD_NONE;
+        }
+        if (g_Player.padSim == PAD_RIGHT && posX > 383) {
+            g_Player.padSim = PAD_NONE;
+        }
+        if (g_Player.padSim == PAD_NONE) {
+            player->posX.i.hi = 384 - tilemap->scrollX.i.hi;
+            g_Player.padSim = PAD_LEFT;
+            self->step = 5;
+            func_8018F8EC(0);
+        }
+        g_Player.demo_timer = 1;
+        break;
+#endif
+
+#if TARGET == TARGET_PSP
     case 20:
         g_PauseAllowed = false;
         if (PlayerAlucardMetMaria()) {
@@ -562,90 +651,7 @@ void EntityPlatform(Entity* self) {
         }
         g_Player.demo_timer = 1;
         break;
-#endif
 
-#if defined(MOD_MARIA_BOSS)
-    // Saturn port: the Saturn's Maria fight (its platform's steps 10-13)
-    case 10:
-        // 060DE134: the first script's end (its SET_FLAG(1)) starts the fight
-        CutsceneCameraPan(0x200);
-        g_Player.padSim = PAD_NONE;
-        g_Player.demo_timer = 1;
-        // and the camera's pan done: a skipped script ends before it, and
-        // step 11's y 0x100 with a short height kept the camera below the
-        // arena (Gerardo, 2026-12-07)
-        if ((g_CutsceneFlags & 2) && g_Tilemap.height == 0x200) {
-            g_PauseAllowed = true;
-            g_unkGraphicsStruct.pauseEnemies = 0;
-            g_ModMariaFight = 1;
-            func_8018F8EC(1);
-            self->step = 11;
-        }
-        break;
-    case 11:
-        // the fight (her death sets step 12)
-        // Saturn fight too (Gerardo, 2026-11-20): her arena (Saturn x
-        // 0x15E-0x262 = SX 0x118-0x1E8) is this middle screen, and her wall
-        // turns test g_Tilemap.x / width as if they were its edges
-        // the PSP's step 6 SetTilemap(): the camera locked on the room's
-        // middle screen (scroll 0x100) for the whole fight. Her fight logic's
-        // positions (e_maria.c: 0x146/0x1B9 around 0x180) assume it; with
-        // the camera following Alucard she was pushed to the screen edge
-        // (her x >= 5 clamp) and he stayed 0x80 from it: never far enough
-        // (0x90) to walk, only her mid-range subweapons
-        g_Tilemap.y = 0x100;
-        g_Tilemap.x = 0x100;
-        g_Tilemap.width = 0x200;
-        g_Tilemap.height = 0x200; // (as the PSP's SetTilemap)
-        break;
-    case 12:
-        // 060DE1D8: Alucard walks to the room's middle
-        g_Tilemap.y = 0; // the room's own bounds back (PS1: x 0, y 0, 0x300)
-        g_Tilemap.x = 0;
-        g_Tilemap.width = 0x300;
-        g_PauseAllowed = false;
-        g_unkGraphicsStruct.pauseEnemies = 1;
-        g_Player.padSim = PAD_NONE;
-        if (g_Player.status & PLAYER_STATUS_TRANSFORM) {
-            if (g_Timer & 1) {
-                if (g_Player.status & PLAYER_STATUS_BAT_FORM) {
-                    g_Player.padSim = PAD_BAT;
-                } else if (g_Player.status & PLAYER_STATUS_MIST_FORM) {
-                    g_Player.padSim = PAD_MIST;
-                } else if (g_Player.status & PLAYER_STATUS_WOLF_FORM) {
-                    g_Player.padSim = PAD_WOLF;
-                }
-            }
-        } else if (isPlayerTouching || (g_Player.vram_flag & TOUCHING_GROUND)) {
-            if (posX > 384) {
-                g_Player.padSim = PAD_LEFT;
-            } else {
-                g_Player.padSim = PAD_RIGHT;
-            }
-            self->step = 13;
-        }
-        g_Player.demo_timer = 1;
-        break;
-    case 13:
-        // 060DE28A: there, the platform's floor back (then as retail: the
-        // Holy Glasses at the second script's SET_FLAG(3))
-        if (g_Player.padSim == PAD_LEFT && posX <= 384) {
-            g_Player.padSim = PAD_NONE;
-        }
-        if (g_Player.padSim == PAD_RIGHT && posX > 383) {
-            g_Player.padSim = PAD_NONE;
-        }
-        if (g_Player.padSim == PAD_NONE) {
-            player->posX.i.hi = 384 - tilemap->scrollX.i.hi;
-            g_Player.padSim = PAD_LEFT;
-            self->step = 5;
-            func_8018F8EC(0);
-        }
-        g_Player.demo_timer = 1;
-        break;
-#endif
-
-#ifdef VERSION_PSP
     case 1000:
         break;
 #else
@@ -672,7 +678,7 @@ void EntityRoomDarkness(Entity* self) {
 
     switch (self->step) {
     case 0:
-#ifdef VERSION_PSP
+#if TARGET == TARGET_PSP
         if (g_CastleFlags[INVERTED_CASTLE_UNLOCKED]) {
             DestroyEntity(self);
             return;
@@ -684,7 +690,7 @@ void EntityRoomDarkness(Entity* self) {
             return;
         }
 
-#ifdef VERSION_PSP
+#if TARGET == TARGET_PSP
         if (g_PlayableCharacter != PLAYER_ALUCARD) {
             DestroyEntity(self);
             return;
@@ -726,7 +732,7 @@ void EntityRoomDarkness(Entity* self) {
 
     case 1:
         if (g_CutsceneFlags & 4) {
-#ifdef VERSION_PSP
+#if TARGET == TARGET_PSP
             if (g_CutsceneFlags & 8) {
                 self->step++;
                 break;
@@ -758,7 +764,7 @@ void EntityRoomDarkness(Entity* self) {
     }
 }
 
-#ifdef VERSION_PSP
+#if TARGET == TARGET_PSP
 static bool PlayerAlucardMetMaria(void) {
     if (g_CastleFlags[MET_MARIA_IN_CEN] &&
         g_PlayableCharacter == PLAYER_ALUCARD) {

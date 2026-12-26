@@ -55,7 +55,7 @@ void func_us_8019F148(Entity* self) {
         break;
 
     case 1:
-#ifdef VERSION_PSP
+#if TARGET == TARGET_PSP
         if ((GetDistanceToPlayerX() < 0x20) &&
             ((player->posY.i.hi - self->posY.i.hi) < 0x50)) {
 #else
@@ -74,7 +74,7 @@ void func_us_8019F148(Entity* self) {
             if (g_Player.status & PLAYER_STATUS_BAT_FORM) {
                 g_Player.padSim = PAD_BAT;
             } else if (g_Player.status & PLAYER_STATUS_MIST_FORM) {
-#ifdef VERSION_PSP
+#if TARGET == TARGET_PSP
                 g_Player.padSim = PAD_NONE;
 #else
                 g_Player.padSim = PAD_MIST;
@@ -84,7 +84,7 @@ void func_us_8019F148(Entity* self) {
             }
             g_Entities[E_AFTERIMAGE_1].ext.afterImage.disableFlag = 0;
             g_Player.demo_timer = 1;
-#ifndef VERSION_PSP
+#if TARGET != TARGET_PSP
             g_Tilemap.height = 0x200;
 #endif
             self->step++;
@@ -99,7 +99,7 @@ void func_us_8019F148(Entity* self) {
                 if (g_Player.status & PLAYER_STATUS_BAT_FORM) {
                     g_Player.padSim = PAD_BAT;
                 } else if (g_Player.status & PLAYER_STATUS_MIST_FORM) {
-#ifdef VERSION_PSP
+#if TARGET == TARGET_PSP
                     g_Player.padSim = PAD_NONE;
 #else
                     g_Player.padSim = PAD_MIST;
@@ -130,7 +130,7 @@ void func_us_8019F148(Entity* self) {
         if (g_Player.padSim == PAD_NONE) {
             player->posX.i.hi = 0x180 - g_Tilemap.scrollX.i.hi;
             self->step++;
-#ifndef VERSION_PSP
+#if TARGET != TARGET_PSP
             g_Tilemap.x = 0x100;
             g_Tilemap.width = 0x200;
 #endif
@@ -147,7 +147,7 @@ void func_us_8019F148(Entity* self) {
                 g_Player.padSim = PAD_RIGHT;
             }
             func_8018F8EC(1);
-#ifndef VERSION_PSP
+#if TARGET != TARGET_PSP
             g_Tilemap.y = 0x100;
 #endif
             g_CutsceneFlags |= 1;
@@ -175,7 +175,7 @@ void func_us_8019F148(Entity* self) {
         break;
 
     case 7:
-#ifdef VERSION_PSP
+#if TARGET == TARGET_PSP
         g_PauseAllowed = 1;
         g_unkGraphicsStruct.pauseEnemies = 0;
         g_Entities[E_AFTERIMAGE_1].ext.afterImage.disableFlag = 1;
@@ -286,8 +286,16 @@ void func_us_8019F5F0(Entity* self) {
         prim->r0 = prim->r1 = prim->r2 = prim->r3 = prim->g0 = prim->g1 =
             prim->g2 = prim->g3 = prim->b0 = prim->b1 = prim->b2 = ++prim->b3;
         if (prim->r0 == 0xFF) {
+#if defined(MOD_ULTIMATE)
+            // Richter / the Marias on Ultimate go on to Shaft and Dracula as
+            // Alucard does (RBO6 skips its scenes for them; DRA's
+            // HandleEnding keeps their ending: 2026-12-01); Classic
+            // ends here as retail
+            if (g_PlayableCharacter != PLAYER_ALUCARD && MOD_PS1_BALANCE()) {
+#else
             if (g_PlayableCharacter != PLAYER_ALUCARD) {
-                D_800978B4 = 4;
+#endif
+                g_EndingVariant = ENDING_RICHTER;
                 g_GameState = Game_Ending;
                 g_GameStep = 0;
             } else {
@@ -331,7 +339,7 @@ void func_us_8019F9C0(Entity* self) {
             prim->drawMode = DRAW_UNK02 | DRAW_HIDE;
             self->animSet = ANIMSET_OVL(1);
             self->animCurFrame = 4;
-#ifdef VERSION_PSP
+#if TARGET == TARGET_PSP
             self->zPriority--;
 #else
             self->zPriority = 0x64;
@@ -384,7 +392,7 @@ void func_us_801B4148_from_bo0(Entity* self) {
         InitializeEntity(g_EInitCommon);
         self->animSet = ANIMSET_OVL(1);
         self->animCurFrame = 6;
-#ifdef VERSION_PSP
+#if TARGET == TARGET_PSP
         self->zPriority -= 2;
 #else
         self->zPriority = 0x63;

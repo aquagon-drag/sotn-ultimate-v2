@@ -29,7 +29,7 @@ void EntityWallGear(Entity* self) {
 
     case 1:
         self->hitboxState = 2;
-#if defined(VERSION_PSP) && !defined(INVERTED_STAGE)
+#if TARGET == TARGET_PSP && !defined(INVERTED_STAGE)
         if (self->params != 1 || self->posY.i.hi >= 97)
 #endif
         {
@@ -133,7 +133,7 @@ void EntitySecretAreaDoor(Entity* self) {
         }
         break;
     }
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
     // Saturn port fix (retail bug): parked open past the room's right edge
     // (step 2), its box (x 264-280) stopped the player before the exit, as
     // the normal stage's (parked at -16) never does: solid only while closed

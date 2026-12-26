@@ -11,7 +11,7 @@
 //   ModMapFrame every frame instead of DrawMapCursor. ModMapFill
 //   (map_note3.c), which SEL calls at every game start, is over the never
 //   called SsUtKeyOn / SsUtKeyOff (MOD_MAP_ADDR3..MOD_MAP_END3), its helpers
-//   ModMapBand / ModMapPct (map_note4.c) over SsUtKeyOffV ... SsUtGetVVol
+//   ModMapBand / ModMapPct (map_note4.c) over SsUtPitchBend ... SsUtGetVVol
 //   (MOD_MAP_ADDR4..MOD_MAP_END4).
 // - Its RAM (ModMapRam) is in the debug font's sprite buffer, 0x80033E10 on
 //   (nothing writes it now): BSS, so SEL fills it at every game start (2C048_mod_player_select.h
@@ -29,7 +29,8 @@
 #define MOD_MAP_END2 0x800116FC  // FntFlush
 #define MOD_MAP_ADDR3 0x80025F10 // ModMapFill (SsUtKeyOn + 8, 16-aligned)
 #define MOD_MAP_END3 0x800264A0  // SsUtKeyOff's end
-#define MOD_MAP_ADDR4 0x80026850 // ModMapBand, ModMapPct (SsUtKeyOffV + 0x14)
+#define MOD_MAP_ADDR4 0x80026960 // ModMapBand, ModMapPct (SsUtPitchBend + 0xC;
+                                 // SsUtKeyOffV before it is the resident's: xa_loop.c)
 #define MOD_MAP_END4 0x80026D4C  // SsUtGetVVol's end
 #define MOD_MAP_RAM 0x80033E10  // after the warp picker's WP_SNAP
 #define MOD_MAP_RAM_END 0x80035E18

@@ -89,7 +89,7 @@ assert struct.unpack_from(">H", lib, LIST - 2)[0] == 0 and     struct.unpack_fro
 
 src = read_src("src/st/collision.h")
 us = [int(x, 16) for x in re.findall(r"0x[0-9A-Fa-f]+", re.search(
-    r"VERSION_US\)\s*static u16 g_testCollEnemyLookup\[\] = \{(.*?)\};",
+    r"REGION != REGION_JP\s*static u16 g_testCollEnemyLookup\[\] = \{(.*?)\};",
     src, re.S).group(1))]
 assert len(us) == 400 and max(us) == RETAIL
 
@@ -142,7 +142,7 @@ out += ["#ifdef MOD_OUTER_WALL_GHOST",
         "    0x%03X, 0xFFFF," % GHOST_ID,
         "#endif"]
 out += ["};", "",
-        "// (the pause menu's Bestiary, src/menu/bestiary_menu.h, reads the",
+        "// (the pause menu's Bestiary, src/pause_menu/bestiary_menu.h, reads the",
         "// descriptions from LIB.BIN on the disc: not in its code)",
         "#ifndef MOD_LIB_NO_DESC",
         "// descriptions of bits %d.. (the PS1 ones are D_us_80180FB4)" % RETAIL,

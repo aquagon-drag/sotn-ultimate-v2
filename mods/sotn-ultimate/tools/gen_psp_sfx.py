@@ -74,8 +74,10 @@ OUT = os.path.join(ROOT, "build/us/SFX_PSP.BIN")
 HDR = os.path.join(ROOT, "src/dra/mod_psp_sfx.h")
 SECTOR = 2048
 SAME = 0.3  # correlation from which a PS1 sample is the PSP's recording
-SKIP_STAGES = {"CEN", "MAR", "TE1", "TE2", "TE3", "TE4"}  # Maria / Saturn
-MODDED = {"NO3": "build/us/SD_ZKNO3"}  # banks a mod tool rewrote
+SKIP_STAGES = {"CEN", "MAR", "TE1", "TE2", "TE3", "TE4", "TE5"}  # Maria / Saturn
+# banks a mod tool rewrote (NP3: builder/node/entrance_cache.ts, its loop
+# cache for Saturn Maria's Entrance music)
+MODDED = {"NO3": "build/us/SD_ZKNO3", "NP3": "build/us/SD_ZKNP3"}
 # The Saturn-only stages' banks (gen_prs_sounds.py, gen_rgdn_sounds.py,
 # gen_rprs_sounds.py: build/us/<name>) copy some PS1 stage tones as they are
 # (gen_gdn_sounds.PS1_TONES, each with its pair, tone + 1): with a dub those
@@ -473,8 +475,9 @@ def stages():
     name is NO0's)"""
     src = open(os.path.join(ROOT, "src/dra/lba_stage.c")).read()
     out = {}  # only the US rows use LBA_NAMES
-    for m in re.finditer(r"LBA_NAMES\(\s*\"[^\"]*\",\s*\"[^\"]*\",\s*\"(\w+)\",\s*(\w+)\)", src):
-        out.setdefault(m.group(2), m.group(1))
+    # (the CEN row's name is upstream's NAME_CEN: "rou" on the PS1)
+    for m in re.finditer(r"LBA_NAMES\(\s*\"[^\"]*\",\s*\"[^\"]*\",\s*(?:\"(\w+)\"|NAME_CEN),\s*(\w+)\)", src):
+        out.setdefault(m.group(2), m.group(1) or "rou")
     assert len(out) > 40, len(out)
     return out
 

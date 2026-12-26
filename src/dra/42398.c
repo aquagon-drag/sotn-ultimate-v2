@@ -3,9 +3,9 @@
 #include "dra_bss.h"
 #include "lba.h"
 
-#if defined(VERSION_US)
+#if IS_VER_INTL
 #define PAD_RESETCOMBO ((PAD_START) | (PAD_SELECT))
-#elif defined(VERSION_HD)
+#elif TARGET != TARGET_PSP
 #define PAD_RESETCOMBO                                                         \
     ((PAD_START) | (PAD_SELECT) | (PAD_L2) | (PAD_R2) | (PAD_L1) | (PAD_R1))
 #endif
@@ -35,11 +35,14 @@ s32 g_GodspeedTapTimer;
 static s32 g_DebugRecordVideoFid;
 #endif
 static s16 D_80136308[128];
-#if defined(VERSION_US)
+#if IS_VER_INTL
 static s32 g_softResetTimer;
 #endif
 
 void VSyncHandler(void);
+#if defined(MOD_ULTIMATE)
+#include "../../mods/sotn-ultimate/src/resident/42398_mod_resident_load.h"
+#endif
 void SsVabClose(short vab_id);
 
 #if defined(MOD_DRA_STRIP)
@@ -59,7 +62,7 @@ void DebugShowWaitInfo(const char* msg) {
     VSync(0);
     PutDrawEnv(&g_CurrentBuffer->draw);
     PutDispEnv(&g_CurrentBuffer->disp);
-#if !defined(VERSION_PSP)
+#if TARGET != TARGET_PSP
     FntFlush(-1);
 #endif
 }
@@ -262,7 +265,7 @@ void DebugCaptureVideo(void) {
 // the difference between the bytes the mod adds and the bytes it drops.
 // mods/sotn-ultimate/tools/check_dra_layout.sh prints the value to use after a
 // build.
-#define MOD_DRA_PAD 104
+#define MOD_DRA_PAD 352
 #if MOD_DRA_PAD > 0 // (a 0-size array with an initializer still takes a word)
 const u8 g_ModDraPad[MOD_DRA_PAD] = {1};
 #endif
@@ -272,7 +275,7 @@ const u8 g_ModDraPad[MOD_DRA_PAD] = {1};
 // and HBlank readouts further down, are only called from the HD/PC parts of
 // DebugUpdate and MainGame. The mod drops them on US to make room (see
 // g_ModDraPad and MOD_DATA_PAD).
-#if !defined(MOD_SATURN)
+#if !defined(MOD_ULTIMATE)
 const char* D_800A0144[] = {
     "normal", "dark", "light", "reverse", "pale",
 };
@@ -399,7 +402,7 @@ void DebugEditColorChannel(s32 colorAdd) {
 #endif
 
 s32 DebugUpdate(void) {
-#if defined(VERSION_HD) || defined(VERSION_PC)
+#if VERSION < VER_JP10 || defined(PLATFORM_PSYZ)
     DebugCaptureScreen();
     DebugCaptureVideo();
     if (g_DebugEnabled) {
@@ -590,7 +593,7 @@ s32 DebugUpdate(void) {
 #endif
 }
 
-#if !defined(MOD_SATURN)
+#if !defined(MOD_ULTIMATE)
 void PrintGpuInfo(void) {
     if (!g_DebugEnabled)
         return;
@@ -699,6 +702,17 @@ void SetGPUBuffRGB(u8 arg0) {
 }
 
 void func_800E34DC(s32 arg0) {
+#if defined(MOD_ULTIMATE)
+    // Screen: Full (game_mod.h MOD_FULL_SCREEN; paul_met's Quality Hack):
+    // rows 0-239 drawn, the retail clip is rows 20-226
+    s32 y = MOD_FULL_SCREEN() ? 0 : 0x14;
+    s32 h = y ? 0xCF : 0xF0;
+
+    g_GpuBuffers[0].draw.clip.y = y;
+    g_GpuBuffers[0].draw.clip.h = h;
+    g_GpuBuffers[1].draw.clip.y = arg0 ? y + 0x100 : y;
+    g_GpuBuffers[1].draw.clip.h = h;
+#else
 
     g_GpuBuffers[0].draw.clip.y = 0x0014;
     g_GpuBuffers[0].draw.clip.h = 0x00CF;
@@ -708,10 +722,14 @@ void func_800E34DC(s32 arg0) {
         g_GpuBuffers[1].draw.clip.y = 0x0114;
     }
     g_GpuBuffers[1].draw.clip.h = 0x00CF;
+#endif
     g_GpuBuffers[0].draw.isbg = g_GpuBuffers[1].draw.isbg = 1;
     SetGPUBuffRGBZero();
     g_GpuBuffers[0].draw.dtd = g_GpuBuffers[1].draw.dtd = 0;
     g_GpuBuffers[0].disp.isrgb24 = g_GpuBuffers[1].disp.isrgb24 = 0;
+#if REGION == REGION_EU
+    g_GpuBuffers[0].disp.screen.y = g_GpuBuffers[1].disp.screen.y = 24;
+#endif
 }
 
 void SetStageDisplayBuffer(void) {
@@ -750,11 +768,12 @@ static void SetTitleDisplayBuffer(void) {
     g_GpuBuffers[1].draw.clip.h = DISP_TITLE_H;
     g_GpuBuffers[0].draw.clip.h = DISP_TITLE_H;
     g_GpuBuffers[0].draw.clip.y = 0;
-    g_GpuBuffers[1].draw.isbg = 1;
-    g_GpuBuffers[0].draw.isbg = 1;
+    g_GpuBuffers[0].draw.isbg = g_GpuBuffers[1].draw.isbg = 1;
     SetGPUBuffRGBZero();
-    g_GpuBuffers[1].disp.isrgb24 = 0;
-    g_GpuBuffers[0].disp.isrgb24 = 0;
+    g_GpuBuffers[0].disp.isrgb24 = g_GpuBuffers[1].disp.isrgb24 = 0;
+#if REGION == REGION_EU
+    g_GpuBuffers[0].disp.screen.y = g_GpuBuffers[1].disp.screen.y = 24;
+#endif
 }
 #endif
 
@@ -798,7 +817,7 @@ void func_800E38CC(void) {
 }
 #endif
 
-#if defined(VERSION_PC)
+#ifdef PLATFORM_PSYZ
 #define IS_QUIT_REQUESTED                                                      \
     (g_IsQuitRequested || (g_TimedExit && g_Timer >= g_TimeLimit))
 extern bool g_IsQuitRequested;
@@ -809,13 +828,15 @@ extern int g_TimeLimit;
 #endif
 
 void MainGame(void) {
-#if defined(VERSION_HD)
+#if VERSION < VER_JP10
     CdlFILE fp;
 #endif
     s32 i;
 
-#if defined(VERSION_US)
-    SetVideoMode(0);
+#if REGION == REGION_EU
+    SetVideoMode(MODE_PAL);
+#elif VERSION >= VER_US
+    SetVideoMode(MODE_NTSC);
 #endif
     InitializePads();
     InitCARD(1);
@@ -844,13 +865,16 @@ void MainGame(void) {
     g_Settings.D_8003CB04 = 0;
 #endif
     g_CurrentBuffer = &g_GpuBuffers[0];
-#if defined(VERSION_US)
+#if VERSION >= VER_JP10
     SetCdPos(OFF_SD_XA_STR1);
-#elif defined(VERSION_HD)
+#else
     do {
 
     } while (CdSearchFile(&fp, "\\SD\\XA_STR1.;1") == 0);
     SetCdPos(CdPosToInt(&fp));
+#endif
+#if defined(MOD_ULTIMATE)
+    ModResidentLoad();
 #endif
     SoundInit();
     while (LoadVabData() < 0)
@@ -872,9 +896,9 @@ void MainGame(void) {
     g_GpuMaxUsage.sp = 0;
     g_GpuMaxUsage.env = 0;
 #endif
-#if defined(VERSION_US)
+#if VERSION >= VER_JP10
     g_DebugPlayer = 0;
-#elif defined(VERSION_HD)
+#else
     g_DebugPlayer = 1;
 #endif
 loop_5:
@@ -914,7 +938,7 @@ loop_5:
     D_80097904 = 0;
     D_8006C3AC = 0;
     D_80097C98 = 0;
-#if defined(VERSION_US)
+#if IS_VER_INTL
     g_softResetTimer = 0;
 #endif
     D_800978C4 = 1;
@@ -951,20 +975,30 @@ loop_5:
         }
         RenderPrimitives();
         UpdateCd();
-#if defined(VERSION_HD)
+#if VERSION < VER_JP10
         PrintGpuInfo();
 #endif
         func_800E385C(g_CurrentOT);
         DrawSync(0);
         D_801362D4 = GsGetVcount();
-#if defined(VERSION_HD)
+#if VERSION < VER_JP10
         PrintHBlankInfo();
 #endif
         VSync(D_8003C73C);
         GsClearVcount();
+#if defined(MOD_ULTIMATE)
+        // the frame flipped at once, inside the vertical blank: ReadPads
+        // runs the mod's pad-time work (src/input/pad.c: the controller
+        // exchange, rumble over the frame's sounds, subtitles, ...), which
+        // pushed the flip into the picture's top rows: a black line there
+        // with Screen: Full, more with many sounds (player report 2026-12-20,
+        // Mednafen). The pads are still read before the next update
+        PutDrawEnv(&g_CurrentBuffer->draw);
+        PutDispEnv(&g_CurrentBuffer->disp);
+#endif
         LoadPendingGfx();
         ReadPads();
-#if defined(VERSION_US)
+#if IS_VER_INTL
         if ((g_pads[0].pressed & PAD_RESETCOMBO) == PAD_RESETCOMBO) {
             if (g_pads[0].tapped & PAD_START) {
                 g_softResetTimer = 1;
@@ -977,11 +1011,19 @@ loop_5:
         } else {
             g_softResetTimer = 0;
         }
+#if VERSION >= VER_EU
+        if (g_softResetTimer >= 0x80 && !g_IsUsingCd && D_800978C4 != 0) {
+#else
         if (g_softResetTimer >= 0x80) {
+#endif
             g_softResetTimer = 0;
-#elif defined(VERSION_HD)
+#elif TARGET != TARGET_PSP
         if (g_pads[0].pressed == PAD_RESETCOMBO &&
-            g_pads[0].tapped & PAD_START && D_800978C4 != 0) {
+            g_pads[0].tapped & PAD_START &&
+#if VERSION >= VER_JP11
+            !g_IsUsingCd &&
+#endif
+            D_800978C4 != 0) {
 #endif
             ClearBackbuffer();
             func_801073C0();
@@ -991,13 +1033,15 @@ loop_5:
             VSync(D_8003C73C);
             MuteSound();
             SetGameState(Game_Title);
-#if defined(VERSION_HD)
+#if VERSION < VER_JP10
             FntFlush(-1);
 #endif
             goto loop_5;
         }
+#if !defined(MOD_ULTIMATE)
         PutDrawEnv(&g_CurrentBuffer->draw);
         PutDispEnv(&g_CurrentBuffer->disp);
+#endif
         DrawOTag(g_CurrentOT);
         func_800EA7CC();
         func_801361F8();
@@ -1042,8 +1086,8 @@ loop_5:
         g_MapCursorTimer += D_801362D4;
         if (D_800973EC == 0 && D_800974A4 == 0) {
             g_Status.timerFrames += D_801362D4;
-            if (g_Status.timerFrames >= 60) {
-                g_Status.timerFrames -= 60;
+            if (g_Status.timerFrames >= REFRESH_RATE) {
+                g_Status.timerFrames -= REFRESH_RATE;
                 g_Status.timerSeconds++;
                 if (g_Status.timerSeconds >= 60) {
                     g_Status.timerSeconds -= 60;
@@ -1059,9 +1103,27 @@ loop_5:
                     }
                 }
             }
+#ifdef CLOCK_BUGFIX
+            g_TimerCopyFrames += D_801362D4;
+            if (g_TimerCopyFrames >= REFRESH_RATE) {
+                g_TimerCopyFrames -= REFRESH_RATE;
+                g_TimerCopySeconds++;
+                if (g_TimerCopySeconds >= 60) {
+                    g_TimerCopySeconds -= 60;
+                    g_TimerCopyMinutes++;
+                    if (g_TimerCopyMinutes >= 60) {
+                        g_TimerCopyMinutes -= 60;
+                        g_TimerCopyHours++;
+                        if (g_TimerCopyHours >= 12) {
+                            g_TimerCopyHours -= 12;
+                        }
+                    }
+                }
+            }
+#endif
         }
         rand();
-#if defined(VERSION_HD) || defined(MOD_ULTIMATE_DEBUG)
+#if VERSION < VER_JP10 || defined(MOD_ULTIMATE_DEBUG)
         FntFlush(-1);
 #endif
     }

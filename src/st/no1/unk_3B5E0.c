@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #include "no1.h"
 
-#ifdef VERSION_PSP
+#if TARGET == TARGET_PSP
 extern s32 E_ID(ID_2A);
 #endif
 
@@ -241,6 +241,26 @@ void func_us_801BB984(Entity* self) {
     }
 }
 
+#if defined(MOD_ULTIMATE)
+// The cord is drawn from a strip at VRAM (0,256) (x 0-3), rendered once as
+// the room opens (steps 1-2); the relic orb's "Obtained ..." text goes to
+// the same place (src/st/e_collect.h), so a relic taken in a room with the
+// cord (Soul of Wolf) left the text's first letters on it ("Ob", read as
+// "01": tester report 2026-12-15, VRAM dump). As the message ends the orb
+// calls this: the cord renders its strip again (step 4, below)
+void func_us_801BBD90(Entity* self);
+void ModNo1CordRedraw(void) {
+    Entity* e;
+
+    for (e = &g_Entities[STAGE_ENTITY_START];
+         e < &g_Entities[TOTAL_ENTITY_COUNT]; e++) {
+        if (e->pfnUpdate == func_us_801BBD90 && e->step == 3) {
+            e->step = 4;
+        }
+    }
+}
+#endif
+
 void func_us_801BBD90(Entity* self) {
     s16 dx, dy;
     s16 var9a;
@@ -308,7 +328,7 @@ void func_us_801BBD90(Entity* self) {
             prim = prim->next;
 
             self->ext.et_801BBD90.unk7C = prim;
-#ifdef VERSION_PSP
+#if TARGET == TARGET_PSP
             prim->tpage = 0x8010;
 #else
             prim->tpage = 0x10;
@@ -370,6 +390,29 @@ void func_us_801BBD90(Entity* self) {
         self->step++;
         break;
 
+#if defined(MOD_ULTIMATE)
+    case 4:
+        // the strip again (ModNo1CordRedraw): the segments back as step 1
+        // set them (step 3 reuses them), then step 2 renders
+        prim = self->ext.et_801BBD90.unk7C->next;
+        while (prim != NULL) {
+            prim->tpage = 0x10E;
+            prim->clut = 0x2F;
+            prim->u0 = 0x3E;
+            prim->u1 = prim->u0 + 2;
+            prim->u2 = prim->u0;
+            prim->u3 = prim->u1;
+            prim->v0 = 0xC0;
+            prim->v1 = prim->v0;
+            prim->v2 = prim->v0 + 0x10;
+            prim->v3 = prim->v2;
+            prim->priority = 0x120;
+            prim->drawMode = DRAW_DEFAULT;
+            prim = prim->next;
+        }
+        self->step = 2;
+        break;
+#endif
     case 3:
         if (!self->step_s) {
             prim = &g_PrimBuf[self->primIndex];
@@ -385,7 +428,7 @@ void func_us_801BBD90(Entity* self) {
                 prim = prim->next;
             }
             self->step_s++;
-#ifdef VERSION_PSP
+#if TARGET == TARGET_PSP
             D_psp_08C62AA4 = true;
 #endif
         }
@@ -430,7 +473,13 @@ void func_us_801BBD90(Entity* self) {
                 prim->y2 = prim->y3 = posY;
                 prim->x1 = prim->x0 + 0x10;
                 prim->x3 = prim->x2 + 0x10;
+#if defined(MOD_ULTIMATE)
+                // (255 rows, its whole picture: the 240 left the top 0-15
+                // rows bare, which Screen: Full shows; 2026-12-13)
+                prim->y0 = prim->y1 = prim->y2 - 0xFF;
+#else
                 prim->y0 = prim->y1 = prim->y2 - 0xF0;
+#endif
                 prim->v2 = prim->v3 = 0xFF;
                 temp = g_Tilemap.scrollY.i.hi + prim->y0;
                 if (temp < 0x300) {
@@ -449,7 +498,7 @@ void func_us_801BBD90(Entity* self) {
                 angle = self->ext.et_801BBD90.unk8C;
                 angle &= 0xFFF;
                 while (prim != NULL) {
-#ifdef VERSION_PSP
+#if TARGET == TARGET_PSP
                     prim->tpage = 0x10;
                     prim->u0 = prim->u2 = 0;
                     prim->u1 = prim->u3 = 4;
@@ -694,7 +743,7 @@ void func_us_801BCB34(Entity* self) {
     Primitive* prim;
     s16 posX, posY;
     s32 primIndex;
-#ifdef VERSION_PSP
+#if TARGET == TARGET_PSP
     s8 dPad;
 #else
     u8 dPad;
@@ -755,7 +804,7 @@ void func_us_801BCB34(Entity* self) {
             }
             if (dPad) {
                 dPad += self->ext.et_801BBD90.unk84;
-#ifdef VERSION_PSP
+#if TARGET == TARGET_PSP
                 if (dPad == -1U || dPad > 2) {
                     break;
                 }
@@ -775,7 +824,7 @@ void func_us_801BCB34(Entity* self) {
                 self->poseTimer = 0;
                 self->step_s = 0;
                 self->step++;
-#ifdef VERSION_PSP
+#if TARGET == TARGET_PSP
                 PLAYER.posX.val = self->posX.val;
                 PLAYER.velocityX = 0;
 #endif

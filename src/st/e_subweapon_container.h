@@ -277,14 +277,14 @@ void EntitySubwpnInContainer(Entity* self) {
     case 0:
         InitializeEntity(g_EInitObtainable);
         self->hitboxState = 0;
-#if defined(MOD_SATURN_MARIA)
+#if defined(MOD_ULTIMATE_MARIA)
         if (MOD_MARIA_PSP_NO_SUBWPN(params)) {
             params = self->params = 0; // Saturn port: as the PSP (game.h)
         }
 #endif
         // fallthrough
     case 1:
-#ifdef VERSION_PSP
+#if TARGET == TARGET_PSP
         if (g_PlayableCharacter == PLAYER_MARIA) {
             if (params >= 14 && params < 23) {
                 switch (params) {

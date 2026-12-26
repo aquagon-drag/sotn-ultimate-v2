@@ -36,7 +36,7 @@ words in the 8x8 font (_S: each character - 0x20, end 0xFF 0); relic and
 spell names, descriptions, help lines and the save messages through the
 BIOS-font renderer (func_800F99B8: ASCII letters and space, everything else
 as Shift-JIS pairs). With the RT pack applied, that renderer draws them with
-the patch's own 12 px font instead (mods/sotn-ultimate/src/menu/rt_font.c;
+the patch's own 12 px font instead (mods/sotn-ultimate/src/pause_menu/rt_font.c;
 its glyphs and widths: rt_font() below, from the same DRA.BIN), so their
 fit is measured with it (rt_draw).
 
@@ -226,14 +226,14 @@ def bios_width(b):
 
 
 # --- the retranslation's 12 px font (Script = Retrans) ----------------------
-# DRA's func_800F99B8 hands its strings to mods/sotn-ultimate/src/menu/
+# DRA's func_800F99B8 hands its strings to mods/sotn-ultimate/src/pause_menu/
 # rt_font.c ModRtText while the RT pack is applied; that pack carries the
 # code and the patch's font, read here from the builder's DRA.BIN. This is a
 # pixel-exact model of ModRtText (the fit limits and the preview use it).
 JP_FONT = 0x40710  # 8x12, 1 bit per pixel (bit 7 = left), 12 bytes a glyph
 JP_FONT_W = 0x40DC0  # the advance of each glyph, pixels
 RT_GLYPHS = 112
-RT_SRC = os.path.join(ROOT, "mods/sotn-ultimate/src/menu/rt_font.c")
+RT_SRC = os.path.join(ROOT, "mods/sotn-ultimate/src/pause_menu/rt_font.c")
 RT_ROW0, RT_BODY, RT_SHADOW = 2, 7, 1  # as rt_font.c
 
 
@@ -338,7 +338,7 @@ def line_width(b):
 # --- the retranslation's 8 px font (Script = Retrans) -----------------------
 # DRA's MenuDrawChar / MenuDrawStr (item and menu names, numbers) draw with
 # the patch's 8x8 proportional glyphs while the RT pack is applied
-# (mods/sotn-ultimate/src/menu/rt_font8.c). The glyphs are tiles of the
+# (mods/sotn-ultimate/src/pause_menu/rt_font8.c). The glyphs are tiles of the
 # patched disc's font page (BIN/F_GAME.BIN, file 0x30000: 128x128, 4 bpp),
 # which gen_rt_font8.py copies into the US page's tiles RT8_TILE0.. in the
 # US character order; the advances are the patch's table in its DRA.BIN.
@@ -1027,7 +1027,7 @@ def summary(res):
 # matched to the US list by enemy id: the two lists' orders differ) and shop
 # menu words; the Saturn monsters' descriptions of this project
 # (SATURN_BESTIARY_RT, lines broken here); the sound test titles as the
-# title screen's Sound Mode (src/menu/2C048_mod_player_select.h).
+# title screen's Sound Mode (src/pause_menu/2C048_mod_player_select.h).
 JP_LIB = os.path.join(INPUT_DIR, "ST", "LIB", "LIB.BIN")
 JP_LIB_SHA1 = "e062568618ec1873d3ab75ae2a032c1ae817671c"
 US_LIB = os.path.join(ROOT, "disks", "us", "ST", "LIB", "LIB.BIN")
@@ -1092,13 +1092,10 @@ def lib_sound_titles():
     """the LIB sound test's 33 tracks (D_us_80181978's MU ids) named as the
     title screen's Sound Mode names them"""
     from mod_work import read_src
-    sel = read_src("mods/sotn-ultimate/src/menu/2C048_mod_player_select.h")
-    names = dict((m.group(2), m.group(1)) for m in re.finditer(
-        r'\{_S\("([^"]*)"\), ((?:MU|MOD_SOUND)_\w+)\}', sel))
-    lib = read_src("src/st/lib/e_shop.c")
-    ids = re.findall(r"(?:MU|MOD_SOUND)_\w+", re.search(r"static const u16 g_ModLibSoundIds\[\] = \{(.*?)\};", lib, re.S).group(1))
-    assert len(ids) >= 33, len(ids)  # (the add-on: Sound Mode's whole list)
-    return [names[i] for i in ids]
+    src = read_src("mods/sotn-ultimate/src/audio/sound_tracks.c")
+    names = re.findall(r'\{_S\("([^"]*)"\), (?:MU|MOD_SOUND)_\w+\}', src)
+    assert len(names) == 45, len(names)  # (resident.h MOD_SOUND_TRACKS)
+    return names
 
 
 def lib_rt(report=None):

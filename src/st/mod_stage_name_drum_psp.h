@@ -85,7 +85,7 @@ static void ModStageNamePsp(Entity* self) {
         }
         prim = &g_PrimBuf[primIndex];
         for (i = 0; i < 2; i++) {
-            prim->tpage = 0x11;
+            prim->tpage = SN_TPAGE;
             prim->clut = PAL_UNK_19F;
             if (i != 0) {
                 prim->clut = PAL_UNK_19D;
@@ -107,7 +107,7 @@ static void ModStageNamePsp(Entity* self) {
             LOW(prim->r1) = LOW(prim->r0);
             LOW(prim->r2) = LOW(prim->r0);
             LOW(prim->r3) = LOW(prim->r0);
-            prim->priority = 0xC0 - i;
+            prim->priority = SN_PRI(0xC0 - i);
             prim->drawMode = DRAW_COLORS;
             if (i != 0) {
                 prim->drawMode =
@@ -139,13 +139,13 @@ static void ModStageNamePsp(Entity* self) {
         prim->g2 = 0;
         prim->b2 = 56;
         LOW(prim->r3) = LOW(prim->r2);
-        prim->priority = 0xB0;
+        prim->priority = SN_PRI(0xB0);
         prim->drawMode = DRAW_TRANSP | DRAW_TPAGE | DRAW_COLORS;
         prim = prim->next;
         self->ext.stpopupj.firstRollingTextPrim = prim;
         for (j = 0; j < 2; j++) {
             for (i = 0; i < 4; i++) {
-                prim->tpage = 0x11;
+                prim->tpage = SN_TPAGE;
                 prim->clut = PAL_UNK_19F; // Black to white gradient
                 prim->x2 = prim->x0 = 0x10;
                 prim->x3 = prim->x1 = 0xF0;
@@ -161,7 +161,7 @@ static void ModStageNamePsp(Entity* self) {
                 LOW(prim->r1) = LOW(prim->r0);
                 LOW(prim->r2) = LOW(prim->r0);
                 LOW(prim->r3) = LOW(prim->r0);
-                prim->priority = 0xC0;
+                prim->priority = SN_PRI(0xC0);
                 prim->drawMode = DRAW_HIDE | DRAW_COLORS;
                 prim = prim->next;
             }

@@ -7,10 +7,10 @@
 #   FntOpen     (jr ra; li v0, -1)   ModMapNote   src/castle/map_note2.c
 #   FntFlush    (jr ra; move v0, 0)  ModMapFrame  src/castle/map_note.c
 #   SsUtKeyOn   (jr ra; nop)         ModMapFill   src/castle/map_note3.c
-#   SsUtKeyOffV (jr ra; nop)         ModMapBand   src/castle/map_note4.c
+#   SsUtPitchBend (jr ra; nop)       ModMapBand   src/castle/map_note4.c
 # FntOpen / FntFlush are still called (by DRA, by debug code): they only
 # show debug text, nothing on US. The SsUt runs (SsUtKeyOn..SsUtKeyOff,
-# SsUtKeyOffV..SsUtGetVVol) are never called: this script fails if any
+# SsUtPitchBend..SsUtGetVVol) are never called: this script fails if any
 # built file has a jal / j to one of their functions or the low half of
 # one's address in an addiu / ori (lui + addiu pointers).
 # Linked against DRA's addresses (build/us/mod/map_note/map_dra.h, from
@@ -28,8 +28,8 @@ num() { grep -hoE "#define $1 0x[0-9A-Fa-f]+" "$H" | awk '{print $3}'; }
 REGIONS="FntOpen:0x2402FFFF:map_note2:ModMapNote:$(num MOD_MAP_ADDR2):$(num MOD_MAP_END2)
 FntFlush:0x00001021:map_note:ModMapFrame:$(num MOD_MAP_ADDR):$(num MOD_MAP_END)
 SsUtKeyOn:0:map_note3:ModMapFill:$(num MOD_MAP_ADDR3):$(num MOD_MAP_END3)
-SsUtKeyOffV:0:map_note4:ModMapBand:$(num MOD_MAP_ADDR4):$(num MOD_MAP_END4)"
-DEAD="SsUtKeyOn SsUtKeyOffV" # (runs nothing may refer to)
+SsUtPitchBend:0:map_note4:ModMapBand:$(num MOD_MAP_ADDR4):$(num MOD_MAP_END4)"
+DEAD="SsUtKeyOn SsUtPitchBend" # (runs nothing may refer to)
 ADDR=$(num MOD_MAP_ADDR)
 ADDR3=$(num MOD_MAP_ADDR3)
 sym=$(grep -oE "^ModMapFrame = 0x[0-9A-Fa-f]+;" config/undefined_syms.us.txt | grep -oE "0x[0-9A-Fa-f]+")
@@ -132,12 +132,11 @@ if refs:
             -Dpsx -D__psx__ -D__psx -D_PSYQ -D__EXTENSIONS__ -D_MIPSEL -D_LANGUAGE_C \
             -DLANGUAGE_C -DNO_LOGS -DHACKS -DUSE_INCLUDE_ASM -D_internal_version_us -DSOTN_STR \
             mods/sotn-ultimate/src/castle/$src.c 2> "$OUT/cpp_$src.err" |
-            tools/sotn_str/target/release/sotn_str process |
-            iconv --from-code=UTF-8 --to-code=Shift-JIS |
+            tools/sotn_str/target/release/sotn_str process --sjis |
             bin/cc1-psx-26 -G0 -w -funsigned-char -fpeephole -ffunction-cse \
                 -fpcc-struct-return -fcommon -fverbose-asm -msoft-float -g -quiet \
                 -mcpu=3000 -fgnu-linker -mgas -gcoff -O2 2> "$OUT/cc1_$src.err" |
-            python3 tools/maspsx/maspsx.py --expand-div --aspsx-version=2.34 |
+            bin/cmaspsx 2.34 |
             mipsel-linux-gnu-as -Iinclude -march=r3000 -mtune=r3000 -no-pad-sections \
                 -O1 -G0 -o "$OUT/$src.o" 2> "$OUT/as_$src.err"
     done

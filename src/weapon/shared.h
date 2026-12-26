@@ -3,7 +3,7 @@
 
 #include "../destroy_entity.h"
 
-static void LoadWeaponPalette(s32 clutIndex) {
+void LoadWeaponPalette(s32 clutIndex) {
     RECT dstRect;
     u16* src;
     u16* dst;
@@ -18,7 +18,7 @@ static void LoadWeaponPalette(s32 clutIndex) {
         *dst++ = *src++;
     }
 
-#if defined(VERSION_PSP) || defined(W_029)
+#if TARGET == TARGET_PSP || defined(W_029)
     dstRect.x = 0;
     dstRect.w = 0x100;
     dstRect.h = 3;
@@ -81,6 +81,24 @@ static void DestroyEntityWeapon(bool arg0) {
         g_Player.unk48 = 0;
     }
 }
+#endif
+
+#if defined(MOD_ULTIMATE)
+// SOTN Ultimate, every balance (2026-12-15, player report): each enemy
+// keeps an invincibility timer per hit group (src/st/collision.h unk6D[
+// attacker->enemyId]); DRA's func_80118894 gives summons groups 3-6 or 7-10
+// by entity slot, so the Sword of Dawn's soldiers and the Monster Vials'
+// creatures shared them: a vial creature's hit (20 frames) blocked the
+// soldiers in its group. Groups by kind instead: the soldiers 3-6, the
+// vials' creatures and their attacks 7-10.
+#define MOD_HIT_GROUP_SWORD(e)                                                 \
+    if ((e)->enemyId >= 7) {                                                   \
+        (e)->enemyId -= 4;                                                     \
+    }
+#define MOD_HIT_GROUP_VIAL(e)                                                  \
+    if ((e)->enemyId >= 3 && (e)->enemyId < 7) {                               \
+        (e)->enemyId += 4;                                                     \
+    }
 #endif
 
 static void SetWeaponProperties(Entity* self, s32 kind) {

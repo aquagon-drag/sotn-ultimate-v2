@@ -7,7 +7,7 @@ extern s16** spriteBanks[];
 extern u_long* cluts[];
 extern RoomDef rooms_layers[];
 extern u_long** gfxBanks[];
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
 // Saturn port: room tables with the Cursed Prison's loading room and
 // transition (src/st/no0/mod_rooms.h,
 // mods/sotn-ultimate/tools/gen_prs_links.py)
@@ -20,7 +20,7 @@ AbbreviatedOverlay g_Overlay = {
     .HitDetection = HitDetection,
     .UpdateRoomPosition = UpdateRoomPosition,
     .InitRoomEntities = InitRoomEntities,
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
     .rooms = g_ModRooms,
 #else
     .rooms = rooms,
@@ -28,7 +28,7 @@ AbbreviatedOverlay g_Overlay = {
     .spriteBanks = (SpriteParts**)spriteBanks,
     .cluts = cluts,
     .objLayoutHorizontal = &OBJ_LAYOUT_HORIZONTAL,
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
     .tileLayers = g_ModRoomsLayers,
 #else
     .tileLayers = rooms_layers,
@@ -37,7 +37,7 @@ AbbreviatedOverlay g_Overlay = {
     .UpdateStageEntities = UpdateStageEntities,
 };
 
-#ifdef VERSION_US
+#if IS_VER_INTL
 #include <gen/sprite_banks.h>
 #include <gen/palette_def.h>
 #include <gen/layers.h>

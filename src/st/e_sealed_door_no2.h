@@ -166,7 +166,7 @@ void EntitySealedDoor(Entity* self) {
 #else
         if (!(((PLAYER.facingLeft != GetSideToPlayer()) & 1) ^ 1) &&
             ((PLAYER.step == 25 && g_PlayableCharacter != PLAYER_ALUCARD) ||
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
              MOD_SPRINTING() ||
 #endif
              PLAYER.step == 1) &&
@@ -244,7 +244,7 @@ void EntitySealedDoor(Entity* self) {
         if (!SealedDoorIsNearPlayer(self)) {
             g_api.PlaySfx(SFX_DOOR_OPEN);
             self->step++;
-#if defined(VERSION_PSP) || defined(BOSS_IS_BO0)
+#if TARGET == TARGET_PSP || defined(BOSS_IS_BO0)
             g_Player.demo_timer = 0;
 #endif
         }

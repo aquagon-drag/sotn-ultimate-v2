@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #include "ric.h"
 
-#if defined(VERSION_PSP)
+#if TARGET == TARGET_PSP
 extern AnimationFrame* g_RicEmptyAnimGroup[ZERO_LEN]; // BSS
 #else
 static AnimationFrame* g_RicEmptyAnimGroup[ZERO_LEN] = {};
@@ -53,7 +53,7 @@ static Entity* RicGetFreeEntityReverse(s16 start, s16 end) {
     return NULL;
 }
 
-#if defined(VERSION_PSP)
+#if TARGET == TARGET_PSP
 extern s32 D_80174F80[11];
 #else
 static s32 D_80174F80[11];
@@ -95,7 +95,7 @@ void func_8015F9F0(Entity* entity) {
 #endif
 }
 
-#if defined(VERSION_PSP)
+#if TARGET == TARGET_PSP
 extern u8 D_80174FAC;
 extern u8 D_80174FB0;
 extern u8 D_80174FB4;
@@ -216,7 +216,7 @@ s32 func_8015FDB0(Primitive* prim, s16 posX, s16 posY) {
 }
 
 // Corresponding DRA function is func_80119F70
-#if defined(VERSION_PSP)
+#if TARGET == TARGET_PSP
 extern Point16 D_80174FBC[16];
 #else
 static Point16 D_80174FBC[16];
@@ -306,7 +306,7 @@ static AnimationFrame anim_smoke_dark[] = {
     POSE(2, 5, 0),  POSE(2, 6, 0),  POSE(2, 7, 0),  POSE(2, 8, 0),
     POSE(2, 9, 0),  POSE(2, 10, 0), POSE(2, 11, 0), POSE(2, 12, 0),
     POSE(2, 13, 0), POSE_END};
-#if defined(VERSION_PSP)
+#if TARGET == TARGET_PSP
 extern s32 D_80174FFC;
 #else
 static s32 D_80174FFC;
@@ -632,9 +632,9 @@ void MarDecodeSprites(void) {
 }
 
 // her attacks: Square shot, charge, kick, dive kick
-#include "../../mods/sotn-ultimate/src/maria_saturn/mar_attacks.h"
+#include "../../mods/sotn-ultimate/src/characters/maria_saturn/mar_attacks.h"
 // her command specials
-#include "../../mods/sotn-ultimate/src/maria_saturn/mar_specials.h"
+#include "../../mods/sotn-ultimate/src/characters/maria_saturn/mar_specials.h"
 
 // her palette in PAL_RICHTER (RAM copy and VRAM), as DRA's
 // ModRicCostumeApply does for Richter's coat
@@ -887,7 +887,7 @@ void RicEntityFactory(Entity* self) {
             self->posY.val = self->ext.factory.parent->posY.val;
             break;
         }
-#if defined(MOD_SATURN) && !defined(MOD_MARIA_SAT)
+#if defined(MOD_ULTIMATE) && !defined(MOD_MARIA_SAT)
         // Saturn 060AC554: the axe crash's blueprint (row 41) has origin 10:
         // follow the player and keep FLAG_UNK_20000, so a room change during
         // its 32-frame delay does not destroy it (func_8011A9D8) before the
@@ -1040,6 +1040,15 @@ void func_80160D2C(Entity* self) {
         self->hitboxWidth = self->hitboxHeight = 9;
         self->ext.subweapon.subweaponId = PL_W_23;
         RicSetSubweaponParams(self);
+#if defined(MOD_ULTIMATE) && !defined(MOD_MARIA_SAT)
+        // the slide's hitboxes (RicEntitySlideKick) took id 2 too
+        // (func_8015F9F0: id 2 is never recounted), so an enemy the slide hit
+        // in the last 32 frames (a chained second slide) ignored the kick:
+        // no damage, no bounce. Ultimate balance only (Classic: retail's)
+        if (!MOD_PS1_BALANCE() && self->enemyId == 2) {
+            self->enemyId = 3;
+        }
+#endif
         self->step++;
     }
 
@@ -1388,7 +1397,7 @@ void RicEntityHitByCutBlood(Entity* self) {
             case 8:
                 tilePrim->posX.i.hi = x;
                 tilePrim->posY.i.hi = y;
-#if defined(VERSION_PSP)
+#if TARGET == TARGET_PSP
                 tilePrim->velocityX.val = ((rand() & 0x7FFF) - FIX(0.25)) >> 1;
 #else
                 tilePrim->velocityX.val = (rand() - FIX(0.25)) >> 1;
@@ -2067,7 +2076,7 @@ bool func_80162E9C(Entity* entity) {
 
 // EntityPlayerBlinkWhite (Richter's version).
 // Same general logic flow as in DRA but lots of missing cases.
-#if defined(VERSION_PSP)
+#if TARGET == TARGET_PSP
 extern s32 D_80154F7C[];
 #else
 static s32 D_80154F7C[] = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
@@ -2137,7 +2146,7 @@ void RicEntityPlayerBlinkWhite(Entity* self) {
     self->posY.i.hi = PLAYER.posY.i.hi;
     self->posX.i.hi = PLAYER.posX.i.hi;
     self->facingLeft = PLAYER.facingLeft;
-#if defined(VERSION_PSP)
+#if TARGET == TARGET_PSP
     sp44 = D_92641C8[PLAYER.animCurFrame & 0x7FFF];
 #endif
     sp44 = spritebank0[PLAYER.animCurFrame & 0x7FFF];
@@ -3124,7 +3133,7 @@ static void func_80166044() {
 // Entity ID 66. Made by blueprint 77 (the very last one).
 // Created in 3 spots in 2 functions (total of 6 calls).
 // DRA version is very similar.
-#if defined(VERSION_PSP)
+#if TARGET == TARGET_PSP
 extern Point16 D_80175000[32];
 #else
 static Point16 D_80175000[32];
@@ -3142,7 +3151,9 @@ void RicEntityTeleport(Entity* self) {
     bool var_s5;
 
     upperParams = self->params & 0xFE00;
+#if !defined(MOD_ULTIMATE) // (debug text: never shown on a US disc)
     FntPrint("pl_warp_flag:%02x\n", g_Player.warp_flag);
+#endif
     showParticles = false;
     var_s5 = false;
     switch (self->step) {
@@ -3199,7 +3210,7 @@ void RicEntityTeleport(Entity* self) {
             self->ext.teleport.unk90 = 0xFF;
             var_s5 = true;
             self->step = Player_Unk20;
-#ifndef VERSION_PSP
+#if TARGET != TARGET_PSP
             g_api.PlaySfx(SFX_TELEPORT_SYNTH_DOWN);
 #endif
         } else {
@@ -3280,7 +3291,7 @@ void RicEntityTeleport(Entity* self) {
     case 21:
         var_s5 = true;
         if (--self->ext.teleport.timer == 0) {
-#ifdef VERSION_PSP
+#if TARGET == TARGET_PSP
             g_api.PlaySfx(SFX_TELEPORT_SYNTH_DOWN);
 #endif
             self->step++;

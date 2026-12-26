@@ -3,12 +3,12 @@
 
 #define STAGE_FLAG NO1_STAGE_FLAG
 
-#ifdef VERSION_US
+#if VERSION == VER_US
 #include "mod_banner_rt.h" // SOTN Ultimate add-on: banner per Script
 #include "../mod_stage_name_rt.h"
 #endif
 
-#ifdef VERSION_PSP
+#if TARGET == TARGET_PSP
 static u8 stage_name_en[] = {
 #include <gen/stage_name_en.h>
 };

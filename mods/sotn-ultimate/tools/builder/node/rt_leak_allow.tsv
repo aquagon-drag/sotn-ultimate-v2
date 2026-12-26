@@ -1,5 +1,5 @@
 # rt_leak_scan.py: hits reviewed as the project's own text that shares 12+ bytes with the
-# retranslation (disc path<TAB>the hit's bytes, hex<TAB>why). Reviewed 2026-12-10.
+# retranslation (disc path<TAB>the hit's bytes, hex<TAB>why). Reviewed 2026-12-10, 2026-12-23 (v1.6).
 BIN/ARC_F2.BIN	20636f6e74616374207769746820	" contact with ": a Saturn monster description (gen_saturn_bestiary.py)
 ST/LIB/LIB.BIN	20636f6e74616374207769746820	" contact with ": a Saturn monster description (gen_saturn_bestiary.py)
 DRA.BIN	207468617420746561727320	" that tears ": a Saturn item description (gen_saturn_items.py)
@@ -10,3 +10,10 @@ BIN/SELRIC2.BIN	4c44002c494252415249414e	"old Librarian" (8x8): the Library card
 ST/LIB/LIB.BIN	4c44002c494252415249414e	"old Librarian" (8x8): the Library card text (e_shop.c)
 SD/TXT_RT.BIN	24454c4943494f5553002d4541	"Delicious Meat" (8x8): a Saturn food name (port_saturn_food.py)
 ST/TOP/TOP.BIN	7265737572726563742044726163756c61	"resurrect Dracula": Maria's line in the Castle Keep talk (mod_top_talk.h)
+BIN/ARC_F2.BIN	21524500594f550053555245	"Are you sure?" (8x8): the Quit question (exit_ask.h)
+BIN/ULTIMATE.BIN	4c44002c494252415249414e	"The Old Librarian" (8x8): a track title (sound_tracks.c)
+ST/LIB/LIB.BIN	544845004e494748540e0e0e	"late into the night..." (8x8): the sound test (lib_sound_test_cast.h)
+ST/LIB/LIB.BIN	004e4f5448494e4700544f00	"nothing to be done." (8x8): the sound test (lib_sound_test_cast.h)
+ST/LIB/FS_LIB.BIN	544845004e494748540e0e0e	"late into the night..." (8x8): the sound test (lib_sound_test_cast.h)
+ST/LIB/FS_LIB.BIN	004e4f5448494e4700544f00	"nothing to be done." (8x8): the sound test (lib_sound_test_cast.h)
+ST/TOP/FS_TOP.BIN	7265737572726563742044726163756c61	"resurrect Dracula": as in TOP.BIN (its Full copy)

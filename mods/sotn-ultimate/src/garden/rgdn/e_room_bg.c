@@ -2,6 +2,8 @@
 #include "rgdn.h"
 #define BG_BLOCK_NEEDS_SCALE
 #include "../../../../../src/st/e_room_bg.h"
+// room 2's scene: Classic or Ultimate look
+#include "../mod_scene_block.h"
 
 // Saturn port: the Blue Venus Weed (Saturn RSTAGE15 0x2C, RNO3's PS1 code;
 // its primitives from the art's tpage, its fixed cluts as RNO3's from the
@@ -11,6 +13,8 @@
 #define TENDRIL_COUNT 8
 #define DART_CLUT_START (PAL_VENUS_WEED + 0x00)
 #define DEATH_CLUT (PAL_VENUS_WEED + 0x06)
+// (the header's former literal, RNO3's: as before the upstream sync)
+#define DEATH_CLUT_END 0x24F
 #define PLANT_CLUT (PAL_VENUS_WEED + 0x10)
 #define SPIKE_CLUT_START (PAL_VENUS_WEED + 0x1A)
 #define SPIKE_CLUT_END (PAL_VENUS_WEED + 0x28)

@@ -3,7 +3,7 @@
 
 typedef struct EntityPrim {
     struct EntityPrim* next;
-#if defined(VERSION_PC) || defined(VERSION_PSP)
+#if TARGET == TARGET_PSP || defined(PLATFORM_PSYZ)
     u_long dummy;
 #endif
     /* 0x04 */ u8 r0;
@@ -50,7 +50,7 @@ static s32 D_us_801B2378;
 extern EInit g_EInitParticle;
 extern EInit g_EInitBossDoor;
 
-#ifdef VERSION_PSP
+#if TARGET == TARGET_PSP
 extern s32 E_ID(UNK_17);
 extern s32 E_ID(EXPLOSION_FLAME);
 #endif
@@ -183,8 +183,15 @@ void EntityBossDoor(Entity* self) {
                 PlaySfxPositional(SFX_EXPLODE_B);
                 g_BossMgrState |= 0x10;
             }
-#if defined(MOD_SATURN) // SOTN Ultimate add-on: door smoke every other frame
-            newEntity = (g_Timer & 1) ? NULL : AllocEntity(&g_Entities[224], &g_Entities[256]);
+#if defined(MOD_ULTIMATE)
+            // door smoke every other frame (slowdown: a 37-frame translucent
+            // puff a frame, up to 32); from the SOTN Ultimate add-on (Gerardo,
+            // aquagon)
+            // (every frame in a demo, as retail: each puff draws Random(), and
+            // the Librarian's tactics replay retail's sequence; 2026-12-17)
+            newEntity = (g_Timer & 1) && g_DemoMode == Demo_None
+                            ? NULL
+                            : AllocEntity(&g_Entities[224], &g_Entities[256]);
 #else
             newEntity = AllocEntity(&g_Entities[224], &g_Entities[256]);
 #endif

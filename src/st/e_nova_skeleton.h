@@ -77,14 +77,14 @@ typedef enum {
     NOVA_DEAD
 } NovaSkeletonSteps;
 
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
 #include "../../mods/sotn-ultimate/src/enemies/e_nova_skeleton_mod_slope.h"
 #endif
 
 static void TryShoot(void) {
     // return value not used, but function has side effects
     s32 unused = UnkCollisionFunc2(&sensors2);
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
     NovaStepUpSlope();
 #endif
     // if cooldown has expired...
@@ -178,8 +178,9 @@ void EntityNovaSkeleton(Entity* self) {
     case NOVA_INIT:
         InitializeEntity(g_EInitNovaSkeleton);
         self->ext.nova.cooldown = 0x50;
-// what. why does psp need to allocate an extra prim.
-#if defined(VERSION_PSP)
+#if TARGET == TARGET_PSP || defined(FIX_UB)
+        // BUG: PSP fixes a bug where two primitives are required for the enemy
+        // due to UnkPolyFunc2 using `prim->next`
         primIndex = g_api.AllocPrimitives(PRIM_GT4, 2);
 #else
         primIndex = g_api.AllocPrimitives(PRIM_GT4, 1);

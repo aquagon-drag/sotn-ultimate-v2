@@ -136,7 +136,6 @@ static s32 D_123000_8017A54C[] = {
 };
 
 static u16* g_WeaponCluts[] = {D_123000_8017A284};
-static s32 g_HandId = HAND_ID;
 
 #include "shared.h"
 
@@ -273,7 +272,7 @@ void EntityWeaponAttack(Entity* self) {
         self->velocityY = D_123000_8017A54C[D_123000_8017B208];
         D_123000_8017B208++;
         self->ext.weapon.lifetime = (rand() & 0xF) + 24;
-        g_Player.timers[10] = 4;
+        g_Player.timers[ALU_T_USE_SUBWPN] = 4;
         self->step++;
         break;
 
@@ -288,7 +287,16 @@ void EntityWeaponAttack(Entity* self) {
             self->pose = 0;
             self->blendMode = BLEND_TRANSP | BLEND_ADD;
             g_api.PlaySfxVolPan(SFX_GLASS_BREAK_A, 0x50, 0);
+#if defined(MOD_ULTIMATE)
+            // (every balance, 2026-12-15: retail passed 0 here and the
+            // creature copied the vial's id a second later, from the vial
+            // then destroyed: the empty hand's attack. The spawner now
+            // gives it the vial's id: ext.factory.unkAE = equipId)
+            g_api.CreateEntFactoryFromEntity(
+                self, WFACTORY(56, 0), self->ext.weapon.equipId);
+#else
             g_api.CreateEntFactoryFromEntity(self, WFACTORY(56, 0), 0);
+#endif
             self->step++;
         }
         break;
@@ -331,9 +339,14 @@ s32 func_ptr_80170004(Entity* self) {
         self->scaleX += 4;
         if (self->scaleX >= 0x100) {
             self->scaleX = 0x100;
+#if !defined(MOD_ULTIMATE) // (its id is its own since the spawn)
             self->ext.weapon.equipId =
                 self->ext.weapon.parent->ext.weapon.equipId;
+#endif
             SetWeaponProperties(self, 0);
+#if defined(MOD_ULTIMATE)
+            MOD_HIT_GROUP_VIAL(self);
+#endif
             self->ext.weapon.lifetime = 8;
             self->step++;
         }
@@ -342,18 +355,18 @@ s32 func_ptr_80170004(Entity* self) {
     case 2:
         if (--self->ext.weapon.lifetime == 0) {
             if (self->facingLeft) {
-                self->ext.weapon.unk80 = 0;
+                self->ext.weapon.angle = 0;
                 self->ext.weapon.unk7E = 0;
             } else {
-                self->ext.weapon.unk80 = 0x800;
+                self->ext.weapon.angle = 0x800;
                 self->ext.weapon.unk7E = 1;
             }
             self->ext.weapon.some_ent =
-                func_123000_8017A994(self, self->ext.weapon.unk80, 0x280);
+                func_123000_8017A994(self, self->ext.weapon.angle, 0x280);
             g_api.PlaySfx(SFX_BAT_WING_SWISHES);
             g_api.PlaySfx(SFX_BAT_SCREECH);
             self->ext.weapon.lifetime = 0x16;
-            self->ext.weapon.unk82 = 0x80;
+            self->ext.weapon.angSpd = 0x80;
             self->step++;
         }
         break;
@@ -361,31 +374,31 @@ s32 func_ptr_80170004(Entity* self) {
         result = g_api.func_80118B18(
             self, self->ext.weapon.some_ent, self->ext.weapon.unk7E);
         if (result >= 0) {
-            angle = self->ext.weapon.unk80 & 0xFFF;
+            angle = self->ext.weapon.angle & 0xFFF;
             angleDiff = abs(angle - result);
-            if (self->ext.weapon.unk82 > angleDiff) {
-                self->ext.weapon.unk82 = angleDiff;
+            if (self->ext.weapon.angSpd > angleDiff) {
+                self->ext.weapon.angSpd = angleDiff;
             }
             if (angle < result) {
                 if (angleDiff < 0x800) {
-                    angle += self->ext.weapon.unk82;
+                    angle += self->ext.weapon.angSpd;
                 } else {
-                    angle -= self->ext.weapon.unk82;
+                    angle -= self->ext.weapon.angSpd;
                 }
             } else {
                 if (angleDiff < 0x800) {
-                    angle -= self->ext.weapon.unk82;
+                    angle -= self->ext.weapon.angSpd;
                 } else {
-                    angle += self->ext.weapon.unk82;
+                    angle += self->ext.weapon.angSpd;
                 }
             }
-            self->ext.weapon.unk80 = angle & 0xFFF;
+            self->ext.weapon.angle = angle & 0xFFF;
         }
-        trigresult = rcos(self->ext.weapon.unk80);
+        trigresult = rcos(self->ext.weapon.angle);
         trigtemp = trigresult * 16;
         self->velocityX = (trigresult * 32 + trigtemp) << 7 >> 8;
 
-        trigresult = rsin(self->ext.weapon.unk80);
+        trigresult = rsin(self->ext.weapon.angle);
         trigtemp = trigresult * 16;
         self->velocityY = -((trigresult * 32 + trigtemp) << 7) >> 8;
         self->posX.val += self->velocityX;
@@ -400,28 +413,28 @@ s32 func_ptr_80170004(Entity* self) {
     func_123000_8017A914();
 }
 
-static void func_ptr_80170008(Entity* self) {}
+void func_ptr_80170008(Entity* self) {}
 
-static void func_ptr_8017000C(Entity* self) {}
+void func_ptr_8017000C(Entity* self) {}
 
-static s32 func_ptr_80170010(Entity* self) {}
+s32 func_ptr_80170010(Entity* self) {}
 
-static s32 func_ptr_80170014(Entity* self) {}
+s32 func_ptr_80170014(Entity* self) {}
 
-static int GetWeaponId(void) { return 41; }
+int GetWeaponId(void) { return 41; }
 
-static void EntityWeaponShieldSpell(Entity* self) {}
+void EntityWeaponShieldSpell(Entity* self) {}
 
-static void func_ptr_80170024(Entity* self) {}
+void func_ptr_80170024(Entity* self) {}
 
-static void func_ptr_80170028(Entity* self) {}
+void func_ptr_80170028(Entity* self) {}
 
-static void WeaponUnused2C(void) {}
+void WeaponUnused2C(void) {}
 
-static void WeaponUnused30(void) {}
+void WeaponUnused30(void) {}
 
-static void WeaponUnused34(void) {}
+void WeaponUnused34(void) {}
 
-static void WeaponUnused38(void) {}
+void WeaponUnused38(void) {}
 
-static void WeaponUnused3C(void) {}
+void WeaponUnused3C(void) {}

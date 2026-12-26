@@ -7,8 +7,11 @@
 // prologue title card ("Final Stage") from both. Each picture is the
 // compressed 128x128 4bpp block for VRAM 256,64, found through the overlay's
 // graphics banks (or the PSP's one-entry banner table) and checked by the
-// hash of its decompressed picture.
+// hash of its decompressed picture. Several-word Retrans names in Title Case,
+// and the areas without a banner on those discs: src/inv_banners.ts.
 import { md5 } from "./md5.ts";
+import { pspBanner, pspFont, rtBanner, rtFont, rtStrip } from "./inv_banners.ts";
+import { LANG, NAMES, RT_TITLE } from "./inv_tables.ts";
 
 type Read = (path: string) => Promise<Uint8Array>;
 
@@ -30,7 +33,20 @@ const STAGES: Record<string, [number, string, string]> = {
     no0: [2, "6be08b1b", "e7e06128"], no4: [2, "ba6eb912", "8bcd8e62"],
     top: [0, "2f7550c1", "8895ffb6"],
 };
-export const BANNER_STAGES = Object.keys(STAGES);
+// the file each stage's banners are in, its generated header, its link map:
+// the ones without room for them in their overlay (US_FX, inv_banners.py LANG)
+// are in the resident module's language area (gen_banner_rt.py LANG_H)
+export const LANG_FILE = "BIN/ULTIMATE.BIN";
+const OWN: Record<string, string> = { gdn: "TE1", prs: "TE2", rgdn: "TE3", rprs: "TE4" };
+const inLang = (s: string): boolean => STAGES[s]?.[0] === US_FX || LANG.includes(s);
+const discOf = (s: string): string => {
+    const S = OWN[s] ?? s.toUpperCase();
+    return "ST/" + S + "/" + S + ".BIN";
+};
+export const BANNER_SOURCES = [...Object.keys(STAGES), ...Object.keys(NAMES)].filter((s) => !inLang(s)).map((s) => ({
+    disc: discOf(s), header: (NAMES[s]?.[0] ?? "src/st/" + s) + "/mod_banner_rt.h",
+    map: s in OWN ? "build/us/mod/" + s + "/st" + s + ".map" : "build/us/st" + s + ".map",
+}));
 const PSP_AS_IS = ["chi"];
 const TCARD = ["d5ef53d5", "00e85610", "f54cafe8"];
 
@@ -312,8 +328,9 @@ function padded(b: Uint8Array): Uint8Array {
     return out;
 }
 
-// -> "ST/<S>/<S>.BIN@<array>": the bytes of the arrays gen_banner_rt.py writes
-// (src/st/<s>/mod_banner_rt.h, src/st/st0/mod_title_card.h)
+// -> "<disc file>@<array>": the bytes of the arrays gen_banner_rt.py writes
+// (the stages' mod_banner_rt.h, the language area's banner_data.h,
+// src/st/st0/mod_title_card.h)
 export async function buildBanners(jp: Read, psp: Read): Promise<Map<string, Uint8Array>> {
     const out = new Map<string, Uint8Array>();
     const need = <T>(v: T | null, what: string): T => {
@@ -322,16 +339,40 @@ export async function buildBanners(jp: Read, psp: Read): Promise<Map<string, Uin
         }
         return v;
     };
-    for (const [s, [fx, want, wantPsp]] of Object.entries(STAGES)) {
-        const S = s.toUpperCase();
-        const file = "ST/" + S + "/" + S + ".BIN";
-        const rt = need(find(await jp(file), want), "the retranslation's " + S);
-        const p = need(findPsp(await psp("PSPBIN/" + s + ".bin"), wantPsp), "the PSP's " + s);
-        out.set(file + "@g_ModBannerRtGfx", padded(fx === US_FX ? checked(usFromRt(rt)) : rt));
-        out.set(file + "@g_ModBannerPspGfx", padded(fx === US_FX ? checked(usFromPsp(p)) : pspArt(p, fx === 1, s)));
+    const set = (s: string, script: "Rt" | "Psp", b: Uint8Array): void => {
+        out.set(inLang(s) ? LANG_FILE + "@g_Banner" + s.toUpperCase() + script
+                : discOf(s) + "@g_ModBanner" + script + "Gfx", padded(b));
+    };
+    const rts = new Map<string, Uint8Array>();
+    const psps = new Map<string, Uint8Array>();
+    for (const [s, [, want, wantPsp]] of Object.entries(STAGES)) {
+        rts.set(s, need(find(await jp(discOf(s)), want), "the retranslation's " + s));
+        psps.set(s, need(findPsp(await psp("PSPBIN/" + s + ".bin"), wantPsp), "the PSP's " + s));
+    }
+    const st0Rt = need(find(await jp("ST/ST0/ST0.BIN"), TCARD[0]), "the retranslation's title card");
+    // the discs' lettering, for the names set here
+    const pics = (m: Map<string, Uint8Array>): Map<string, number[]> =>
+        new Map([...m].map(([s, b]) => [s, decompress(b, 0)[0]!]));
+    const F = rtFont(pics(rts), decompress(st0Rt, 0)[0]!);
+    const Fp = pspFont(pics(psps));
+    for (const [s, [fx]] of Object.entries(STAGES)) {
+        const rt = rts.get(s)!;
+        const p = psps.get(s)!;
+        const title = RT_TITLE[s];
+        if (fx === US_FX) {
+            set(s, "Rt", checked(title ? usLayout(rtStrip(F, title, US_W, US_H)) : usFromRt(rt)));
+            set(s, "Psp", checked(usFromPsp(p)));
+        } else {
+            set(s, "Rt", title ? checked(rtBanner(F, title, fx === 1)) : rt);
+            set(s, "Psp", pspArt(p, fx === 1, s));
+        }
+    }
+    for (const [s, [, name, namePsp, drum]] of Object.entries(NAMES)) {
+        set(s, "Rt", checked(rtBanner(F, name, drum === 1)));
+        set(s, "Psp", checked(pspBanner(Fp, namePsp, drum === 1)));
     }
     const st0 = "ST/ST0/ST0.BIN";
-    out.set(st0 + "@g_ModTcardRtGfx", padded(need(find(await jp(st0), TCARD[0]), "the retranslation's title card")));
+    out.set(st0 + "@g_ModTcardRtGfx", padded(st0Rt));
     const d = await psp("PSPBIN/st0.bin");
     const card = need(findPsp(d, TCARD[1]), "the PSP's title card");
     const o = indexOf(d, card) - 0x40;

@@ -18,6 +18,10 @@ u16 boss_drops[] = {
 };
 SVECTOR clearRotation = {ROT(0), ROT(0), ROT(0)};
 
+#if defined(MOD_ULTIMATE_CASTLE)
+#include "../../mods/sotn-ultimate/src/castle/e_life_up_mod_sparkles.h"
+#endif
+
 void EntityLifeUpSpawn(Entity* self) {
     long p, flag;
     Collider collider;
@@ -34,8 +38,13 @@ void EntityLifeUpSpawn(Entity* self) {
         InitializeEntity(g_EInitInteractable);
         self->animSet = 2;
         self->animCurFrame = 0;
+#if defined(MOD_ULTIMATE_CASTLE)
+        // (the glow alone: the sparkles are drawn by ModLifeUpRing)
+        primIndex = g_api.func_800EDB58(PRIM_GT4, 1);
+#else
         // We allocate 385 primitives for this entity!!!
         primIndex = g_api.func_800EDB58(PRIM_GT4, 385);
+#endif
         if (primIndex == -1) {
             self->step = 6;
             return;
@@ -54,6 +63,7 @@ void EntityLifeUpSpawn(Entity* self) {
         prim->y0 = prim->y1 = prim->y2 = prim->y3 = self->posX.i.hi;
         prim->priority = 0xC0;
         prim->drawMode = DRAW_TPAGE2 | DRAW_TPAGE | DRAW_UNK02 | DRAW_TRANSP;
+#if !defined(MOD_ULTIMATE_CASTLE)
         prim = prim->next;
         self->ext.lifeUpSpawn.prim1 = prim;
         // This has 8 * 3 * 8 = 192 total cycles. With 2 prims per cycle, that's
@@ -91,6 +101,7 @@ void EntityLifeUpSpawn(Entity* self) {
                 }
             }
         }
+#endif
         g_api.PlaySfx(SFX_BOSS_DEFEATED);
         break;
     case 1:
@@ -105,6 +116,16 @@ void EntityLifeUpSpawn(Entity* self) {
         }
         /* fallthrough */
     case 2:
+#if defined(MOD_ULTIMATE_CASTLE)
+        count_low_x1 = 0;
+        self->ext.lifeUpSpawn.modFrame++;
+        for (j = 0; j < (self->ext.lifeUpSpawn.unk88 + 1); j++) {
+            if (ModLifeUpRing(self, j)) {
+                count_low_x1++;
+                self->ext.lifeUpSpawn.unk84 += 4;
+            }
+        }
+#else
         SetGeomScreen(0x200);
         SetGeomOffset(self->posX.i.hi, self->posY.i.hi);
         count_low_x1 = 0;
@@ -132,42 +153,6 @@ void EntityLifeUpSpawn(Entity* self) {
                     MATRIX matrix;
                     SVECTOR vertex;
 
-#if defined(MOD_SATURN)
-                    // SOTN Ultimate add-on: the whole particle without the
-                    // GTE pipelines (retail: RotMatrix, TransMatrix, Set*,
-                    // RotTransPers for its centre, then an identity matrix,
-                    // ScaleMatrix and RotTransPers4 for its corners: 192
-                    // particles a frame slowed the game down). The centre is
-                    // (r, 0, 0) turned by RotMatrix = Rx * Ry * Rz (its first
-                    // column only) at z + 0x200 (TransMatrix), seen at H =
-                    // 0x200 from the entity (SetGeom* above); the corners sit
-                    // at the same depth: the centre +/- the scaled half-size,
-                    // seen again at H / z (as the retail second pass)
-                    {
-                        s32 cx = rcos(prim->next->x3), sx = rsin(prim->next->x3);
-                        s32 cy = rcos(prim->next->y3), sy = rsin(prim->next->y3);
-                        s32 cz = rcos(LOH(prim->next->tpage));
-                        s32 sz = rsin(LOH(prim->next->tpage));
-                        s32 syz = (sy * cz) >> 12;
-                        s32 px = (((cy * cz) >> 12) * XY_var) >> 12;
-                        s32 py = ((((cx * sz) >> 12) + ((sx * syz) >> 12)) * XY_var) >> 12;
-                        s32 pz = 0x200 + (((((sx * sz) >> 12) - ((cx * syz) >> 12))) * XY_var >> 12);
-                        s32 hx = (prim->next->x2 * 8) >> 12;
-                        s32 hy = (prim->next->y2 * 8) >> 12;
-                        s32 r, tx, ty;
-
-                        if (pz < 1) {
-                            pz = 1;
-                        }
-                        r = 0x2000000 / pz; // 0x200 / z in 16.16
-                        tx = (px * r) >> 16;
-                        ty = (py * r) >> 16;
-                        prim->x0 = prim->x2 = self->posX.i.hi + (((tx - hx) * r) >> 16);
-                        prim->x1 = prim->x3 = self->posX.i.hi + (((tx + hx) * r) >> 16);
-                        prim->y0 = prim->y1 = self->posY.i.hi + (((ty - hy) * r) >> 16);
-                        prim->y2 = prim->y3 = self->posY.i.hi + (((ty + hy) * r) >> 16);
-                    }
-#else
                     rotation.vx = prim->next->x3;
                     rotation.vy = prim->next->y3;
                     rotation.vz = LOH(prim->next->tpage);
@@ -204,7 +189,6 @@ void EntityLifeUpSpawn(Entity* self) {
                     RotTransPers4(
                         &v0, &v1, &v2, &v3, (long*)&prim->x0, (long*)&prim->x1,
                         (long*)&prim->x2, (long*)&prim->x3, &p, &flag);
-#endif
 
                     prim->next->x2 = prim->next->y2 -= 0x10;
                     LOH(prim->next->tpage) += 8;
@@ -217,6 +201,7 @@ void EntityLifeUpSpawn(Entity* self) {
                 }
             }
         }
+#endif
         if (count_low_x1 == 8) {
             self->step++;
         }
@@ -226,7 +211,9 @@ void EntityLifeUpSpawn(Entity* self) {
         if (p > 0x100) {
             p = 0xE0;
         }
-#if defined(MOD_SATURN) // SOTN Ultimate add-on: glow capped (was up to 0xE0: 448 px, translucent)
+#if defined(MOD_ULTIMATE_CASTLE)
+        // the translucent glow capped at 192 px (was up to 448: slowdown on
+        // top of the door smoke); from the SOTN Ultimate add-on (aquagon)
         if (p > 0x60) {
             p = 0x60;
         }
@@ -267,7 +254,9 @@ void EntityLifeUpSpawn(Entity* self) {
         if (p > 0xE0) {
             p = 0xE0;
         }
-#if defined(MOD_SATURN) // SOTN Ultimate add-on: glow capped (was up to 0xE0: 448 px, translucent)
+#if defined(MOD_ULTIMATE_CASTLE)
+        // the translucent glow capped at 192 px (was up to 448: slowdown on
+        // top of the door smoke); from the SOTN Ultimate add-on (aquagon)
         if (p > 0x60) {
             p = 0x60;
         }

@@ -27,7 +27,7 @@ static TeleportCheck GetTeleportToOtherCastle(void) {
     // Check for X/Y boundaries in RTOP
     if (g_StageId == STAGE_RTOP) {
         if (abs((g_Tilemap.left << 8) + g_PlayerX - 8384) < 4 &&
-#if defined(VERSION_PSP)
+#if VERSION >= VER_EU || TARGET == TARGET_PSP
             abs((g_Tilemap.top << 8) + g_PlayerY - 14407) < 4) {
 #else
             abs((g_Tilemap.top << 8) + g_PlayerY) - 14407 < 4) {
@@ -86,7 +86,7 @@ extern u8 hud_it[];
 extern u_long* g_FontImage[];
 extern u_long* g_HudImage[];
 // Similar to AluInit
-#if defined(MOD_SATURN) && !defined(MOD_MARIA_SAT)
+#if defined(MOD_ULTIMATE) && !defined(MOD_MARIA_SAT)
 // Ultimate's stairs stance facing down (generated: mods/sotn-ultimate/
 // tools/gen_ric_stairs.py, which puts facing up in sprite 0xC3's own slot;
 // RIC2.BIN gets the coat's, build_ric2.py)
@@ -102,15 +102,21 @@ void RicInit(s16 initParam) {
     SpriteParts** spriteptr;
     s32* memset_ptr;
     s32 memset_len;
-#ifndef VERSION_PSP
+#if TARGET != TARGET_PSP
     Entity* g_CurrentEntity;
 #endif
 
     g_CurrentEntity = &PLAYER;
     DestroyEntity(g_CurrentEntity);
-#if defined(MOD_SATURN) && !defined(MOD_MARIA_SAT)
+#if defined(MOD_ULTIMATE) && !defined(MOD_MARIA_SAT)
     richter_sprites[0xC4] = g_RicStairSpr;
     spritebank0[212] = g_RicStairFrame;
+#if defined(MOD_RIC_STAIR_LEGS)
+    // facing up: the full stance's own sprite, for RicStairsUpLegs
+    if (!g_RicStairUp[0]) {
+        g_RicStairUp[0] = richter_sprites[0xC3];
+    }
+#endif
 #endif
     PLAYER.posX.val = FIX(32);
     PLAYER.posY.val = FIX(32);
@@ -183,7 +189,7 @@ void RicInit(s16 initParam) {
             g_CurrentEntity, FACTORY(BP_TELEPORT, 5), 0);
         RicSetInit(5);
     }
-#ifdef VERSION_PSP
+#if TARGET == TARGET_PSP
     // new to PSP: block input for half a second when the Prologue stage starts
     // or after loading a save. Not sure if a bugfix or QOL.
     D_pspeu_092D7A68 = 30;
@@ -304,7 +310,7 @@ static void CheckStageCollision(bool arg0) {
     }
 #if defined(MOD_MARIA_SAT)
     // Saturn 060A54F0 (as DRA's, src/dra/692E8.c): on a slope or at a
-    // ledge, the bit her side-on poses go by (user report 2026-11-19: she
+    // ledge, the bit her side-on poses go by (player report 2026-11-19: she
     // stood front-on on stairs)
     if (*vram_ptr & TOUCHING_ANY_SLOPE) {
         *vram_ptr |= IN_AIR_OR_EDGE;
@@ -451,14 +457,18 @@ void RicMain(void) {
     draw = &g_PlayerDraw[0];
     g_Player.unk4C = 0;
     g_Player.unk72 = func_80156DE4();
-#ifndef VERSION_PSP
+#if TARGET != TARGET_PSP
+#if !defined(MOD_ULTIMATE) // (debug text: never shown on a US disc)
     FntPrint("pl_head_f:%02x\n", g_Player.unk72);
-#if defined(VERSION_HD)
-    FntPrint("run_disable_f:%02x\n", g_Player.unk7A);
+#endif
+#endif
+#if VERSION <= VER_JP10
+#if !defined(MOD_ULTIMATE) // (debug text: never shown on a US disc)
+    FntPrint("run_disable_f:%02x\n", g_Player.runDisable);
 #endif
 #endif
 
-#if defined(FIX_UB) || defined(VERSION_PSP)
+#if TARGET == TARGET_PSP || defined(FIX_UB)
     damageEffects = 0;
 #endif
     for (i = 0; i < LEN(g_Player.timers); i++) {
@@ -495,13 +505,18 @@ void RicMain(void) {
             break;
         }
         case PL_T_INVINCIBLE_SCENE:
-#if !defined(MOD_MARIA_SAT)
+#if defined(MOD_MARIA_SAT)
             // (Maria's Four Beasts uses this timer for 2000 frames and the
-            // Saturn counts it down; the PS1 holds it for the prologue)
-            g_Player.timers[PL_T_INVINCIBLE_SCENE] = 4;
-#else
-            MarBeastsPal(1);
+            // Saturn counts it down; the PS1 holds it for the prologue and
+            // cutscenes: held for her too unless it is her Four Beasts'.
+            // Counted down, a scene's timer ran out again and again: she
+            // blinked through Dracula's entrance, player report 2026-12-08)
+            if (g_MarBeastsOn) {
+                MarBeastsPal(1);
+                break;
+            }
 #endif
+            g_Player.timers[PL_T_INVINCIBLE_SCENE] = 4;
             break;
         case PL_T_AFTERIMAGE_DISABLE:
             DisableAfterImage(0, 0);
@@ -529,13 +544,20 @@ void RicMain(void) {
         case PL_T_INVINCIBLE_SCENE:
 #if defined(MOD_MARIA_SAT)
             MarBeastsPal(0);
+            g_MarBeastsOn = 0;
 #endif
             RicSetInvincibilityFrames(1, 16);
             break;
         case PL_T_6:
             if (PLAYER.step == PL_S_FALL && PLAYER.anim != D_80155534) {
                 RicSetAnimation(D_80155534);
-                g_Player.unk44 &= ~0x10;
+#if defined(MOD_ULTIMATE)
+                // SOTN Ultimate: a run off an edge stays a run however long
+                // the fall (pl_steps.c RicStepFall; retail: 8 frames,
+                // 2026-12-14, GDB)
+                if (MOD_PS1_BALANCE())
+#endif
+                    g_Player.unk44 &= ~0x10;
             }
             break;
         case PL_T_AFTERIMAGE_DISABLE:
@@ -549,7 +571,7 @@ void RicMain(void) {
         g_Player.padPressed = g_Player.padSim;
     } else {
         g_Player.padPressed = g_pads[0].pressed;
-#ifdef VERSION_PSP
+#if TARGET == TARGET_PSP
         if (D_pspeu_092D7A68 > 0) {
             D_pspeu_092D7A68--;
             g_Player.padPressed = 0;
@@ -570,7 +592,8 @@ void RicMain(void) {
                 return;
             }
             if (
-#if defined(VERSION_HD) || defined(VERSION_PSP)
+#if VERSION <= VER_JP10 || TARGET == TARGET_PSP
+                // bug: while Richter is invincible, it can't be grabbed
                 !(g_Player.timers[PL_T_INVINCIBLE_SCENE] |
                   g_Player.timers[PL_T_INVINCIBLE]) &&
 #endif
@@ -579,11 +602,12 @@ void RicMain(void) {
                     playerStep = PLAYER.step;
                     playerStepS = PLAYER.step_s;
                     RicSetStep(PL_S_BOSS_GRAB);
-#if defined(VERSION_HD) || defined(VERSION_PSP)
+#if VERSION <= VER_JP10 || TARGET == TARGET_PSP
+                    // you can escape a grab with a Blade Dash!
                     goto check_input_combo;
 #endif
                 } else if (
-#if defined(VERSION_US)
+#if VERSION >= VER_JP11 && TARGET != TARGET_PSP
                     !(g_Player.timers[PL_T_INVINCIBLE_SCENE] |
                       g_Player.timers[PL_T_INVINCIBLE]) &&
 #endif
@@ -592,7 +616,10 @@ void RicMain(void) {
                     playerStepS = PLAYER.step_s;
                     damage.effects = PLAYER.hitParams & ~0x1F;
                     damage.damageKind = PLAYER.hitParams & 0x1F;
-#ifdef VERSION_PSP
+#if TARGET == TARGET_PSP
+                    // PSP has a different bugfix than JP 1.1: Richter can still
+                    // be grabbed while invincible, but the damage received will
+                    // be reduced to zero.
                     if (g_InvincibleFlag) {
                         PLAYER.hitPoints = 0;
                     }
@@ -705,7 +732,7 @@ void RicMain(void) {
 #endif
     }
     g_Player.unk08 = g_Player.status;
-#if defined(FIX_UB) || defined(VERSION_PSP)
+#if TARGET == TARGET_PSP || defined(FIX_UB)
     // uninitialized on PSX, it was a coincidence it worked
     newStatus = 0;
 #endif
@@ -736,11 +763,22 @@ void RicMain(void) {
         newStatus = PLAYER_STATUS_UNK2000;
         break;
 #else
+#if defined(MOD_ULTIMATE)
+    case PL_S_JUMP:
+        // SOTN Ultimate: after his double jump (unk44 0x21, mods/sotn-
+        // ultimate/src/richter_saturn/ric_moves.c) the afterimages show, as
+        // after Alucard's second jump
+        newStatus = (g_Player.unk44 & 0x21) == 0x21
+                        ? PLAYER_STATUS_UNK2000
+                        : NO_AFTERIMAGE | PLAYER_STATUS_UNK2000;
+        break;
+#else
         newStatus = NO_AFTERIMAGE | PLAYER_STATUS_UNK2000;
         break;
     case PL_S_JUMP:
         newStatus = NO_AFTERIMAGE | PLAYER_STATUS_UNK2000;
         break;
+#endif
 #endif
     case PL_S_HIGHJUMP:
         RicSetInvincibilityFrames(1, 4);
@@ -751,7 +789,8 @@ void RicMain(void) {
         break;
     case PL_S_BOSS_GRAB:
         newStatus =
-#if defined(VERSION_US)
+#if VERSION >= VER_JP11 && TARGET != TARGET_PSP
+            // bugfix: no after-image while Richter is grabbed by a boss
             NO_AFTERIMAGE |
 #endif
             PLAYER_STATUS_UNK100000 | PLAYER_STATUS_UNK10000 |
@@ -834,7 +873,7 @@ void RicMain(void) {
             }
         } else {
             RicSetInvincibilityFrames(1, 16);
-#if defined(MOD_SATURN) && !defined(MOD_MARIA_SAT)
+#if defined(MOD_ULTIMATE) && !defined(MOD_MARIA_SAT)
             // (16, or longer after a cancelled stagger: pl_steps.c)
             g_Player.timers[PL_T_4] = g_Player.timers[PL_T_INVINCIBLE];
 #else
@@ -857,7 +896,7 @@ void RicMain(void) {
     PLAYER.hitboxState = 1;
     PLAYER.hitParams = 0;
     PLAYER.hitPoints = 0;
-    g_Player.unk7A = 0;
+    g_Player.runDisable = 0;
     if (PLAYER.anim == D_801556C4) {
         PLAYER.palette = D_80154574[PLAYER.pose];
     }
@@ -868,7 +907,8 @@ void RicMain(void) {
         if (PLAYER.poseTimer < 0) {
             PLAYER.animCurFrame |= ANIM_FRAME_LOAD;
         }
-#if defined(VERSION_HD) || defined(VERSION_PSP)
+#if VERSION <= VER_JP10 || TARGET == TARGET_PSP
+        // bug: while dead, it will clip through walls
         PLAYER.posX.val += PLAYER.velocityX;
         PLAYER.posY.val += PLAYER.velocityY;
         return;

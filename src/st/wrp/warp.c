@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #include "wrp.h"
 
-#ifdef VERSION_PSP
+#if TARGET == TARGET_PSP
 extern s32 E_ID(SMALL_ROCKS);
 #endif
 
@@ -31,13 +31,20 @@ static Point16 WarpRoomCoords[] = {
     {0x25, 0x15}, // Olrox's Quarters
 };
 
-#if defined(MOD_SATURN_CASTLE)
+#if defined(MOD_ULTIMATE_CASTLE)
 #include "../../../mods/sotn-ultimate/src/castle/warp_mod_rooms.h"
+// SOTN Ultimate: the teleport twice as fast on the Ultimate balance, every
+// character (~2.9 s of fade to ~1.45 s, its fade-in ~1 s to ~0.5 s; Classic
+// as retail). The steps divide 96 / 0xF0 / 0xF8 evenly
+#define WARP_FADE (MOD_MINIMAP_GAME() ? 4 : 2)
+#define WARP_FADE_IN (MOD_MINIMAP_GAME() ? 8 : 4)
 #else
 #define WARP_ROOM_COORDS WarpRoomCoords
+#define WARP_FADE 2
+#define WARP_FADE_IN 4
 #endif
 
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
 // SOTN Ultimate add-on: the destination picker (warp_picker.h)
 #define WP_CASTLE 0
 #define WP_UNLOCKS WRP_UNLOCKS
@@ -79,8 +86,7 @@ void EntityWarpRoom(Entity* self) {
     s32 i;
     Entity* entity;
     s32 move_room;
-    s32 moveX;
-    s32 moveY;
+    s32 moveX, moveY;
     Point16* warpCoords;
     s32 primIndex;
 
@@ -160,7 +166,7 @@ void EntityWarpRoom(Entity* self) {
         g_CastleFlags[WRP_UNLOCKS] |= 1;
         g_CastleFlags[WRP_UNLOCKS] |= 1 << self->params;
         D_80180648 = false;
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
         if (WarpPickArrive(self)) { // after a cross warp (warp_picker.h)
             D_80180648 = true; // (the rocks float, then drop: retail)
             break;
@@ -183,7 +189,9 @@ void EntityWarpRoom(Entity* self) {
             g_Player.padSim = 0;
             g_Player.demo_timer = 128;
             g_PauseAllowed = false;
-#ifdef VERSION_US
+#if VERSION >= VER_JP11 && TARGET != TARGET_PSP
+            // bugfix: solve a bug where the warp gets glitchy if you dash and
+            // press UP immediately
             PLAYER.velocityX = 0;
             PLAYER.velocityY = 0;
 #endif
@@ -200,7 +208,7 @@ void EntityWarpRoom(Entity* self) {
         g_unkGraphicsStruct.g_zEntityCenter = entity->zPriority = 0x5C;
         prim = self->ext.warpRoom.primFade;
         prim->drawMode = DRAW_TRANSP | DRAW_TPAGE | DRAW_TPAGE2;
-        prim->g0 = prim->b0 = prim->r0 += 2;
+        prim->g0 = prim->b0 = prim->r0 += WARP_FADE;
         if (prim->r0 > 96) {
             D_80180648 = true;
             g_api.PlaySfx(SFX_TELEPORT_BANG_B);
@@ -218,12 +226,12 @@ void EntityWarpRoom(Entity* self) {
         prim = self->ext.warpRoom.primFade;
         prim->drawMode = DRAW_TRANSP | DRAW_TPAGE | DRAW_TPAGE2;
         if (prim->r0 < 0xF0) {
-            prim->g0 = prim->b0 = prim->r0 += 2;
+            prim->g0 = prim->b0 = prim->r0 += WARP_FADE;
         }
         prim = prim->next;
         prim->drawMode = DRAW_TRANSP | DRAW_TPAGE | DRAW_TPAGE2;
         if (prim->r0 < 0xF8) {
-            prim->g0 = prim->b0 = prim->r0 += 2;
+            prim->g0 = prim->b0 = prim->r0 += WARP_FADE;
         } else {
             self->step++;
         }
@@ -243,7 +251,7 @@ void EntityWarpRoom(Entity* self) {
                 break;
             }
         }
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
         if (g_WpDest >= 0) { // the picker's room (warp_picker.h)
             move_room = g_WpDest;
         }
@@ -288,7 +296,7 @@ void EntityWarpRoom(Entity* self) {
         prim = self->ext.warpRoom.primFade;
         prim = prim->next;
         move_room = prim->r0;
-        move_room -= 4;
+        move_room -= WARP_FADE_IN;
         if (move_room < 0) {
             move_room = 0;
             prim->drawMode = DRAW_HIDE;
@@ -304,7 +312,7 @@ void EntityWarpRoom(Entity* self) {
         LOW(prim->r3) = LOW(prim->r0);
         break;
 
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
     case WP_STEP:
         WarpPick(self);
         break;
@@ -364,51 +372,50 @@ void EntityWarpRoom(Entity* self) {
     }
 }
 
-void EntityWarpSmallRocks(Entity* entity) {
-    s32 x;
-    s32 y;
+void EntityWarpSmallRocks(Entity* self) {
+    s32 x, y;
     s32 rotation;
     s16 angle;
 
-    switch (entity->step) {
+    switch (self->step) {
     case 0:
         InitializeEntity(g_EInitSmallRocks);
-        entity->drawFlags = ENTITY_ROTATE;
-        entity->rotate = Random() * 0x10;
-        entity->animCurFrame = (Random() % 5) + 1;
+        self->drawFlags = ENTITY_ROTATE;
+        self->rotate = Random() * 0x10;
+        self->animCurFrame = (Random() % 5) + 1;
         if (D_80180648) {
-            entity->posY.i.hi = (Random() & 0x1F) + 0x90;
-            entity->step = 4;
+            self->posY.i.hi = (Random() & 0x1F) + 0x90;
+            self->step = 4;
             break;
         }
     case 1:
         if (D_80180648) {
-            entity->ext.warpRoom.unk88 = Random() & 0x3F;
-            entity->velocityY = FIX(-4);
-            entity->step++;
+            self->ext.warpRoom.unk88 = Random() & 0x3F;
+            self->velocityY = FIX(-4);
+            self->step++;
         }
         break;
 
     case 2:
-        if (entity->ext.warpRoom.unk88) {
-            entity->ext.warpRoom.unk88--;
+        if (self->ext.warpRoom.unk88) {
+            self->ext.warpRoom.unk88--;
         } else {
             MoveEntity();
-            entity->velocityY += FIX(0.25);
-            if (entity->velocityY > FIX(-1.0f)) {
-                entity->drawFlags = ENTITY_SCALEX | ENTITY_SCALEY;
-                entity->scaleX = entity->scaleY = 0x100;
-                entity->step++;
+            self->velocityY += FIX(0.25);
+            if (self->velocityY > FIX(-1.0)) {
+                self->drawFlags = ENTITY_SCALEX | ENTITY_SCALEY;
+                self->scaleX = self->scaleY = 0x100;
+                self->step++;
             }
         }
         break;
 
     case 3:
-        x = 0x80 - entity->posX.i.hi;
-        y = 0x80 - entity->posY.i.hi;
+        x = 0x80 - self->posX.i.hi;
+        y = 0x80 - self->posY.i.hi;
         angle = ratan2(y, x);
-        entity->velocityX = rcos(angle) << 5;
-        entity->velocityY = rsin(angle) << 5;
+        self->velocityX = rcos(angle) << 5;
+        self->velocityY = rsin(angle) << 5;
         MoveEntity();
         rotation = x * x + y * y;
         rotation = SquareRoot0(rotation);
@@ -416,31 +423,31 @@ void EntityWarpSmallRocks(Entity* entity) {
         if (rotation > 0x100) {
             rotation = 0x100;
         }
-        entity->scaleX = entity->scaleY = rotation;
+        self->scaleX = self->scaleY = rotation;
         if (rotation < 8) {
-            DestroyEntity(entity);
+            DestroyEntity(self);
         }
         break;
 
     case 4:
-        angle = entity->rotate += ROT(2.8125);
-        entity->velocityY = rsin(angle) * 4;
+        angle = self->rotate += ROT(2.8125);
+        self->velocityY = rsin(angle) * 4;
         if (D_80180648 == 0) {
-            entity->ext.warpRoom.unk88 = 0x10;
-            entity->step++;
+            self->ext.warpRoom.unk88 = 0x10;
+            self->step++;
         }
         break;
 
     case 5:
-        if (--entity->ext.warpRoom.unk88 == 0) {
+        if (--self->ext.warpRoom.unk88 == 0) {
             PlaySfxPositional(SFX_WALL_DEBRIS_B);
         }
         MoveEntity();
-        entity->velocityY += FIX(0.1875);
-        y = entity->posY.i.hi + g_Tilemap.scrollY.i.hi + 5;
+        self->velocityY += FIX(0.1875);
+        y = self->posY.i.hi + g_Tilemap.scrollY.i.hi + 5;
         if (y > 208) {
-            entity->posY.i.hi = 203 - g_Tilemap.scrollY.i.hi;
-            entity->step = 1;
+            self->posY.i.hi = 203 - g_Tilemap.scrollY.i.hi;
+            self->step = 1;
         }
         break;
     }

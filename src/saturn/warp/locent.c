@@ -3,11 +3,11 @@
 #include "warp.h"
 
 EntityEntry g_WarpRoomEntry = {
-    g_WarpSpriteBank16,
-    func_060DC040,
+    &g_WarpSpriteBank16,
+    EntityWarpRoom,
 };
 
 EntityEntry g_WarpSmallRocksEntry = {
-    g_WarpSpriteBank16,
-    func_060DCAFC,
+    &g_WarpSpriteBank16,
+    EntityWarpSmallRocks,
 };

@@ -6,6 +6,12 @@
 
 #include <stage.h>
 
+#if defined(MOD_ULTIMATE)
+// the first-visit area name's room (layout 7 copy with the banner,
+// mod_layout.h; mods/sotn-ultimate/tools/gen_mod_layouts.py)
+#define MOD_LAYOUT_ID 7
+#endif
+
 #define INVERTED_STAGE
 
 enum Palettes {
@@ -72,7 +78,6 @@ extern EInit g_EInitUnkId13;
 extern EInit g_EInitLockCamera;
 extern EInit g_EInitCommon;
 extern EInit g_EInitDamageNum;
-extern EInit __unused__;
 extern EInit g_EInitRTOPCommon;
 extern EInit g_EInitTombstone;
 extern EInit g_EInitSkullLord;

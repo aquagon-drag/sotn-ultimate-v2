@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #include "sword.h"
-#include "../mod_sub_api.h" // SOTN Ultimate add-on: subtitles
 #include "../servant_private.h"
 #include <items.h>
 #include <scratchpad.h>
@@ -15,10 +14,21 @@ typedef struct {
     s32 z;
 } SwordUnkStruct;
 
-#ifdef VERSION_PSP
+typedef struct SwordScratchPad {
+    /* 0x0 */ s32 i;
+    /* 0x4 */ s32 gteDP;
+    /* 0x8 */ s32 gteFLG;
+    /* 0xC */ s32 gteOTZ;
+    /* 0x10 */ Primitive* prim;
+    /* 0x14 */ s32 unk14;
+    /* 0x18 */ s32 unk18;
+    /* 0x1C */ s32 zPriority;
+} SwordScratchPad;
+
+#if TARGET == TARGET_PSP
 #define sp2 ((SwordUnkStruct*)SP(0x24))
 #else
-#define sp2 ((SwordUnkStruct*)SP(0x20))
+#define sp2 ((SwordUnkStruct*)SP(sizeof(SwordScratchPad)))
 #endif
 
 static FamiliarStats s_SwordStats;
@@ -38,7 +48,7 @@ static bool D_us_80178B84;
 static s32 D_us_80178B88;
 
 // DATA
-#ifdef VERSION_PSP
+#if TARGET == TARGET_PSP
 #include "sword_data.h"
 #endif
 static VECTOR g_TransferVector = {0, 0, 6500};
@@ -77,7 +87,7 @@ static u16 g_SwordClut[] = {
 static s32 D_us_80170218 = 30;
 static s32 D_us_8017021C = 60;
 static s32 D_us_80170220 = 15;
-#ifndef VERSION_PSP
+#if TARGET != TARGET_PSP
 #include "sword_data.h"
 #endif
 
@@ -289,7 +299,7 @@ void func_us_80172940(Entity* self) {
 }
 
 static s32 Max3(s32 arg0, s32 arg1, s32 arg2) {
-#ifdef VERSION_PSP
+#if TARGET == TARGET_PSP
 #define abs labs
 #endif
     s32 var_s2 = abs(arg0);
@@ -302,18 +312,18 @@ static s32 Max3(s32 arg0, s32 arg1, s32 arg2) {
         return var_s1;
     } else if (var_s0 >= var_s2 && var_s0 >= var_s1) {
         return var_s0;
-#ifdef VERSION_PSP
+#if TARGET == TARGET_PSP
     } else {
         return 0;
 #endif
     }
-#ifdef VERSION_PSP
+#if TARGET == TARGET_PSP
 #undef abs
 #endif
 }
 
 static s32 Min3(s32 arg0, s32 arg1, s32 arg2) {
-#ifdef VERSION_PSP
+#if TARGET == TARGET_PSP
 #define abs labs
 #endif
     s32 var_s2 = abs(arg0);
@@ -326,12 +336,12 @@ static s32 Min3(s32 arg0, s32 arg1, s32 arg2) {
         return var_s1;
     } else if (var_s0 <= var_s2 && var_s0 <= var_s1) {
         return var_s0;
-#ifdef VERSION_PSP
+#if TARGET == TARGET_PSP
     } else {
         return 0;
 #endif
     }
-#ifdef VERSION_PSP
+#if TARGET == TARGET_PSP
 #undef abs
 #endif
 }
@@ -370,20 +380,13 @@ void func_us_80172C8C(SVECTOR* arg0, MATRIX* arg1) {
     arg1->m[2][2] = FLT_TO_I(D_us_801782C0 * D_us_801782BC);
 }
 
-typedef struct SwordScratchPad {
-    /* 0x0 */ s32 i;
-    /* 0x4 */ s32 gteDP;
-    /* 0x8 */ s32 gteFLG;
-    /* 0xC */ s32 gteOTZ;
-    /* 0x10 */ Primitive* prim;
-    /* 0x14 */ s32 unk14;
-    /* 0x18 */ s32 unk18;
-    /* 0x1C */ s32 zPriority;
-} SwordScratchPad;
-
+#ifdef PLATFORM_PSYZ
+#define sp(field) (((SwordScratchPad*)SP(0))->field)
+#else
 #define sp(field)                                                              \
     (*((typeof(((SwordScratchPad*)0)->field)*)SP(                              \
         (size_t) & (((SwordScratchPad*)0)->field))))
+#endif
 
 void func_us_80172E84(Entity* self, s32 arg1) {
     static s32 D_us_801782C8;
@@ -682,7 +685,7 @@ void ServantInit(InitializeMode mode) {
     dst = &g_Clut[1][CLUT_INDEX_SERVANT];
     src = g_ServantClut;
 
-#ifdef VERSION_PSP
+#if TARGET == TARGET_PSP
     for (j = 1; j < LEN(g_ServantClut); j++) {
         g_ServantClut[j] |= 0x8000;
     }
@@ -712,7 +715,7 @@ void ServantInit(InitializeMode mode) {
     self->facingLeft = (PLAYER.facingLeft + 1) & 1;
 
     if (mode == MENU_SWITCH_SERVANT) {
-#ifdef VERSION_PSP
+#if TARGET == TARGET_PSP
         if ((D_8003C708.flags & FLAG_UNK_20) ||
             (D_8003C708.flags & FLAG_UNK_40)) {
 #else
@@ -986,7 +989,7 @@ void func_us_801746BC(Entity* self) {
     case 4:
         D_us_8017856C++;
         if (D_us_8017856C > D_us_80170218) {
-            ModPlaySfx(SFX_NOISE_SWEEP_DOWN_A);
+            g_api.PlaySfx(SFX_NOISE_SWEEP_DOWN_A);
             self->step++;
         }
         break;
@@ -1034,7 +1037,7 @@ void func_us_801746BC(Entity* self) {
     if (self->step >= 5 && self->step < 7) {
         if (self->ext.swordFamiliar.unk98) {
             if ((roll = rand() % 16) < 2) {
-                ModPlaySfx(D_us_80170090[roll ? 0 : 1]);
+                g_api.PlaySfx(D_us_80170090[roll ? 0 : 1]);
             }
             self->ext.swordFamiliar.unk98 = 0;
         }
@@ -1196,7 +1199,7 @@ void func_us_80174B6C(Entity* self) {
         D_us_80178588 = D_us_801785A4 >= 0 ? FLT(0.5) : FLT(-0.5);
         D_us_80178580 += D_us_801785A8;
         D_us_80178584 += D_us_801785AC;
-        ModPlaySfx(SFX_BOSS_WING_FLAP);
+        g_api.PlaySfx(SFX_BOSS_WING_FLAP);
         self->step++;
         // fallthrough
 
@@ -1375,7 +1378,7 @@ void func_us_80174B6C(Entity* self) {
     if (D_us_80170080.vz >= FLT(-0.125) && D_us_80170080.vz <= FLT(0.125)) {
         if (self->ext.swordFamiliar.unk98) {
             if ((roll = rand() % 16) < 2) {
-                ModPlaySfx(D_us_80170090[roll ? 0 : 1]);
+                g_api.PlaySfx(D_us_80170090[roll ? 0 : 1]);
             }
             self->ext.swordFamiliar.unk98 = 0;
         }
@@ -1421,7 +1424,7 @@ void func_us_801758C8(Entity* self) {
         D_us_801785B8 = FLT(0);
         D_us_801785BC = FLT(-1.0);
         D_us_801785C0 = FLT(-0.75);
-        ModPlaySfx(SFX_ANIME_SWORD_A);
+        g_api.PlaySfx(SFX_ANIME_SWORD_A);
         self->step++;
         // fallthrough
 
@@ -1480,7 +1483,7 @@ void func_us_801758C8(Entity* self) {
         D_us_80170078.vx = self->ext.swordFamiliar.targetX = 0;
         D_us_80170078.vz = FLT(0);
         self->ext.swordFamiliar.unk88 = FIX(1.0 / 64.0);
-        ModPlaySfx(SFX_ANIME_SWORD_A);
+        g_api.PlaySfx(SFX_ANIME_SWORD_A);
         self->step++;
         // fallthrough
 
@@ -1489,7 +1492,7 @@ void func_us_801758C8(Entity* self) {
         if (D_us_80170080.vy >= 0) {
             D_us_80170080.vy = 0;
             D_us_801785E4 = 0;
-            ModPlaySfx(D_us_80170090[4]);
+            g_api.PlaySfx(D_us_80170090[4]);
             pauseAllowed = false;
             self->step++;
         }
@@ -1546,7 +1549,7 @@ void func_us_801758C8(Entity* self) {
             D_us_801785E4 = 0;
             pauseAllowed = true;
             func_us_801724E8(self, 1, false);
-            ModPlaySfx(SFX_MAGIC_SWITCH);
+            g_api.PlaySfx(SFX_MAGIC_SWITCH);
             self->step++;
         }
         break;
@@ -1647,7 +1650,7 @@ void func_us_80176270(Entity* self) {
         D_us_801785EC = FLT(1);
         D_us_801785F0 = FLT(1);
         D_us_801785F4 = FLT(-1);
-        ModPlaySfx(SFX_ANIME_SWORD_A);
+        g_api.PlaySfx(SFX_ANIME_SWORD_A);
         self->step++;
         // fallthrough
 
@@ -1705,7 +1708,7 @@ void func_us_80176270(Entity* self) {
                 D_us_801785F4 = FLT(-1);
                 self->ext.swordFamiliar.unk88 = FLT(0.625);
                 self->ext.swordFamiliar.targetX = 0;
-                ModPlaySfx(SFX_ANIME_SWORD_A);
+                g_api.PlaySfx(SFX_ANIME_SWORD_A);
             }
             self->step++;
         }
@@ -1840,7 +1843,7 @@ void func_us_80176674(Entity* self) {
 
     case 2:
         pauseAllowed = false;
-#ifdef VERSION_PSP
+#if TARGET == TARGET_PSP
 #define params 0x4F9
 #else
 #define params 0x4FB
@@ -2205,7 +2208,7 @@ ServantEvent g_Events[] = {
     MAKE_EVENT(FAM_ACTIVE_SWORD, 49, 20, 0, 4, CHECK_NONE, 0, E_UNK_DC, 0),
     MAKE_EVENT(FAM_ACTIVE_SWORD, 16, 21, 0, 4, CHECK_NONE, 0, E_UNK_DC, 0),
     MAKE_EVENT(FAM_ACTIVE_SWORD, 41, 50, 0, 4, FOR_CASTLE_FLAG(CAT_SPIKE_ROOM_LIT), 1, E_UNK_DC, 15),
-#if defined(VERSION_HD)
+#if VERSION == VER_BETA_HD
     { 0, 0, -1, 1, -1, -1, -1, -1, -1, -1, 0, 0, 0 }
 #else
     NULL_EVENT
@@ -2218,3 +2221,19 @@ ServantEvent* g_EventQueue = g_Events;
 u32 g_CurrentServant = 0;
 s32 g_CurrentRoomX = 0;
 s32 g_CurrentRoomY = 0;
+
+#ifdef PLATFORM_PSYZ
+#include "../servant_update_anim.h"
+#include "../../destroy_entity.h"
+#include "../accumulate_toward_zero.h"
+#include "../search_for_entity_in_range.h"
+#include "../calculate_angle_to_entity.h"
+#include "../step_angle_towards.h"
+#include "../calculate_distance.h"
+#include "../play_sfx.h"
+#include "../process_event.h"
+#include "../create_event_entity.h"
+#include "../is_movement_allowed.h"
+#include "../check_all_entities_valid.h"
+#include "../servant_unk0.h"
+#endif

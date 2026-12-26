@@ -42,21 +42,22 @@ for id in "${ids[@]}"; do
             -undef -Wall -fno-builtin -Dmips -D__GNUC__=2 -D__OPTIMIZE__ -D__mips__ -D__mips \
             -Dpsx -D__psx__ -D__psx -D_PSYQ -D__EXTENSIONS__ -D_MIPSEL -D_LANGUAGE_C \
             -DLANGUAGE_C -DNO_LOGS -DHACKS -DUSE_INCLUDE_ASM -D_internal_version_us -DSOTN_STR \
-            mods/sotn-ultimate/src/items/weapon/w_$id.c | tools/sotn_str/target/release/sotn_str process |
-            iconv --from-code=UTF-8 --to-code=Shift-JIS |
+            mods/sotn-ultimate/src/items/weapon/w_$id.c | tools/sotn_str/target/release/sotn_str process --sjis |
             bin/cc1-psx-26 -G0 -w -funsigned-char -fpeephole -ffunction-cse \
                 -fpcc-struct-return -fcommon -fverbose-asm -msoft-float -g -quiet \
                 -mcpu=3000 -fgnu-linker -mgas -gcoff -O2 |
-            python3 tools/maspsx/maspsx.py --expand-div --aspsx-version=2.34 |
+            bin/cmaspsx 2.34 |
             mipsel-linux-gnu-as -Iinclude -march=r3000 -mtune=r3000 -no-pad-sections \
                 -O1 -G0 -o "$OUT/w${hand}_$id.c.o"
         # (weapon1.ld lists no .bss: any lands in an orphan section after the
         # overlay, which the size check below still counts)
+        # upstream's weapon layout (#3813): the header is w_init.c, g_HandId the
+        # hand object's (left_hand.c: 0, right_hand.c: 1)
         mipsel-linux-gnu-ld -nostdlib --no-check-sections -Map "$OUT/w${hand}_$id.map" \
             -T weapon$hand.ld -T config/undefined_syms.us.txt \
             -T build/us/config/undefined_funcs_auto.us.weapon.txt \
             -T build/us/config/undefined_syms_auto.us.weapon.txt \
-            -o "$OUT/w${hand}_$id.elf" "$OUT/w${hand}_$id.c.o"
+            -o "$OUT/w${hand}_$id.elf" build/us/src/weapon/w_init.c.o "$OUT/w${hand}_$id.c.o"             "build/us/src/weapon/$([ $hand = 0 ] && echo left || echo right)_hand.c.o"
         mipsel-linux-gnu-objcopy -O binary "$OUT/w${hand}_$id.elf" "$OUT/w${hand}_$id.code"
         base=$((0x8017A000 + hand * 0x3000))
         # everything the overlay uses, bss included, must end in its 0x3000

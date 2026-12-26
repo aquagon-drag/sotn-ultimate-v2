@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # Saturn port mod: the pause menu System screen's "Ultimate settings" row
-# and popup (mods/sotn-ultimate/src/menu/sysopt.c) -> build/us/ARC_F2.BIN.
+# and popup (mods/sotn-ultimate/src/pause_menu/sysopt.c) -> build/us/ARC_F2.BIN.
 #
 # DRA has no room for it. BIN/ARC_F.BIN (Alucard's sprites, 0x31BEC bytes)
 # is loaded at 0x8013C000 in Alucard games only, and nothing uses the RAM
@@ -17,9 +17,9 @@ set -euo pipefail
 cd "$(dirname "$0")/../../.."
 OUT=build/us/mod/sysopt
 mkdir -p "$OUT"
-ADDR=$(grep -hoE "#define MOD_SYSOPT_ADDR 0x[0-9A-Fa-f]+" include/game.h mods/sotn-ultimate/include/game_mod.h | awk '{print $3}')
-MAGIC=$(grep -hoE "#define MOD_SYSOPT_MAGIC 0x[0-9A-Fa-f]+" include/game.h mods/sotn-ultimate/include/game_mod.h | awk '{print $3}')
-LEN=$(grep -hoE "#define MOD_ARC_F_LEN 0x[0-9A-Fa-f]+" include/game.h mods/sotn-ultimate/include/game_mod.h | awk '{print $3}')
+ADDR=$(grep -hoE "#define MOD_SYSOPT_ADDR 0x[0-9A-Fa-f]+" include/game.h mods/sotn-ultimate/include/game_mod.h mods/sotn-ultimate/include/mod/*.h | awk '{print $3}')
+MAGIC=$(grep -hoE "#define MOD_SYSOPT_MAGIC 0x[0-9A-Fa-f]+" include/game.h mods/sotn-ultimate/include/game_mod.h mods/sotn-ultimate/include/mod/*.h | awk '{print $3}')
+LEN=$(grep -hoE "#define MOD_ARC_F_LEN 0x[0-9A-Fa-f]+" include/game.h mods/sotn-ultimate/include/game_mod.h mods/sotn-ultimate/include/mod/*.h | awk '{print $3}')
 RETAIL=disks/us/BIN/ARC_F.BIN
 OFF=$((ADDR - 0x8013C000))
 # DRA's stubs (src/config_us.h, raw words) compare the header's first word
@@ -54,11 +54,6 @@ ok = (snd[2:] == [0x10000008, 0x340B000C] and
       syms["ModSysOptInput"] + 12 == syms["ModSysOptGo"] and
       syms["ModSysOptBox"] + 16 == syms["ModSysOptInput"] and
       syms["ModSysOptSound"] + 16 == syms["ModSysOptBox"] and go == want_go)
-# the Bestiary row's three (bestiary_menu.h), right before them
-for name, b, li, nxt in (("ModBestMain", 0x10000014, 0x340B0010, "ModBestInput"),
-                         ("ModBestInput", 0x10000010, 0x340B0014, "ModBestDraw"),
-                         ("ModBestDraw", 0x1000000C, 0x340B0018, "ModSysOptSound")):
-    ok = ok and words(name, 4)[2:] == [b, li] and syms[name] + 16 == syms[nxt]
 if not ok:
     print("FAIL sysopt: DRA's stubs are not as written (config_us.h)")
     sys.exit(1)
@@ -92,12 +87,11 @@ VERSION=us mipsel-linux-gnu-cpp $BEST_DEFS -Iinclude -Iinclude/psxsdk -Isrc/dra 
     -undef -Wall -fno-builtin -Dmips -D__GNUC__=2 -D__OPTIMIZE__ -D__mips__ -D__mips \
     -Dpsx -D__psx__ -D__psx -D_PSYQ -D__EXTENSIONS__ -D_MIPSEL -D_LANGUAGE_C \
     -DLANGUAGE_C -DNO_LOGS -DHACKS -DUSE_INCLUDE_ASM -D_internal_version_us -DSOTN_STR \
-    mods/sotn-ultimate/src/menu/sysopt.c | tools/sotn_str/target/release/sotn_str process |
-    iconv --from-code=UTF-8 --to-code=Shift-JIS |
+    mods/sotn-ultimate/src/pause_menu/sysopt.c | tools/sotn_str/target/release/sotn_str process --sjis |
     bin/cc1-psx-26 -G0 -w -funsigned-char -fpeephole -ffunction-cse \
         -fpcc-struct-return -fcommon -fverbose-asm -msoft-float -g -quiet \
         -mcpu=3000 -fgnu-linker -mgas -gcoff -O2 |
-    python3 tools/maspsx/maspsx.py --expand-div --aspsx-version=2.34 |
+    bin/cmaspsx 2.34 |
     mipsel-linux-gnu-as -Iinclude -march=r3000 -mtune=r3000 -no-pad-sections \
         -O1 -G0 -o "$OUT/sysopt.o"
 # the third hand's use and food (src/items/holder_code.c, DRA's context)
@@ -105,12 +99,11 @@ VERSION=us mipsel-linux-gnu-cpp -Iinclude -Iinclude/psxsdk -Isrc/dra -lang-c \
     -undef -Wall -fno-builtin -Dmips -D__GNUC__=2 -D__OPTIMIZE__ -D__mips__ -D__mips \
     -Dpsx -D__psx__ -D__psx -D_PSYQ -D__EXTENSIONS__ -D_MIPSEL -D_LANGUAGE_C \
     -DLANGUAGE_C -DNO_LOGS -DHACKS -DUSE_INCLUDE_ASM -D_internal_version_us -DSOTN_STR \
-    mods/sotn-ultimate/src/items/holder_code.c | tools/sotn_str/target/release/sotn_str process |
-    iconv --from-code=UTF-8 --to-code=Shift-JIS |
+    mods/sotn-ultimate/src/items/holder_code.c | tools/sotn_str/target/release/sotn_str process --sjis |
     bin/cc1-psx-26 -G0 -w -funsigned-char -fpeephole -ffunction-cse \
         -fpcc-struct-return -fcommon -fverbose-asm -msoft-float -g -quiet \
         -mcpu=3000 -fgnu-linker -mgas -gcoff -O2 |
-    python3 tools/maspsx/maspsx.py --expand-div --aspsx-version=2.34 |
+    bin/cmaspsx 2.34 |
     mipsel-linux-gnu-as -Iinclude -march=r3000 -mtune=r3000 -no-pad-sections \
         -O1 -G0 -o "$OUT/holder.o"
 
@@ -149,10 +142,21 @@ size=$(stat -c %s "$OUT/sysopt.bin")
 if [ "$(od -An -tx4 -N4 "$OUT/sysopt.bin" | tr -d ' ')" != "$(printf %08x $MAGIC)" ]; then
     echo "FAIL sysopt: the header is not first"; exit 1
 fi
-# the info bar text: header + 28 (include/game.h MOD_SYSOPT_BAR_TEXT)
-if [ "$(dd if="$OUT/sysopt.bin" bs=1 skip=28 count=5 2>/dev/null)" != "Boss " ]; then
-    echo "FAIL sysopt: the info bar text is not at the header + 28"; exit 1
+# the info bar text: header + 16 (include/game.h MOD_SYSOPT_BAR_TEXT)
+if [ "$(dd if="$OUT/sysopt.bin" bs=1 skip=16 count=5 2>/dev/null)" != "Game " ]; then
+    echo "FAIL sysopt: the info bar text is not at the header + 16"; exit 1
 fi
+# the four entries after it: header + 56 (MOD_SYSOPT_EXIT: the question's two,
+# the Bestiary's two), this file's own functions
+python3 - "$OUT/sysopt.bin" "$OUT/sysopt.elf" <<'PYEOF'
+import subprocess, sys, struct
+syms = {p[2]: int(p[0], 16) for p in (l.split() for l in subprocess.run(
+    ["mipsel-linux-gnu-nm", sys.argv[2]], capture_output=True, text=True).stdout.splitlines()) if len(p) == 3}
+got = struct.unpack_from("<4I", open(sys.argv[1], "rb").read(), 56)
+want = tuple(syms[n] for n in ("ModExitAskDraw", "ModExitAskPad", "ModBestInput", "ModBestDraw"))
+if got != want:
+    sys.exit("FAIL sysopt: the header's entries at + 56 are %s" % ["0x%08X" % g for g in got])
+PYEOF
 if [ $((OFF + size)) -gt $((LEN - 16)) ]; then
     echo "FAIL sysopt: $size bytes, $((OFF + size - LEN + 16)) past MOD_ARC_F_LEN - 16 (the holder table)"
     exit 1
@@ -165,7 +169,7 @@ cat "$OUT/sysopt.bin" >> build/us/ARC_F2.BIN
 truncate -s $((LEN)) build/us/ARC_F2.BIN
 # the third hand's table in the last 16 bytes (game_mod.h MOD_HOLDER_TBL):
 # magic, ModHolderUseCode, EntityModHolderFoodCode
-HMAGIC=$(grep -hoE "#define MOD_HOLDER_MAGIC 0x[0-9A-Fa-f]+" mods/sotn-ultimate/include/game_mod.h | awk '{print $3}')
+HMAGIC=$(grep -hoE "#define MOD_HOLDER_MAGIC 0x[0-9A-Fa-f]+" mods/sotn-ultimate/include/game_mod.h mods/sotn-ultimate/include/mod/*.h | awk '{print $3}')
 python3 - "$OUT/sysopt.elf" "$HMAGIC" "$LEN" <<'PYEOF'
 import subprocess, sys, struct
 syms = {}
